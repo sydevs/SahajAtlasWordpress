@@ -768,8 +768,8 @@ async function checkArticle(browser, cell, viewport, port, checks) {
       return
     }
 
-    // Scroll with the pointer over the map's middle. The page must move: that is the whole point
-    // of `gestures=cooperative`, and the widget's to honour (SahajAtlasWeb#251).
+    // Scroll with the pointer over the map's middle. The page must move: the inline map is a still
+    // picture that takes no gestures, and that is the widget's to honour (SahajAtlasWeb#466).
     const before = await page.evaluate(() => window.scrollY)
     const rect = await page.locator('sahaj-atlas').boundingBox()
 

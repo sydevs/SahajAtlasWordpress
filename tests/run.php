@@ -193,18 +193,15 @@ sahaj_ok(
 
 sahaj_ok( 'a shortcode with no map attribute shows the map', true === sahaj_atlas_normalize_attrs( array(), 'shortcode' )['map'] );
 sahaj_ok( 'and map="false" still asks for the list alone', false === sahaj_atlas_normalize_attrs( array( 'map' => 'false' ), 'shortcode' )['map'] );
-sahaj_ok(
-	'an in-content map lets the page scroll past it',
-	false !== strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=cooperative' )
-);
-sahaj_ok(
-	'an in-content list has no map to scroll past',
-	false === strpos( sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=' )
-);
-sahaj_ok(
-	'and the Atlas page, which fills the screen, keeps every gesture',
-	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) ), 'gestures=' )
-);
+// The widget's inline map takes no gestures since SahajAtlasWeb#466, and ignores the parameter.
+foreach ( array( 'shortcode', 'page' ) as $source ) {
+	foreach ( array( true, false ) as $map ) {
+		sahaj_ok(
+			sprintf( 'a %s embed %s sends no gestures parameter', $source, $map ? 'with a map' : 'without one' ),
+			false === strpos( sahaj_atlas_script_url( array( 'map' => $map, 'atlas' => '', 'source' => $source ) ), 'gestures=' )
+		);
+	}
+}
 
 $GLOBALS['sahaj_atlas_printed'] = false;
 $GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'page' );

@@ -54,7 +54,7 @@ drives the whole design:
 - In-content embeds are a separate, secondary feature, shipped as a shortcode, a block and a
   Beaver Builder module — the module because one client site builds with it and asked (#63).
   They show the map by default (owner, 2026-10-05), at the column's full width and square (width to
-  height 1:1; `ratio` changes it, owner 2026-10-06), capped at 80% of the screen, and send `gestures=cooperative` so the page scrolls past them. `map="false"`
+  height 1:1; `ratio` changes it, owner 2026-10-06), capped at 80% of the screen. The page scrolls past them because the widget's inline map takes no gestures (SahajAtlasWeb#466). `map="false"`
   gives the list, a single class, or its registration form.
 - The editor shows a static placeholder — the widget cannot upgrade to a live map inside its
   iframe.
