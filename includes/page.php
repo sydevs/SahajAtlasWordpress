@@ -144,13 +144,11 @@ function sahaj_atlas_template_include( $template ) {
 /**
  * Switch a theme's decorative band off on the Atlas page, through the theme's own switch.
  *
- * A page-title strip repeats the page's name above an atlas that names its own place. Only
- * decoration the theme itself lets a page turn off may go. Branding and navigation never do.
+ * Only a page-title strip goes, and only where the theme itself lets a page turn it off. Branding
+ * and navigation never do.
  *
- * ⚠ A theme's banner image is branding, and stays (owner, 2026-12-01). It once went here too, on
- * Esotera, Fluida and Mesmerize, because it left a contained map under the widget's height floor
- * and the visitor got the compact card (#35, #58). SahajAtlasWeb#466 retired both: every embed
- * opens inline and scrolls with the page.
+ * ⚠ A theme's banner image is branding, and stays (owner, 2026-12-01). Hiding it answered the
+ * compact card (#35, #58), and SahajAtlasWeb#466 removed the card.
  *
  * ⚠ A hook the theme publishes, never a CSS rule of ours over the theme's own: the rest of the
  * header is laid out around whatever the theme decided to print, so hiding one piece of it leaves
@@ -158,7 +156,7 @@ function sahaj_atlas_template_include( $template ) {
  *
  * ⚠ Not gated on the active theme. A filter nobody applies costs nothing, and a gate is one more
  * list to drift. Every name below is read from that theme's source, and `pnpm test:browser`
- * measures the free editions.
+ * measures the free editions. A paid edition is covered only where it kept the filter.
  */
 function sahaj_atlas_quiet_theme_bands() {
 	if ( ! sahaj_atlas_is_atlas_page() ) {

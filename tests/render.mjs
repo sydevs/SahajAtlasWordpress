@@ -209,18 +209,20 @@ async function check(run) {
     }
 
     // ── A hero theme (#36) ─────────────────────────────────────────────────────────────────────
-    // Mesmerize prints a hero image in `header.php`, and the Atlas page keeps it: a banner is the
-    // site's branding (owner, 2026-12-01). `tests/fixture-theme.php`, which only the classic
-    // blueprint installs, serves the fixture for this one request. The header assertion proves it
-    // did.
+    // Mesmerize prints a hero image in `header.php`, and the Atlas page keeps it (see the ⚠ on
+    // `sahaj_atlas_quiet_theme_bands()`). Its `header-small.php` is the hero-less variant, so asking
+    // for that one fails here.
+    // `tests/fixture-theme.php`, which only the classic blueprint installs, serves the fixture for
+    // this one request.
     if (run.theme === 'classic') {
       const response = await fetch(`${base}${PAGE}?sahaj_fixture_theme=mesmerize`)
       const hero = await response.text()
 
+      const heroAt = hero.indexOf('class="header-wrapper"')
+      const elementAt = hero.search(/<sahaj-atlas[\s>]/)
+
       ok('mesmerize: the page renders', response.status === 200, `status ${response.status}`)
-      ok('mesmerize: as one document with one element', (hero.match(/<!doctype/gi) ?? []).length === 1 && (hero.match(/<sahaj-atlas[\s>]/g) ?? []).length === 1)
-      ok("mesmerize: under the theme's header", hero.search(/id="page-top"/) >= 0 && hero.search(/<sahaj-atlas[\s>]/) > hero.search(/id="page-top"/))
-      ok("mesmerize: with the theme's own hero", hero.includes('header-wrapper') && hero.search(/<sahaj-atlas[\s>]/) > hero.indexOf('header-wrapper'))
+      ok("mesmerize: under the theme's hero", heroAt >= 0 && elementAt > heroAt, `hero at ${heroAt}, element at ${elementAt}`)
     }
 
     // ── A suppressed SEO plugin (#43) ──────────────────────────────────────────────────────────

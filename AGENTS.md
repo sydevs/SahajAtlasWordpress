@@ -201,8 +201,7 @@ story. Name the function, never a line number: a line number moves with every ed
     It also leaves a second element beside any shortcode. See `editor_export` in
     `modules/sahaj-atlas/sahaj-atlas.php`.
 27. A theme's banner image stays on the Atlas page (owner, 2026-12-01). Only a page-title strip
-    goes, through the theme's own switch. Hiding banners was #35's and #58's answer to the compact
-    card, and SahajAtlasWeb#466 removed the card, so do not bring that back for map height. See
+    goes, through the theme's own switch. Never hide a banner for map height. See
     `sahaj_atlas_quiet_theme_bands()` in `includes/page.php`.
 28. The resolve on `template_redirect` sees only `post_content` and our own Beaver Builder module.
     A shortcode in a builder's text module, Elementor's shortcode widget, a sidebar or a

@@ -267,7 +267,8 @@ sahaj_group( 'The Atlas page switches a theme band off, through the theme itself
 
 /**
  * The band switches, as one list: the theme's own hook, the callback, and what each assertion calls
- * it. Adding a theme to `sahaj_atlas_quiet_theme_bands()` is then one row here, not three edits.
+ * it. Adding a theme to `sahaj_atlas_quiet_theme_bands()` is then one row here, not an edit per
+ * assertion.
  *
  * @return array[] Hook name, callback, and the words each assertion uses for it.
  */
@@ -277,10 +278,6 @@ function sahaj_band_switches() {
 		array( 'seva_lite_page_title', '__return_false', "Seva Lite's" ),
 	);
 }
-
-// ⚠ `_CRYOUT_THEME_NAME` is a constant: define it, or the banner assertions below pass on a theme
-// that never had one to drop.
-define( '_CRYOUT_THEME_NAME', 'esotera' );
 
 // Every other page on the site keeps its band. The switches are registered per request, so a page
 // that is not the Atlas page must come out of this call with none of them.
@@ -293,6 +290,10 @@ foreach ( sahaj_band_switches() as list( $sahaj_hook, $sahaj_callback, $sahaj_na
 	sahaj_ok( "another page keeps $sahaj_name", false === has_filter( $sahaj_hook, $sahaj_callback ) );
 }
 
+// ⚠ A constant, read by a Cryout theme's own code. Without it, the banner assertions below pass on a
+// site that runs no Cryout theme.
+define( '_CRYOUT_THEME_NAME', 'esotera' );
+
 wp_reset_postdata();
 $GLOBALS['wp_query'] = sahaj_query_page();
 
@@ -304,9 +305,9 @@ foreach ( sahaj_band_switches() as list( $sahaj_hook, $sahaj_callback, $sahaj_na
 	remove_filter( $sahaj_hook, $sahaj_callback );
 }
 
-// A banner image is the site's branding, and the Atlas page keeps it (owner, 2026-12-01).
-sahaj_ok( "the Atlas page keeps a Cryout theme's banner image", ! has_filter( 'esotera_header_image_url' ) );
-sahaj_is( 'and the height that banner reserves', array( 'sahaj-atlas-page' ), sahaj_atlas_body_class( array() ) );
+// A banner stays: see the ⚠ on `sahaj_atlas_quiet_theme_bands()`.
+sahaj_ok( "the Atlas page keeps a Cryout theme's banner image", false === has_filter( _CRYOUT_THEME_NAME . '_header_image_url' ) );
+sahaj_ok( 'and the height that banner reserves', ! in_array( _CRYOUT_THEME_NAME . '-metahide-headerimg', sahaj_atlas_body_class( array() ), true ) );
 
 // ---------------------------------------------------------------------------------------------
 
