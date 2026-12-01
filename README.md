@@ -146,6 +146,9 @@ maintainers.
 - **The Atlas page is blank, or the map does not appear.** Check the Status panel. The usual
   causes are a missing key, or a "JavaScript optimisation" setting in a caching plugin — turn that
   off for the Atlas page.
+- **My theme's page title is missing on the Atlas page.** That is on purpose, on that page only:
+  the plugin asks your theme to leave its page-title strip out, using the theme's own switch for
+  it. Your header image, logo and menu stay.
 - **I use a page builder.** That is fine. If the builder takes over the Atlas page, the map still
   appears, inside the page's content with your footer below it.
 - **My SEO plugin's description for the Atlas page stopped showing.** Sahaj Atlas describes the
