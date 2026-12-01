@@ -109,9 +109,9 @@ address the row shows to Google Search Console and Bing Webmaster Tools instead.
 
 = My theme's page title is missing on the Atlas page =
 
-On that page only, and on purpose: the plugin asks OceanWP and Seva Lite to leave their page-title
-strip out, using the theme's own switch for it. Your header image, logo and menu stay, and every
-other page on your site is untouched.
+On that page only, and on purpose: the plugin asks your theme to leave its page-title strip out,
+using the theme's own switch for it. A theme with no such switch keeps its page title. Your header
+image, logo and menu stay, and every other page on your site is untouched.
 
 = I use Elementor / WPBakery / Beaver Builder =
 
