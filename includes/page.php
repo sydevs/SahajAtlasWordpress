@@ -142,35 +142,15 @@ function sahaj_atlas_template_include( $template ) {
 }
 
 /**
- * Which header variant the classic Atlas page asks the theme for.
- *
- * Some themes print a hero image in `header.php`. The atlas fills the screen below the header, so
- * a hero leaves it too short for the map, and the widget shows a single button instead.
- *
- * ⚠ Ask for the theme's own hero-less variant. Do not hide the hero with CSS: the rest of the
- * header is laid out for its variant. Core falls back to `header.php` when the variant is missing.
- * `get_stylesheet()`, not `get_template()`: a child theme's own `header.php` may carry changes the
- * parent's variant would drop, so a child theme keeps it. Add a theme only after checking its
- * source.
- *
- * ⚠ This lever reaches only the plugin's own classic template, which is the only caller of
- * `get_header()`. A theme that ships no variant answers at `sahaj_atlas_quiet_theme_bands()`
- * instead, which runs on every render path — block themes and a template this plugin did not
- * supply included.
- *
- * @return string|null The header name, or null for the theme's default `header.php`.
- */
-function sahaj_atlas_header_name() {
-	// Mesmerize's `header-small.php` is `header.php` without the `.header-wrapper` hero, and puts
-	// the nav bar in flow. In `header.php` the nav is `position: absolute` over the hero.
-	return in_array( get_stylesheet(), array( 'mesmerize', 'mesmerize-pro' ), true ) ? 'small' : null;
-}
-
-/**
  * Switch a theme's decorative band off on the Atlas page, through the theme's own switch.
  *
- * A hero image or a page-title strip starves the map, as `sahaj_atlas_header_name()` describes.
- * Only decoration the theme itself lets a page turn off may go. Branding and navigation never do.
+ * A page-title strip repeats the page's name above an atlas that names its own place. Only
+ * decoration the theme itself lets a page turn off may go. Branding and navigation never do.
+ *
+ * ⚠ A theme's banner image is branding, and stays (owner, 2026-12-01). It once went here too, on
+ * Esotera, Fluida and Mesmerize, because it left a contained map under the widget's height floor
+ * and the visitor got the compact card (#35, #58). SahajAtlasWeb#466 retired both: every embed
+ * opens inline and scrolls with the page.
  *
  * ⚠ A hook the theme publishes, never a CSS rule of ours over the theme's own: the rest of the
  * header is laid out around whatever the theme decided to print, so hiding one piece of it leaves
@@ -178,26 +158,11 @@ function sahaj_atlas_header_name() {
  *
  * ⚠ Not gated on the active theme. A filter nobody applies costs nothing, and a gate is one more
  * list to drift. Every name below is read from that theme's source, and `pnpm test:browser`
- * measures the free editions. A Plus edition is covered only where it kept the filter, and 4 fleet
- * sites run Esotera Plus — confirm it there before relying on it.
+ * measures the free editions.
  */
 function sahaj_atlas_quiet_theme_bands() {
 	if ( ! sahaj_atlas_is_atlas_page() ) {
 		return;
-	}
-
-	/*
-	 * Esotera and Fluida — Cryout themes, 5 fleet sites. Dropping the image is half the fix;
-	 * `sahaj_atlas_body_class()` releases the box it leaves behind.
-	 *
-	 * ⚠ Filter the image away. Do not remove the `cryout_headerimage_hook` action that prints it,
-	 * though that is the shorter route: Esotera's `esotera-over-menu` body class, on by default,
-	 * lifts the masthead out of flow and recolours its text to read against the image, and the theme
-	 * adds that class only when this same filter yields one. Remove the action instead, and the menu
-	 * stays light-on-light with nothing behind it.
-	 */
-	if ( defined( '_CRYOUT_THEME_NAME' ) ) {
-		add_filter( _CRYOUT_THEME_NAME . '_header_image_url', '__return_false' );
 	}
 
 	// OceanWP's page-title strip. The theme gates it on this filter for its own distraction-free
@@ -215,13 +180,6 @@ function sahaj_atlas_quiet_theme_bands() {
  * this plugin did not supply (#39). `sahaj_atlas_read_page()` reads the class back to tell an Atlas
  * page that rendered without its element from an address something else answered entirely.
  *
- * ⚠ `<theme>-metahide-headerimg` releases the height a Cryout theme reserves for its hero, whether
- * or not a hero prints: the default `<theme>-cropped-headerimage` gives `#header-image-main-inside`
- * a definite 550px, and dropping the image in `sahaj_atlas_quiet_theme_bands()` buys nothing on its
- * own. The theme's stylesheet carries the rule and its PHP never writes the class, so switching it
- * on is the theme's own mechanism. It rides the same gate as `sahaj-atlas-page` because a gate that
- * could drop it has already taken the sizing CSS with it.
- *
  * @param array $classes Body classes.
  * @return array
  */
@@ -231,10 +189,6 @@ function sahaj_atlas_body_class( $classes ) {
 	}
 
 	$classes[] = 'sahaj-atlas-page';
-
-	if ( defined( '_CRYOUT_THEME_NAME' ) ) {
-		$classes[] = _CRYOUT_THEME_NAME . '-metahide-headerimg';
-	}
 
 	return $classes;
 }

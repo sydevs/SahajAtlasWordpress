@@ -209,10 +209,10 @@ async function check(run) {
     }
 
     // ── A hero theme (#36) ─────────────────────────────────────────────────────────────────────
-    // Mesmerize prints a hero image in `header.php`, which leaves the atlas too short for the map.
-    // `tests/fixture-theme.php`, which only the classic blueprint installs, serves the fixture for
-    // this one request. The header assertion proves it did: without it, "no hero" would pass on
-    // the plain classic theme.
+    // Mesmerize prints a hero image in `header.php`, and the Atlas page keeps it: a banner is the
+    // site's branding (owner, 2026-12-01). `tests/fixture-theme.php`, which only the classic
+    // blueprint installs, serves the fixture for this one request. The header assertion proves it
+    // did.
     if (run.theme === 'classic') {
       const response = await fetch(`${base}${PAGE}?sahaj_fixture_theme=mesmerize`)
       const hero = await response.text()
@@ -220,7 +220,7 @@ async function check(run) {
       ok('mesmerize: the page renders', response.status === 200, `status ${response.status}`)
       ok('mesmerize: as one document with one element', (hero.match(/<!doctype/gi) ?? []).length === 1 && (hero.match(/<sahaj-atlas[\s>]/g) ?? []).length === 1)
       ok("mesmerize: under the theme's header", hero.search(/id="page-top"/) >= 0 && hero.search(/<sahaj-atlas[\s>]/) > hero.search(/id="page-top"/))
-      ok('mesmerize: the hero-less one', !hero.includes('header-wrapper'))
+      ok("mesmerize: with the theme's own hero", hero.includes('header-wrapper') && hero.search(/<sahaj-atlas[\s>]/) > hero.indexOf('header-wrapper'))
     }
 
     // ── A suppressed SEO plugin (#43) ──────────────────────────────────────────────────────────

@@ -40,7 +40,7 @@ $sahaj_atlas_has_header = file_exists( get_stylesheet_directory() . '/header.php
 	|| file_exists( get_template_directory() . '/header.php' );
 
 if ( $sahaj_atlas_has_header ) {
-	get_header( sahaj_atlas_header_name() );
+	get_header();
 } else {
 	?>
 <!doctype html>

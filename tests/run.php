@@ -263,70 +263,23 @@ sahaj_is( 'so there is still only one', array(), sahaj_atlas_stray_pages() );
 
 // ---------------------------------------------------------------------------------------------
 
-sahaj_group( 'The Atlas page asks a hero theme for its hero-less header' );
-
-/** @return string A child theme's slug. */
-function sahaj_as_child_theme() {
-	return 'mesmerize-child';
-}
-
-sahaj_is( 'an unlisted theme keeps its default header.php', null, sahaj_atlas_header_name() );
-
-foreach ( array( 'mesmerize', 'mesmerize-pro' ) as $sahaj_theme ) {
-	$sahaj_as_theme = function () use ( $sahaj_theme ) {
-		return $sahaj_theme;
-	};
-
-	add_filter( 'template', $sahaj_as_theme );
-	add_filter( 'stylesheet', $sahaj_as_theme );
-	sahaj_is( "$sahaj_theme gets header-small.php, which has no hero", 'small', sahaj_atlas_header_name() );
-	remove_filter( 'stylesheet', $sahaj_as_theme );
-
-	// A child theme may have customised `header.php`. The parent's variant would drop that.
-	add_filter( 'stylesheet', 'sahaj_as_child_theme' );
-	sahaj_is( "a child of $sahaj_theme keeps today's header", null, sahaj_atlas_header_name() );
-	remove_filter( 'stylesheet', 'sahaj_as_child_theme' );
-	remove_filter( 'template', $sahaj_as_theme );
-}
-
-// ---------------------------------------------------------------------------------------------
-
 sahaj_group( 'The Atlas page switches a theme band off, through the theme itself' );
 
 /**
  * The band switches, as one list: the theme's own hook, the callback, and what each assertion calls
  * it. Adding a theme to `sahaj_atlas_quiet_theme_bands()` is then one row here, not three edits.
  *
- * ⚠ The Cryout release class is not here. It rides `sahaj_atlas_body_class()`, which is registered
- * from file scope and gated on the page itself, so it is asserted against that function's return.
- *
  * @return array[] Hook name, callback, and the words each assertion uses for it.
  */
 function sahaj_band_switches() {
 	return array(
-		array( 'esotera_header_image_url', '__return_false', 'a Cryout hero image' ),
 		array( 'ocean_display_page_header', '__return_false', "OceanWP's page-title bar" ),
 		array( 'seva_lite_page_title', '__return_false', "Seva Lite's" ),
 	);
 }
 
-/**
- * ⚠ `_CRYOUT_THEME_NAME` is a constant, so this is the only moment the suite can see a theme that
- * is not a Cryout theme. Assert the absence first, then define it for everything below.
- */
-wp_reset_postdata();
-$GLOBALS['wp_query'] = sahaj_query_page();
-
-sahaj_atlas_quiet_theme_bands();
-
-sahaj_ok( 'a theme that is not a Cryout theme gets no release class', array( 'sahaj-atlas-page' ) === sahaj_atlas_body_class( array() ) );
-
-// The theme-agnostic switches landed on that call. Take them off, or the next pass reads them as a
-// leak onto another page.
-foreach ( sahaj_band_switches() as list( $sahaj_hook, $sahaj_callback ) ) {
-	remove_filter( $sahaj_hook, $sahaj_callback );
-}
-
+// ⚠ `_CRYOUT_THEME_NAME` is a constant: define it, or the banner assertions below pass on a theme
+// that never had one to drop.
 define( '_CRYOUT_THEME_NAME', 'esotera' );
 
 // Every other page on the site keeps its band. The switches are registered per request, so a page
@@ -340,8 +293,6 @@ foreach ( sahaj_band_switches() as list( $sahaj_hook, $sahaj_callback, $sahaj_na
 	sahaj_ok( "another page keeps $sahaj_name", false === has_filter( $sahaj_hook, $sahaj_callback ) );
 }
 
-sahaj_ok( 'another page keeps the height that hero reserved', ! in_array( 'esotera-metahide-headerimg', sahaj_atlas_body_class( array() ), true ) );
-
 wp_reset_postdata();
 $GLOBALS['wp_query'] = sahaj_query_page();
 
@@ -353,9 +304,9 @@ foreach ( sahaj_band_switches() as list( $sahaj_hook, $sahaj_callback, $sahaj_na
 	remove_filter( $sahaj_hook, $sahaj_callback );
 }
 
-// The release class names the theme, so the one switch that is not a bare `__return_false` is also
-// checked for what it produces.
-sahaj_is( 'the Atlas page drops the height that hero reserved', array( 'sahaj-atlas-page', 'esotera-metahide-headerimg' ), sahaj_atlas_body_class( array() ) );
+// A banner image is the site's branding, and the Atlas page keeps it (owner, 2026-12-01).
+sahaj_ok( "the Atlas page keeps a Cryout theme's banner image", ! has_filter( 'esotera_header_image_url' ) );
+sahaj_is( 'and the height that banner reserves', array( 'sahaj-atlas-page' ), sahaj_atlas_body_class( array() ) );
 
 // ---------------------------------------------------------------------------------------------
 

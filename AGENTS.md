@@ -200,10 +200,10 @@ story. Name the function, never a line number: a line number moves with every ed
     renders; the overlay appears the day someone deactivates the plugin that was holding it back.
     It also leaves a second element beside any shortcode. See `editor_export` in
     `modules/sahaj-atlas/sahaj-atlas.php`.
-27. Dropping a theme's hero does not reclaim the space it held, so the fix is two of the theme's
-    own switches: the filter that yields no image, and the class whose rule releases the box. Which
-    switch, and why not the shorter route, are both load-bearing. See
-    `sahaj_atlas_quiet_theme_bands()` and `sahaj_atlas_body_class()` in `includes/page.php`.
+27. A theme's banner image stays on the Atlas page (owner, 2026-12-01). Only a page-title strip
+    goes, through the theme's own switch. Hiding banners was #35's and #58's answer to the compact
+    card, and SahajAtlasWeb#466 removed the card, so do not bring that back for map height. See
+    `sahaj_atlas_quiet_theme_bands()` in `includes/page.php`.
 28. The resolve on `template_redirect` sees only `post_content` and our own Beaver Builder module.
     A shortcode in a builder's text module, Elementor's shortcode widget, a sidebar or a
     theme-builder template renders all the same, so it claims the page as it renders — but only on

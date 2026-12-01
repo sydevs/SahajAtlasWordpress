@@ -230,12 +230,12 @@ const CELLS = [
   { name: 'astra', theme: 'astra', sidebar: true, article: true },
   { name: 'mesmerize', theme: 'mesmerize' },
   { name: 'popularfx', theme: 'popularfx' },
-  // The four themes whose band `sahaj_atlas_quiet_theme_bands()` switches off (#37). Each selector
+  // The two themes whose band `sahaj_atlas_quiet_theme_bands()` switches off (#37). Each selector
   // is the band's own markup, read from that theme's source — never the box it sits in, which the
-  // theme prints either way.
+  // theme prints either way. Esotera and Fluida keep their banner image (owner, 2026-12-01).
   { name: 'oceanwp', theme: 'oceanwp', band: 'header.page-header' },
-  { name: 'esotera', theme: 'esotera', band: '#header-image-main .header-image' },
-  { name: 'fluida', theme: 'fluida', band: '#header-image-main .header-image' },
+  { name: 'esotera', theme: 'esotera' },
+  { name: 'fluida', theme: 'fluida' },
   { name: 'seva-lite', theme: 'seva-lite', band: 'header.page-header' },
   { name: 'enigma', theme: 'enigma' },
   { name: 'twentytwenty', theme: 'twentytwenty' },
@@ -687,7 +687,7 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
     if (cell.band) {
       fit(`${label}: the theme's band is switched off`, m.bands === 0, `${m.bands} × \`${cell.band}\` still above the map`)
 
-      // ⚠ Two of these four bands are themselves a `<header>`, so "a header was found" only means
+      // ⚠ Both bands are themselves a `<header>`, so "a header was found" only means
       // the masthead once the band assertion above holds.
       fit(`${label}: and its masthead outlived the band`, m.headerBottom !== null, `no header above the element at top ${m.element.top}`)
     }

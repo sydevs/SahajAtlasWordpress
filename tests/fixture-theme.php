@@ -3,7 +3,7 @@
  * Serves a fixture theme to a request carrying `?sahaj_fixture_theme=<name>`.
  *
  * The classic render run writes this as an mu-plugin. One server then covers the plain classic
- * theme, a hero theme (`mesmerize`), whose `header.php` prints a hero the Atlas page must not show,
+ * theme, a hero theme (`mesmerize`), whose `header.php` prints a hero the Atlas page keeps,
  * and a classic theme with no `header.php` at all (`headerless`). Filtering both names is how core's
  * own theme preview swaps a theme for one request.
  *
