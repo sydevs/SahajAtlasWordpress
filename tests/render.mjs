@@ -413,7 +413,7 @@ async function check(run) {
       ok(`${kind}: with a definite height, not min-height`, !/min-height/.test(style), style)
       ok(`${kind}: and display:block, which a custom element needs to take one`, /display:\s*block/.test(style), style)
       ok(`${kind}: the loader asks for the map`, !loader.includes('map=false'), loader)
-      ok(`${kind}: and sends no gestures parameter, which the widget ignores`, !loader.includes('gestures='), loader)
+      ok(`${kind}: and sends no gestures parameter`, !loader.includes('gestures='), loader)
       ok(`${kind}: and carries the route`, loader.includes('atlas=%2Fgb%2Flondon%2F1204') || loader.includes('atlas=/gb/london/1204'), loader)
 
       // ⚠ An in-content embed must never claim path routing. The server only serves the subtree
