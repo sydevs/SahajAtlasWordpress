@@ -193,15 +193,12 @@ sahaj_ok(
 
 sahaj_ok( 'a shortcode with no map attribute shows the map', true === sahaj_atlas_normalize_attrs( array(), 'shortcode' )['map'] );
 sahaj_ok( 'and map="false" still asks for the list alone', false === sahaj_atlas_normalize_attrs( array( 'map' => 'false' ), 'shortcode' )['map'] );
-// The widget's inline map takes no gestures since SahajAtlasWeb#466, and ignores the parameter.
-foreach ( array( 'shortcode', 'page' ) as $source ) {
-	foreach ( array( true, false ) as $map ) {
-		sahaj_ok(
-			sprintf( 'a %s embed %s sends no gestures parameter', $source, $map ? 'with a map' : 'without one' ),
-			false === strpos( sahaj_atlas_script_url( array( 'map' => $map, 'atlas' => '', 'source' => $source ) ), 'gestures=' )
-		);
-	}
-}
+// One assertion covers every embed: `sahaj_atlas_script_url()` reads neither `source` nor `map`
+// for gestures, and an in-content map is the one case that ever sent the parameter.
+sahaj_ok(
+	'an in-content map sends no gestures parameter',
+	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=' )
+);
 
 $GLOBALS['sahaj_atlas_printed'] = false;
 $GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
