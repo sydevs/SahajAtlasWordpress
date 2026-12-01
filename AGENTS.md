@@ -160,11 +160,13 @@ story. Name the function, never a line number: a line number moves with every ed
     `assets/atlas-page.js` measures that header too, and the offset it writes is a **margin**, never
     padding. The offset walks to its answer over several frames, and asks for them itself — no
     resize event fires for a margin it wrote, and the body observer is not guaranteed to be
-    attached. Two bounds are load-bearing. The offset is clamped, or a theme that refuses the margin
-    spins the measurement loop forever. And a header reaching past half the screen is refused
-    outright, since handing that much away drops the atlas under the widget's map floor and the
-    visitor gets the compact card — which is the defect #35 fixed, by another route. See
-    `assets/atlas-page.css`, and `coveredTo()` and `measure()` in `assets/atlas-page.js`.
+    attached. Three bounds are load-bearing. The offset is clamped, or a theme that refuses the
+    margin spins the measurement loop forever. And half the screen, `band()`, is the most the page
+    hands away: a header reaching past it is refused outright, and so is an in-flow banner, which
+    the element's own top measures instead — subtract the 550px box a Cryout hero reserves and
+    Esotera keeps about 90px of map. Either refusal leaves a full-height atlas below the banner,
+    which beats a strip. See `assets/atlas-page.css`, and `band()`, `coveredTo()` and `measure()`
+    in `assets/atlas-page.js`.
 23. Owning `<title>` takes a priority *and* a printer. Yoast registers
     `pre_get_document_title` at 15, with a callback that takes no argument and so discards
     whatever ran before it — any priority below the highest vendor's loses. It also removes core's
