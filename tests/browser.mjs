@@ -532,7 +532,7 @@ function measure(band) {
       height: Math.round(rect.height),
     },
     viewport: { width: window.innerWidth, height: window.innerHeight },
-    offset: getComputedStyle(document.documentElement).getPropertyValue('--sahaj-atlas-top').trim(),
+    subtracted: getComputedStyle(document.documentElement).getPropertyValue('--sahaj-atlas-top').trim(),
     headerBottom: headerBottom === null ? null : Math.round(headerBottom),
     bands: band ? document.querySelectorAll(band).length : null,
     scope: !!scope,
@@ -651,12 +651,25 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
     const compact = log.widget().some((line) => line.includes(COMPACT))
     const otherWarnings = log.widget().filter((line) => !line.includes(COMPACT))
 
-    // The plugin's own contract (`assets/atlas-page.css`): the element fills the screen below the
-    // header, to the viewport's bottom edge.
+    // The plugin's own contract (`assets/atlas-page.css`): the element is the screen, less whatever
+    // `assets/atlas-page.js` decided to hand to what sits above it. Inside the band that lands the
+    // element's bottom edge on the fold; past it — a theme's banner image — the element is a whole
+    // screen tall below the banner, and the visitor scrolls to it.
+    const subtracted = Number.parseFloat(m.subtracted) || 0
+
     fit(
-      `${label}: the element runs to the bottom of the screen`,
-      Math.abs(m.element.top + m.element.height - m.viewport.height) <= 2 && m.element.height > 0,
-      `${m.element.width}×${m.element.height} at top ${m.element.top}, offset ${m.offset}, viewport ${m.viewport.height}`,
+      `${label}: the element is the screen less what the page handed away`,
+      Math.abs(m.viewport.height - subtracted - m.element.height) <= 2 && m.element.height > 0,
+      `${m.element.width}×${m.element.height} at top ${m.element.top}, subtracted ${m.subtracted}, viewport ${m.viewport.height}`,
+    )
+
+    // ⚠ Half the screen is the most the page may hand away (trap 22), and this is the assertion a
+    // stubbed geometry cannot make: it reads what the theme's own CSS actually laid out. Esotera's
+    // 550px banner box took the whole map here before the band bounded it.
+    fit(
+      `${label}: and at least half the screen tall`,
+      m.element.height * 2 >= m.viewport.height - 2,
+      `${m.element.height}px of a ${m.viewport.height}px screen, ${m.subtracted} subtracted`,
     )
     fit(`${label}: the widget logged nothing else`, otherWarnings.length === 0, otherWarnings.join(' | '))
 
@@ -668,8 +681,8 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
       // A region view shows a search button, not the box, so a start route has none to test.
       if (!cell.shows) fit(`${label}: the search box is on top`, m.inputHitInScope, 'elementFromPoint at the search box lands outside the widget')
 
-      if (m.element.top > 0.2 * m.viewport.height) {
-        console.log(`  info  ${label}: ${m.element.top}px of a ${m.viewport.height}px screen sits above the map; a shorter screen will get the compact card`)
+      if (subtracted > 0.2 * m.viewport.height) {
+        console.log(`  info  ${label}: ${subtracted}px of a ${m.viewport.height}px screen went to what sits above the map`)
       }
     }
 
