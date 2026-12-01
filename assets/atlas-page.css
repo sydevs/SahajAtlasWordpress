@@ -42,6 +42,10 @@ body.sahaj-atlas-page sahaj-atlas {
 	 * ⚠ Not `100dvh` flat. Nothing caps a contained map from above, so a full-viewport box under a
 	 * header pushes its own bottom edge — where the mobile bottom sheet and its drag handle live —
 	 * below the fold, and a first-time visitor sees a map with no visible controls.
+	 *
+	 * ⚠ How much the script decided to subtract, never how far down the page the element sits. A
+	 * banner image taller than half the screen is subtracted as `0px`, because taking it off leaves
+	 * a strip instead of a map. See `measure()` in `assets/atlas-page.js`.
 	 */
 	height: calc(100dvh - var(--sahaj-atlas-top, 0px));
 	/* `dvh` is WordPress 6.7-era baseline, but a very old browser gets a usable page rather than a

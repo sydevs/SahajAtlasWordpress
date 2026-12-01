@@ -21,6 +21,20 @@
 	var observing = false
 
 	/**
+	 * The most of the screen this page may hand to whatever sits above the atlas, in pixels.
+	 *
+	 * ⚠ Past this the atlas is too short for the widget to draw a map in, and it answers with the
+	 * compact card instead, so both callers refuse their whole measurement rather than subtract it.
+	 * A full-height map the visitor reaches is the better failure. The same test rejects a
+	 * `position: fixed; bottom: 0` toolbar, whose band is the bottom of the screen.
+	 *
+	 * @return {number} Half the viewport height.
+	 */
+	function band() {
+		return Math.round( window.innerHeight / 2 )
+	}
+
+	/**
 	 * How far down the page an out-of-flow site header reaches, in document pixels.
 	 *
 	 * ⚠ This guesses which element is the header, deliberately narrowly: the first `header`,
@@ -38,7 +52,6 @@
 	 */
 	function coveredTo( element ) {
 		var candidates = document.querySelectorAll( 'header, #masthead, .site-header, [data-elementor-type="header"]' )
-		var band = Math.round( window.innerHeight / 2 )
 		var candidate
 		var position
 		var rect
@@ -83,13 +96,11 @@
 			bottom = Math.round( rect.bottom + ( position === 'fixed' ? 0 : window.scrollY ) )
 
 			/*
-			 * ⚠ A band reaching past half the screen is not a header this page can clear. Handing
-			 * that much away leaves the atlas too short for the widget to draw a map in, and it
-			 * answers with the compact card instead — so a covered but full-height map is the better
-			 * failure, and the one the page had before. The same test rejects a
-			 * `position: fixed; bottom: 0` toolbar, whose band is the bottom of the screen.
+			 * ⚠ A band reaching past half the screen is not a header this page can clear — see
+			 * `band()`. A covered but full-height map is the better failure, and the one the page
+			 * had before.
 			 */
-			if ( bottom > band ) {
+			if ( bottom > band() ) {
 				return 0
 			}
 
@@ -110,13 +121,7 @@
 
 		var top = Math.max( 0, Math.round( element.getBoundingClientRect().top + window.scrollY ) )
 		var covered = coveredTo( element )
-
-		// Writing a value that did not change would re-trigger the observer below. The element's
-		// margin and its height each change the document's height.
-		if ( top !== publishedTop ) {
-			publishedTop = top
-			root.style.setProperty( '--sahaj-atlas-top', top + 'px' )
-		}
+		var cleared
 
 		/*
 		 * ⚠ Additive, against the element's *current* top, which already carries the offset written
@@ -129,6 +134,28 @@
 		 * as long as the tab stays open. The offset never needs to exceed the header's bottom edge.
 		 */
 		offset = Math.max( 0, Math.min( covered, offset + covered - top ) )
+
+		/*
+		 * How much of the viewport the stylesheet takes off the atlas, which is not the same as how
+		 * far down the page the element sits.
+		 *
+		 * ⚠ Whatever is above the element in flow is content the visitor scrolls past — a theme's
+		 * banner image reserves 550px of it on a Cryout theme — and subtracting all of that is what
+		 * leaves such a page a strip of map. Past `band()` the page keeps a full-height atlas below
+		 * the banner instead, whose bottom edge lands on the fold once the banner is scrolled away.
+		 *
+		 * ⚠ This does not give back what the offset earned. A page that needed an offset settles
+		 * with its top at the header's bottom edge, which `coveredTo()` already refused to let past
+		 * `band()`, so the two bounds cannot fight.
+		 */
+		cleared = top > band() ? 0 : top
+
+		// Writing a value that did not change would re-trigger the observer below. The element's
+		// margin and its height each change the document's height.
+		if ( cleared !== publishedTop ) {
+			publishedTop = cleared
+			root.style.setProperty( '--sahaj-atlas-top', cleared + 'px' )
+		}
 
 		if ( offset !== publishedOffset ) {
 			publishedOffset = offset

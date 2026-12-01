@@ -294,6 +294,29 @@ scene(
   { top: '0px', offset: '0px' }
 )
 
+// A theme's banner image is in flow, so the element's own box already measures it and `coveredTo()`
+// reports nothing — but subtracting the whole of it leaves Esotera's 550px box about 90px of map on
+// a 720px screen (#104).
+scene(
+  'a banner deeper than half the screen is not subtracted either',
+  { inflowTop: 630, innerHeight: 720, headers: [{ position: 'static', top: 0, height: 630 }] },
+  { top: '0px', offset: '0px' }
+)
+
+scene(
+  'one inside the band still comes off, so the bottom sheet stays in the fold',
+  { inflowTop: 300, innerHeight: 720, headers: [{ position: 'static', top: 0, height: 300 }] },
+  { top: '300px', offset: '0px' }
+)
+
+// The two bounds meet here: a page that needed an offset settles with its top at the header's
+// bottom edge, so a header reaching exactly to the band must still come off in full.
+scene(
+  'a cleared fixed header keeps its clearance at the band',
+  { inflowTop: 50, innerHeight: 720, headers: [{ position: 'fixed', top: 0, height: 360 }] },
+  { top: '360px', offset: '310px' }
+)
+
 scene(
   "a header inside the atlas element is the widget's own",
   { inflowTop: 0, headers: [{ position: 'fixed', top: 0, height: 300, inside: true }] },
