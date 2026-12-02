@@ -39,7 +39,9 @@ $sahaj_atlas_has_part = function ( $file ) {
 		|| file_exists( get_template_directory() . '/' . $file );
 };
 
-if ( $sahaj_atlas_has_part( 'header.php' ) ) {
+$sahaj_atlas_theme_chrome = $sahaj_atlas_has_part( 'header.php' );
+
+if ( $sahaj_atlas_theme_chrome ) {
 	get_header();
 } else {
 	?>
@@ -57,7 +59,9 @@ if ( $sahaj_atlas_has_part( 'header.php' ) ) {
 
 sahaj_atlas_render_element_once();
 
-if ( $sahaj_atlas_has_part( 'footer.php' ) ) {
+// ⚠ Only after the theme's own header. Its `footer.php` closes the wrappers that `header.php` opened,
+// so after this page's minimal document it would close wrappers nothing opened.
+if ( $sahaj_atlas_theme_chrome && $sahaj_atlas_has_part( 'footer.php' ) ) {
 	get_footer();
 } else {
 	wp_footer();
