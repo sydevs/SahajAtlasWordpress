@@ -3,8 +3,8 @@
  * The Atlas page: creating it, recognising it, and rendering it.
  *
  * The plugin owns exactly one page per site. This is the design, not a simplified version of a
- * block-based one: the atlas needs the whole viewport, and four of the nine surveyed client sites
- * build pages with Elementor, WPBakery or Beaver Builder, where a Gutenberg block never appears.
+ * block-based one: four of the nine surveyed client sites build pages with Elementor, WPBakery or
+ * Beaver Builder, where a Gutenberg block never appears.
  * Owning the page means no block to place, no page builder to fight, one widget per page by
  * design, and one clear target for the path router.
  *
@@ -170,7 +170,7 @@ function sahaj_atlas_quiet_theme_bands() {
 /**
  * Mark the Atlas page, for `assets/atlas-page.css` and for the loopback probe.
  *
- * ⚠ Gated on the page, not on the template, and that is what makes the sizing survive a template
+ * ⚠ Gated on the page, not on the template, and that is what keeps the header offset on a template
  * this plugin did not supply (#39). `sahaj_atlas_read_page()` reads the class back to tell an Atlas
  * page that rendered without its element from an address something else answered entirely.
  *
@@ -226,8 +226,8 @@ function sahaj_atlas_create_page() {
 	 * runs every candidate through `_strip_template_file_suffix()` before comparing, so
 	 * `sahaj-atlas-page.php` matches the registered `sahaj-atlas//sahaj-atlas-page`. This is
 	 * verified in the core source, and end to end on both WordPress 6.7 (the fleet's floor) and the
-	 * current version — see `tests/render.mjs`, which asserts the block run renders `wp-site-blocks`
-	 * with no template parts, not the classic file. Storing the suffix-less slug instead would break
+	 * current version — see `tests/render.mjs`, which asserts the block run renders one document,
+	 * not the classic file's second, theme-compat one. Storing the suffix-less slug instead would break
 	 * classic themes. Do not branch to "fix" this.
 	 */
 	update_post_meta( $id, '_wp_page_template', SAHAJ_ATLAS_TEMPLATE . '.php' );

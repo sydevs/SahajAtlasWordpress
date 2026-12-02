@@ -131,7 +131,7 @@ sahaj_ok( 'without verifying this host\'s certificate against itself', isset( $G
 sahaj_group( 'The placement row names the print that rendered the element' );
 
 sahaj_is( 'the plugin\'s own template is healthy', 'ok', $sahaj_probe_render['status'] );
-sahaj_ok( 'and says so', false !== strpos( $sahaj_probe_render['detail'], 'full-screen' ) );
+sahaj_ok( 'and says so', false !== strpos( $sahaj_probe_render['detail'], 'own template' ) );
 
 sahaj_probe_stub( sahaj_probe_page( '<sahaj-atlas data-sahaj-atlas-render="content"></sahaj-atlas>', sahaj_probe_loader() ) );
 

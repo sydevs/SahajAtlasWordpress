@@ -882,7 +882,7 @@ async function checkPanel(browser, cell, port, checks) {
     }
 
     // The element's print path, as the panel reports it rather than as the HTML shows it.
-    const expected = cell.render === 'content' ? /content area/i : /full-screen/i
+    const expected = cell.render === 'content' ? /content area/i : /own template/i
 
     fit(`${label}: placement is green`, placement.glyph === '✓', `${placement.glyph} ${placement.detail}`)
     fit(`${label}: and names the ${cell.render ?? 'template'} path`, expected.test(placement.detail), placement.detail)

@@ -380,17 +380,15 @@ function sahaj_atlas_script_url( $embed ) {
  *
  * ⚠ Printing an explicit element stops the placement of core's script tag from mattering. Core
  * prints script modules at `wp_footer` on a classic theme, and in `<head>` on a block theme
- * (`WP_Script_Modules::add_hooks()`). The Atlas page template omits the footer markup, and the
- * loader refuses `<head>` outright — it logs "could not find a place to render" instead of
- * guessing. An element that already exists gets adopted wherever it sits.
+ * (`WP_Script_Modules::add_hooks()`), and the loader refuses `<head>` outright — it logs "could
+ * not find a place to render" instead of guessing. An element that already exists gets adopted
+ * wherever it sits.
  *
  * ⚠ Element placement is load-bearing. The atlas opens inline, where its element sits
  * (SahajAtlasWeb#466), so both templates print it after the header, not at `wp_body_open` — that
- * would place the atlas above the header. Only the classic template calls
- * this function (`templates/atlas-page.php:52`). The block template instead renders
- * `wp:sahaj-atlas/page`, whose callback is `sahaj_atlas_render_page_block()`. (The old
- * transform-ancestor argument for `wp_body_open` retired with the fixed overlay it protected.
- * `AGENTS.md`, "Traps already paid for", covers that inversion.)
+ * would place the atlas above the header. Only the classic template, `templates/atlas-page.php`,
+ * calls this function. The block template instead renders `wp:sahaj-atlas/page`, whose callback is
+ * `sahaj_atlas_render_page_block()`.
  *
  * ⚠ Neither of those templates runs when something else claims the page, which is the common case
  * on this fleet rather than the exotic one. `sahaj_atlas_content_element()` and
@@ -437,8 +435,7 @@ function sahaj_atlas_content_element( $content ) {
 /**
  * Print the element at `wp_footer`, when no earlier print happened.
  *
- * ⚠ This lands after the theme's footer, where `assets/atlas-page.js` measures the element's top at
- * the whole document's height and the map computes to nothing. It is the last resort, for a
+ * ⚠ This lands after the theme's footer, out of the page's flow. It is the last resort, for a
  * template that runs neither this plugin's template nor `the_content`, and the loopback check in
  * `includes/diagnostics.php` turns red on it rather than letting it pass as healthy.
  */

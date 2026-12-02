@@ -80,8 +80,8 @@ sites do not meet that floor.
 ## Why the plugin owns a page
 
 An earlier design proposed only a block and a shortcode, placed by a volunteer. Planning rejected
-this design. The atlas needs the full viewport, and four of the nine surveyed sites build pages
-with Elementor, WPBakery, or Beaver Builder, where a Gutenberg block never appears.
+this design. Four of the nine surveyed sites build pages with Elementor, WPBakery, or Beaver
+Builder, where a Gutenberg block never appears.
 
 The plugin instead owns one Atlas page per site, created by a settings-screen button. This design
 needs no manual block placement, works inside every page builder, and guarantees one widget per

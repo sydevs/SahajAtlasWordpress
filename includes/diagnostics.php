@@ -639,7 +639,7 @@ function sahaj_atlas_check_render( $probe ) {
 	return array(
 		'status' => 'ok',
 		'label'  => $label,
-		'detail' => esc_html__( 'On this plugin\'s own full-screen template: your site header, then the map.', 'sahaj-atlas' ),
+		'detail' => esc_html__( 'On this plugin\'s own template: your site header, the map, then your site footer.', 'sahaj-atlas' ),
 	);
 }
 

@@ -150,13 +150,10 @@ sahaj_is( 'and never a second one for the same request', '', sahaj_atlas_element
 $GLOBALS['sahaj_atlas_printed'] = false;
 $GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' );
 
-// `ratio` went with the contained map it shaped (owner, 2026-12-02). A page still carrying
-// `ratio="16:9"` renders the same element as one without it.
-sahaj_ok( 'an embed takes no shape', ! array_key_exists( 'ratio', sahaj_atlas_normalize_attrs( array( 'ratio' => '16:9' ), 'shortcode' ) ) );
-
-$GLOBALS['sahaj_atlas_printed'] = false;
+// A page still carrying `ratio="16:9"` from before its removal (owner, 2026-12-02) renders the same
+// element as one without it.
 sahaj_is(
-	'and a leftover ratio changes nothing on the element',
+	'a leftover ratio changes nothing on the element',
 	'<sahaj-atlas></sahaj-atlas>',
 	sahaj_atlas_element_markup( sahaj_atlas_normalize_attrs( array( 'map' => 'true', 'ratio' => '16:9' ), 'shortcode' ) )
 );
