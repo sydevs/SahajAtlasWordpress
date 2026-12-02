@@ -36,8 +36,8 @@ drives the whole design:
 3. Use no framework, service container, or abstraction layer. The plugin has seven
    responsibilities, listed in the implementation plan — question an eighth.
 4. Treat configuration as a cost. The plugin allows three site settings (the API key, the
-   Atlas page's description opt-out, and where the Atlas page opens) and three per-embed attributes
-   (`map`, `atlas`, `ratio`). Add a setting only for a use case someone actually hit — #16 is the shape
+   Atlas page's description opt-out, and where the Atlas page opens) and two per-embed attributes
+   (`map`, `atlas`). Add a setting only for a use case someone actually hit — #16 is the shape
    that qualifies, and the national sites asking to open at their own country is the third. The
    bar does not move because a fourth one would be convenient.
 5. Fail loudly to the admin, never to the visitor.
@@ -53,8 +53,9 @@ drives the whole design:
   appears.
 - In-content embeds are a separate, secondary feature, shipped as a shortcode, a block and a
   Beaver Builder module — the module because one client site builds with it and asked (#63).
-  They show the map by default (owner, 2026-10-05), at the column's full width and square (width to
-  height 1:1; `ratio` changes it, owner 2026-10-06), capped at 80% of the screen, and send `gestures=cooperative` so the page scrolls past them. `map="false"`
+  They show the map by default (owner, 2026-10-05), and send `gestures=cooperative` so the page
+  scrolls past them. The widget sizes them, so they take no shape: `ratio` is gone (owner,
+  2026-12-02, replacing the 2026-10-06 decision that added it for the contained map). `map="false"`
   gives the list, a single class, or its registration form.
 - The editor shows a static placeholder — the widget cannot upgrade to a live map inside its
   iframe.
@@ -79,30 +80,33 @@ story. Name the function, never a line number: a line number moves with every ed
    footer on classic themes, and in `<head>` on block themes — but the loader refuses `<head>`.
    Core adopts an existing element wherever it sits, so the script tag's own position no longer
    matters.
-3. Print the element in the page flow, right after the header: a contained map draws inside its
-   own element's box. `wp_body_open` would place the atlas above the header.
+3. Print the element in the page flow, right after the header: the atlas opens inline, where its
+   element sits. `wp_body_open` would place the atlas above the header.
    Three prints exist, and the first to run wins: the plugin's template, then `the_content` for a
    template this plugin did not supply, then `wp_footer`. The last one lands after the theme's
-   footer, where the map computes to nothing — so it is a last resort, and diagnostics turns red
+   footer — so it is a last resort, and diagnostics turns red
    on it rather than reporting the page healthy. A caller that runs `the_content` without rendering
    the page body, `wp_trim_excerpt()` above all, must not spend the one print. See the hook list
    in `sahaj-atlas.php`, and `sahaj_atlas_content_element()` and
    `sahaj_atlas_render_element_fallback()` in `includes/embed.php`.
-4. Size `<sahaj-atlas>` with `display: block` and a definite height. This opts into a contained
-   map: it draws inside its own box and stacking context, so the site header survives, and the map
-   skips the compact-card question. SahajAtlasWeb#170 inverted the old rule — an unsized element
-   now becomes `position: fixed; inset: 0` and covers the page.
-5. `min-height` is not a height. Use a definite height and `display: block` instead — a custom
-   element defaults to `inline` and cannot size itself. See `sahaj_atlas_element_markup()` in
-   `includes/embed.php`, and the `min-height` assertions in `tests/render.mjs` and `tests/run.php`.
-6. Never run `wp_kses()` on markup this plugin generates. `safecss_filter_attr()`'s property
-   allowlist has no `display` property, so it silently reduced `display:block;height:520px` to
-   `height:520px`, breaking the block path while the shortcode path stayed fine. Sanitize only
+4. Never size `<sahaj-atlas>`. The widget grows it to what it shows, and overrides a page's height
+   with inline `!important` styles (SahajAtlasWeb#466). It leaves `min-height` alone, so a minimum
+   of ours would only add blank space under a short view. See `sahaj_atlas_element_markup()` in
+   `includes/embed.php`.
+5. Keep `<sahaj-atlas>` out of any wrapper of ours with `transform`, `filter` or `contain`. Each
+   makes that wrapper the containing block for fixed content, so the widget's expanded map would
+   open inside it instead of over the page. See SahajAtlasWeb's `docs/embedding.md`, "The expanded
+   map".
+6. Never run `wp_kses()` on markup this plugin generates. Its allowlist has no `<sahaj-atlas>`, and
+   drops the tag. It once broke the block path silently while the shortcode path stayed fine: back
+   when the element carried a style, `safecss_filter_attr()` stripped its `display`. Sanitize only
    content someone else authored — our own markup takes no caller input.
 7. Never call `get_header()` on a block theme — it falls through to theme-compat and prints a
    duplicate, 2010-era `<!DOCTYPE html>`. See `templates/atlas-page.php`.
-8. `get_footer()` is not `wp_footer()`. Always fire `wp_footer()` instead. See
-   `templates/atlas-page.php`.
+8. `wp_footer()` must fire on the Atlas page: it prints the widget's script module on a classic
+   theme. `get_footer()` fires it through the theme's `footer.php`. A theme with no `footer.php`
+   would get core's theme-compat footer instead, so the template fires `wp_footer()` itself there.
+   See `templates/atlas-page.php`.
 9. `redirect_canonical()` 301s deep links back to the page root. Suppress it when the **path**
    route is set, never on every atlas route — the contract publishes `/?p=42&atlas=…` mounts, and
    core's 301 to the pretty permalink is what carries a query-routed visitor to the canonical URL,
@@ -157,16 +161,13 @@ story. Name the function, never a line number: a line number moves with every ed
     `sahaj_atlas_enqueue_page_assets()` in `includes/embed.php`, and `start()` in
     `assets/atlas-page.js`.
 22. A header the theme takes out of flow occupies nothing for the element's own top to measure, so
-    `assets/atlas-page.js` measures that header too, and the offset it writes is a **margin**, never
-    padding. The offset walks to its answer over several frames, and asks for them itself — no
-    resize event fires for a margin it wrote, and the body observer is not guaranteed to be
-    attached. Three bounds are load-bearing. The offset is clamped, or a theme that refuses the
-    margin spins the measurement loop forever. And half the screen, `band()`, is the most the page
-    hands away: a header reaching past it is refused outright, and so is an in-flow banner, which
-    the element's own top measures instead — subtract the 550px box a Cryout hero reserves and
-    Esotera keeps about 90px of map. Either refusal leaves a full-height atlas below the banner,
-    which beats a strip. See `assets/atlas-page.css`, and `band()`, `coveredTo()` and `measure()`
-    in `assets/atlas-page.js`.
+    `assets/atlas-page.js` measures that header and writes a top margin that clears it (#40). The
+    offset walks to its answer over several frames, and asks for them itself — no resize event
+    fires for a margin it wrote, and the body observer is not guaranteed to be attached. Two bounds
+    are load-bearing. The offset is clamped, or a theme that refuses the margin spins the
+    measurement loop forever. And a header reaching past half the screen is refused outright: a
+    `position: fixed; bottom: 0` toolbar is not a bar across the top. See `assets/atlas-page.css`,
+    and `coveredTo()` and `measure()` in `assets/atlas-page.js`.
 23. Owning `<title>` takes a priority *and* a printer. Yoast registers
     `pre_get_document_title` at 15, with a callback that takes no argument and so discards
     whatever ran before it — any priority below the highest vendor's loses. It also removes core's
@@ -196,14 +197,11 @@ story. Name the function, never a line number: a line number moves with every ed
     `sahaj_atlas_sitemap_index_entry()` in `includes/sitemap.php`, and
     `sahaj_atlas_check_sitemap_discovery()` in `includes/diagnostics.php`.
 26. A Beaver Builder module must set `'editor_export' => false`. On publish, Beaver Builder renders
-    every exportable module into `post_content` and strips `style="…"` on the way, so the exported
-    element loses `display:block` and its `aspect-ratio` — and by trap 4 an unsized element covers
-    the whole viewport. Nothing shows while the builder is active, because the layout is what
-    renders; the overlay appears the day someone deactivates the plugin that was holding it back.
-    It also leaves a second element beside any shortcode. See `editor_export` in
+    every exportable module into `post_content`, which leaves a second element beside any
+    shortcode, and the widget refuses the second one. See `editor_export` in
     `modules/sahaj-atlas/sahaj-atlas.php`.
 27. A theme's banner image stays on the Atlas page (owner, 2026-12-01). Only a page-title strip
-    goes, through the theme's own switch. Never hide a banner for map height. See
+    goes, through the theme's own switch. Never hide a banner to make room for the atlas. See
     `sahaj_atlas_quiet_theme_bands()` in `includes/page.php`.
 28. The resolve on `template_redirect` sees only `post_content` and our own Beaver Builder module.
     A shortcode in a builder's text module, Elementor's shortcode widget, a sidebar or a
@@ -292,7 +290,7 @@ Traps that bind only while writing or changing a test live in `tests/AGENTS.md`.
 | Host-facing widget contract | `docs/embedding.md` in sydevs/SahajAtlasWeb — the source of truth |
 | What changes for hosts | `CHANGELOG.md` in SahajAtlasWeb |
 | Loader behaviour | `src/loader/index.ts` in SahajAtlasWeb |
-| Slot and compact-card rules | `src/lib/embed-slot.ts` in SahajAtlasWeb |
+| Sizing and the too-small rule | `docs/embedding.md`, "Sizing the element", in SahajAtlasWeb |
 | SEO endpoint | `GET /api/atlas/seo` — SahajCloud PR #646, response types in `src/endpoints/responseTypes.ts` |
 | Sitemap enumeration | `GET /api/atlas/sitemap` — SahajCloud PR #651 |
 | Shared URL contract | `src/lib/atlas/atlas-url-contract.json` in sydevs/SahajCloud — public, CI diffs the raw file, no token needed |

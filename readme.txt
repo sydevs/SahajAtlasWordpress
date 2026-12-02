@@ -22,8 +22,8 @@ and covers your whole site.
 
 = What it adds to your site =
 
-* One Atlas page, created from the plugin's settings screen. It shows your site's header at the
-  top and the atlas below it, with no footer.
+* One Atlas page, created from the plugin's settings screen. It shows your site's header, the
+  atlas, and your site's footer.
 * A shortcode and a block. Use them to show the map, a list, one class, or its registration form,
   inside your own pages. Visitors scroll past the map like the rest of the page.
 * A title and description for your Atlas page, written by Sahaj Atlas in each visitor's own

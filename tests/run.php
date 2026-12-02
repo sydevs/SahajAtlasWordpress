@@ -141,54 +141,24 @@ $markup = sahaj_atlas_element_markup( $GLOBALS['sahaj_atlas_active'] );
 
 sahaj_ok( 'renders one element', 1 === substr_count( $markup, '<sahaj-atlas' ) );
 
-/*
- * ⚠ This assertion has two halves: `height`, never `min-height`, and `display: block`.
- *
- * The widget fills its element with `height: 100%`, which needs a definite height to resolve
- * against. `min-height` sizes the element on screen but leaves the widget nothing to fill. So the
- * widget refuses the box and falls back to covering the whole browser window
- * (SahajAtlasWeb#170). The plugin once shipped `min-height`, and this same assertion passed
- * against it. The test was pinning the defect, not catching it.
- *
- * `display: block` matters just as much. A custom element defaults to `display: inline`, and an
- * inline element cannot take a height at all. A height rule with no `display: block` is not a
- * size.
- */
-sahaj_ok( 'a map-less embed is given a definite height, by aspect ratio', (bool) preg_match( '/aspect-ratio:\s*1\/1/', $markup ) && false !== strpos( $markup, 'width:100%' ) );
-sahaj_ok( 'capped below the screen\'s height', false !== strpos( $markup, 'max-height:80vh' ) );
-sahaj_ok( 'and not merely a min-height', false === strpos( $markup, 'min-height' ) );
-sahaj_ok( 'and display:block, without which a height does nothing', false !== strpos( $markup, 'display:block' ) );
+// ⚠ No size of ours. The widget grows the element to what it shows and overrides a page's height
+// (SahajAtlasWeb#466), and a `min-height` it leaves alone would only add blank space.
+sahaj_ok( 'an in-content embed carries no inline style', false === strpos( $markup, 'style=' ) );
 
 sahaj_is( 'and never a second one for the same request', '', sahaj_atlas_element_markup( $GLOBALS['sahaj_atlas_active'] ) );
 
 $GLOBALS['sahaj_atlas_printed'] = false;
 $GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' );
 
-// An in-content map embed is sized too. That sizing is what makes it a contained map, not a
-// takeover of the article around it. Before #170, a map could only cover the whole window. So
-// this element deliberately carried no CSS at all.
-sahaj_ok(
-	'an in-content map embed is contained, not a takeover',
-	(bool) preg_match( '/aspect-ratio:\s*1\/1/', sahaj_atlas_element_markup( $GLOBALS['sahaj_atlas_active'] ) )
-);
-
-// The shape: square unless the embed asks for another. A square clears the widget's 360×420 floor
-// in any column 420px wide, where 4:3 needed 560px.
-sahaj_is( 'the default shape is a square', '1/1', sahaj_atlas_normalize_attrs( array(), 'shortcode' )['ratio'] );
-sahaj_is( 'ratio="16:9" is sixteen wide for every nine tall', '16/9', sahaj_atlas_clean_ratio( '16:9' ) );
-sahaj_is( 'and so is 16/9', '16/9', sahaj_atlas_clean_ratio( '16/9' ) );
-sahaj_is( 'and 16x9, with spaces', '16/9', sahaj_atlas_clean_ratio( ' 16 x 9 ' ) );
-sahaj_is( 'a portrait shape is allowed', '3/4', sahaj_atlas_clean_ratio( '3:4' ) );
-sahaj_is( 'decimals are kept, trailing zeros dropped', '1.5/1', sahaj_atlas_clean_ratio( '1.50:1' ) );
-sahaj_is( 'nonsense is the default', '1/1', sahaj_atlas_clean_ratio( 'wide' ) );
-sahaj_is( 'so is a zero', '1/1', sahaj_atlas_clean_ratio( '0:3' ) );
-sahaj_is( 'so is a shape past 4:1', '1/1', sahaj_atlas_clean_ratio( '10:1' ) );
-sahaj_is( 'and anything smuggling CSS', '1/1', sahaj_atlas_clean_ratio( '4/3;position:fixed' ) );
+// `ratio` went with the contained map it shaped (owner, 2026-12-02). A page still carrying
+// `ratio="16:9"` renders the same element as one without it.
+sahaj_ok( 'an embed takes no shape', ! array_key_exists( 'ratio', sahaj_atlas_normalize_attrs( array( 'ratio' => '16:9' ), 'shortcode' ) ) );
 
 $GLOBALS['sahaj_atlas_printed'] = false;
-sahaj_ok(
-	'the element carries the embed\'s shape',
-	false !== strpos( sahaj_atlas_element_markup( sahaj_atlas_normalize_attrs( array( 'map' => 'true', 'ratio' => '16:9' ), 'shortcode' ) ), 'aspect-ratio:16/9;' )
+sahaj_is(
+	'and a leftover ratio changes nothing on the element',
+	'<sahaj-atlas></sahaj-atlas>',
+	sahaj_atlas_element_markup( sahaj_atlas_normalize_attrs( array( 'map' => 'true', 'ratio' => '16:9' ), 'shortcode' ) )
 );
 
 sahaj_ok( 'a shortcode with no map attribute shows the map', true === sahaj_atlas_normalize_attrs( array(), 'shortcode' )['map'] );
@@ -209,13 +179,7 @@ sahaj_ok(
 $GLOBALS['sahaj_atlas_printed'] = false;
 $GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
 
-/*
- * ⚠ The Atlas page's element carries no inline style. That is not a leftover of the old rule.
- * `assets/atlas-page.css` sizes it instead, so a host can override the height with ordinary CSS.
- * An inline style would need `!important` to beat, on the one property that decides whether the
- * map is contained at all.
- */
-sahaj_is( 'the Atlas page element is sized by the stylesheet, not inline', '<sahaj-atlas data-sahaj-atlas-render="template"></sahaj-atlas>', sahaj_atlas_page_element_markup( 'template' ) );
+sahaj_is( 'the Atlas page element carries no inline style either', '<sahaj-atlas data-sahaj-atlas-render="template"></sahaj-atlas>', sahaj_atlas_page_element_markup( 'template' ) );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -525,11 +489,8 @@ $sahaj_printed_content = sahaj_content_print();
 sahaj_ok( 'the content area prints it', false !== strpos( $sahaj_printed_content, 'data-sahaj-atlas-render="content"' ) );
 sahaj_ok( 'exactly once', 1 === substr_count( $sahaj_printed_content, '<sahaj-atlas' ) );
 
-/*
- * ⚠ `wpautop()` must not reach it. A `<p>` around the element adds a margin above and below, and
- * the contained map is sized to the viewport less its own top — so the margins push its bottom
- * edge, where the mobile drag handle lives, below the fold.
- */
+// ⚠ `wpautop()` must not reach it. The browser closes a `<p>` around the element, and the element
+// with it, at the first heading inside.
 sahaj_ok( 'and not wrapped in a paragraph', ! preg_match( '#<p>\s*<sahaj-atlas#', $sahaj_printed_content ) );
 
 sahaj_is( 'so the footer fallback has nothing left to print', '', sahaj_atlas_page_element_markup( 'footer' ) );

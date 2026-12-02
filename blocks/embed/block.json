@@ -16,8 +16,7 @@
   },
   "attributes": {
     "map":   { "type": "boolean", "default": true },
-    "atlas": { "type": "string",  "default": "" },
-    "ratio": { "type": "string",  "default": "" }
+    "atlas": { "type": "string",  "default": "" }
   },
   "editorScript": "sahaj-atlas-editor",
   "editorStyle": "sahaj-atlas-editor-style",

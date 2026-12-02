@@ -35,7 +35,7 @@ AGENTS.md's Decisions section lists the load-bearing choices. This table adds th
 | --- | --- |
 | Audience | One non-technical local volunteer per site. This drives every decision below. |
 | Atlas pages per site | One. The plugin owns it. |
-| Page chrome | The site's header, with no footer. `<sahaj-atlas>` needs a definite height to opt into a contained map. See `assets/atlas-page.css` and `includes/page.php`. |
+| Page chrome | The site's header and footer, with the atlas inline between them (owner, 2026-12-02). The widget sizes `<sahaj-atlas>` itself (SahajAtlasWeb#466). See `templates/atlas-page.php` and `includes/page.php`. |
 | In-content embeds | A shortcode and a block, without a map, for one event or its registration form. |
 | Editor preview | A static placeholder. The widget never boots inside the editor. |
 | Setup | A button in settings creates the atlas page. Never automatic on activation. |

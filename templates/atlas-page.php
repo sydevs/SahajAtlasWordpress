@@ -2,14 +2,12 @@
 /**
  * The Atlas page, for a classic theme.
  *
- * This prints the site header, then the atlas filling the rest of the screen, then nothing more.
- * It prints no footer markup.
+ * This prints the site header, then the atlas, then the site footer (owner, 2026-12-02). The atlas
+ * is as tall as what it shows (SahajAtlasWeb#466), so the page ends the way the site's others do.
  *
- * ⚠ `get_footer()` is absent here, but `wp_footer()` is not. These are different functions.
- * `get_footer()` only loads the theme's visible `footer.php` markup, which this page skips on
- * purpose. `wp_footer()` fires the hook that prints the admin bar, other plugins' scripts, and —
- * on a classic theme — the widget's own script module. Skipping `wp_footer()` would stop the
- * atlas from loading at all.
+ * ⚠ `wp_footer()` fires on every path. It prints the admin bar, other plugins' scripts, and — on a
+ * classic theme — the widget's own script module, so skipping it stops the atlas from loading at
+ * all. The theme's `footer.php` fires it. Where the theme has none, this page fires it itself.
  *
  * ⚠ This file never runs on a block theme: `sahaj_atlas_template_include()` returns early there.
  * That guard keeps `get_header()` away from a block theme. A block theme has no `header.php`.
@@ -17,10 +15,10 @@
  * a second, 2010-era `<!DOCTYPE html>`. That failure is silent, not loud. `tests/render.mjs`
  * counts doctypes to catch it.
  *
- * ⚠ The theme's `header.php` usually opens wrappers. This page never closes them, since it skips
- * `footer.php`. Browsers close them at `</body>` with no visible effect. This also cannot harm the
- * map. A contained map sets its own containing block. A `transform` or `contain` style on an
- * ancestor cannot affect it.
+ * ⚠ The theme's `header.php` opens wrappers that its `footer.php` closes, so the atlas sits inside
+ * them as any page's content does. A `transform`, `filter` or `contain` on one of them confines the
+ * widget's expanded map to that wrapper (SahajAtlasWeb#466's `docs/embedding.md`, "The expanded
+ * map").
  *
  * @package SahajAtlas
  */
@@ -28,18 +26,20 @@
 defined( 'ABSPATH' ) || exit;
 
 /*
- * ⚠ A classic theme with no `header.php` at all would hit the same theme-compat fallback as a
- * block theme. This page then prints its own minimal document instead. This case is rare. Its
- * failure mode is a malformed page, not an error anyone would notice.
+ * ⚠ A classic theme with no `header.php` or `footer.php` would hit the same theme-compat fallback
+ * as a block theme. This page then prints its own minimal document, or its end, instead. This case
+ * is rare. Its failure mode is a malformed page, not an error anyone would notice.
  *
  * ⚠ Look in the theme's own directories, never through `locate_template()`. That function falls
- * through to theme-compat itself, so it always finds a `header.php`. `tests/render.mjs` renders a
- * theme without one.
+ * through to theme-compat itself, so it always finds one. `tests/render.mjs` renders a theme with
+ * neither file, and one with a header and no footer.
  */
-$sahaj_atlas_has_header = file_exists( get_stylesheet_directory() . '/header.php' )
-	|| file_exists( get_template_directory() . '/header.php' );
+$sahaj_atlas_has_part = function ( $file ) {
+	return file_exists( get_stylesheet_directory() . '/' . $file )
+		|| file_exists( get_template_directory() . '/' . $file );
+};
 
-if ( $sahaj_atlas_has_header ) {
+if ( $sahaj_atlas_has_part( 'header.php' ) ) {
 	get_header();
 } else {
 	?>
@@ -57,7 +57,12 @@ if ( $sahaj_atlas_has_header ) {
 
 sahaj_atlas_render_element_once();
 
-wp_footer();
-?>
+if ( $sahaj_atlas_has_part( 'footer.php' ) ) {
+	get_footer();
+} else {
+	wp_footer();
+	?>
 </body>
 </html>
+	<?php
+}

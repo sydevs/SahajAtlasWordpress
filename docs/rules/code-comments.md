@@ -50,9 +50,9 @@ anything here is far higher than in the TypeScript repos.
   `.github/scripts/i18n.sh`. That template is the only context a translator ever gets. Delete one,
   or insert anything between it and its call, and the string ships with no explanation of its
   placeholders.
-- **`assets/atlas-page.css` line 4 is a cross-repo contract in a CSS comment.** That giving
-  `<sahaj-atlas>` a height is the opt-in for a contained map (SahajAtlasWeb#170) lives in four files
-  across three repos. CSS has no type system to carry it.
+- **`assets/atlas-page.css` line 4 is a cross-repo contract in a CSS comment.** That the widget
+  sizes `<sahaj-atlas>` itself, and overrides a page's height (SahajAtlasWeb#466), lives in
+  SahajAtlasWeb's `docs/embedding.md` and in this plugin. CSS has no type system to carry it.
 
 Nothing here catches a mistake for you. There is no formatter, no phpcs and no ESLint — `pnpm lint`
 is a syntax check only.

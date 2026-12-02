@@ -78,26 +78,22 @@ function sahaj_atlas_register_page_template() {
 		/*
 		 * Block themes (WP 6.7+). Core renders this through `template-canvas.php`, which already
 		 * emits the doctype and calls `wp_head()`, `wp_body_open()` and `wp_footer()`. So listing
-		 * the header part, and leaving out the footer part, is the whole page — every hook stays
+		 * the header part, the atlas and the footer part is the whole page — every hook stays
 		 * intact, with no hand-written HTML.
 		 *
-		 * ⚠ The header part exists because SahajAtlasWeb#170 landed. Before it, the map was
-		 * `position: fixed; inset: 0` with no `z-index`. A site header either vanished under it, or
-		 * floated over the widget's own controls, so the page shipped with no header instead of a
-		 * broken one. `assets/atlas-page.css` now gives the element a height, the opt-in for a
-		 * contained map, and that is what makes the header work. Remove that stylesheet, and this
-		 * header reverts to being painted over.
-		 *
-		 * A theme with no `header` part renders nothing for it. That is the pre-#170 page.
+		 * The atlas opens inline, as tall as what it shows (SahajAtlasWeb#466), so the page keeps
+		 * the site's header and footer like any other (owner, 2026-12-02). A theme with no `header`
+		 * or `footer` part renders nothing for it.
 		 */
 		register_block_template(
 			'sahaj-atlas//' . SAHAJ_ATLAS_TEMPLATE,
 			array(
-				'title'       => __( 'Sahaj Atlas (full screen)', 'sahaj-atlas' ),
-				'description' => __( 'The site header, then the atlas. No footer.', 'sahaj-atlas' ),
+				'title'       => __( 'Sahaj Atlas', 'sahaj-atlas' ),
+				'description' => __( 'The site header, the atlas, then the site footer.', 'sahaj-atlas' ),
 				'post_types'  => array( 'page' ),
 				'content'     => '<!-- wp:template-part {"slug":"header","tagName":"header"} /-->'
-					. '<!-- wp:sahaj-atlas/page /-->',
+					. '<!-- wp:sahaj-atlas/page /-->'
+					. '<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->',
 			)
 		);
 
@@ -114,7 +110,7 @@ function sahaj_atlas_register_page_template() {
  * @return array
  */
 function sahaj_atlas_offer_page_template( $templates ) {
-	$templates[ SAHAJ_ATLAS_TEMPLATE . '.php' ] = __( 'Sahaj Atlas (full screen)', 'sahaj-atlas' );
+	$templates[ SAHAJ_ATLAS_TEMPLATE . '.php' ] = __( 'Sahaj Atlas', 'sahaj-atlas' );
 
 	return $templates;
 }

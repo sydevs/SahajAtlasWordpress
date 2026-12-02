@@ -12,7 +12,7 @@
  * - A non-empty `allowedDomains` list without this site's domain refuses the widget's requests.
  *   An empty list refuses nothing, the embed report included. Check 4 carries the server's rules.
  * - A template that is not this plugin's renders the Atlas page, and the element lands after the
- *   footer with no height. Nothing server-side can tell: the template meta still names ours.
+ *   footer. Nothing server-side can tell: the template meta still names ours.
  * - An optimiser rewrites the loader's script tag, and a module that cannot run logs one console
  *   error. Checks 6 and 7 read the live page back to see both.
  *
@@ -622,8 +622,8 @@ function sahaj_atlas_check_render( $probe ) {
 			'label'  => $label,
 			'detail' => sprintf(
 				/* translators: %s: the name of the plugin's page template, as the editor shows it. */
-				esc_html__( 'The map renders below your footer, where it has no height. Set the Atlas page back to the %s template, or ask your page builder to render the page\'s content.', 'sahaj-atlas' ),
-				'<strong>' . esc_html__( 'Sahaj Atlas (full screen)', 'sahaj-atlas' ) . '</strong>'
+				esc_html__( 'The map renders below your footer. Set the Atlas page back to the %s template, or ask your page builder to render the page\'s content.', 'sahaj-atlas' ),
+				'<strong>' . esc_html__( 'Sahaj Atlas', 'sahaj-atlas' ) . '</strong>'
 			),
 		);
 	}
