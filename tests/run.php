@@ -111,23 +111,17 @@ sahaj_ok( 'carries the key', false !== strpos( $url, 'key=test-key-123' ) );
 sahaj_ok( 'never sends map=true — absent means on', false === strpos( $url, 'map=true' ) );
 sahaj_ok( 'sends the site language', false !== strpos( $url, 'locale=en-US' ) );
 
-$sahaj_locale = function () {
-	return $GLOBALS['sahaj_url_locale'];
-};
-add_filter( 'determine_locale', $sahaj_locale, 99 );
+$sahaj_page = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
 
 // What a multilingual plugin does per request: the URL follows the locale it switched to.
-$GLOBALS['sahaj_url_locale'] = 'pt_BR';
-sahaj_ok( 'follows the locale WordPress renders in', false !== strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) ), 'locale=pt-BR' ) );
-
-$GLOBALS['sahaj_url_locale'] = 'de_DE_formal';
-wp_parse_str( (string) wp_parse_url( sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '', 'source' => 'shortcode' ) ), PHP_URL_QUERY ), $sahaj_args );
-sahaj_is( 'drops a WordPress-only third subtag', 'de-DE', $sahaj_args['locale'] );
-
-$GLOBALS['sahaj_url_locale'] = 'default';
-sahaj_ok( 'sends no locale when none can be read', false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) ), 'locale=' ) );
-
-remove_filter( 'determine_locale', $sahaj_locale, 99 );
+sahaj_ok(
+	'follows the locale WordPress renders in',
+	false !== strpos( sahaj_with_locale( 'pt_BR', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=pt-BR' )
+);
+sahaj_ok(
+	'sends no locale when none can be read',
+	false === strpos( sahaj_with_locale( 'default', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=' )
+);
 
 $off = sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '/gb/london', 'source' => 'shortcode' ) );
 
@@ -147,6 +141,24 @@ sahaj_ok(
 );
 
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'test-key-123' );
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'WordPress\'s locale, as the tag the widget and SahajCloud read' );
+
+$sahaj_tags = array(
+	'en_US'        => 'en-US',
+	'pt_BR'        => 'pt-BR',
+	'de_DE_formal' => 'de-DE',
+	'ckb'          => 'ckb',
+	'be_tarask'    => 'be',
+	'default'      => '',
+	'x'            => '',
+);
+
+foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
+	sahaj_is( "$sahaj_wp reads as '$sahaj_tag'", $sahaj_tag, sahaj_with_locale( $sahaj_wp, 'sahaj_atlas_locale' ) );
+}
 
 // ---------------------------------------------------------------------------------------------
 
@@ -421,6 +433,26 @@ function sahaj_set_query_route( $value ) {
  */
 function sahaj_clear_query_route() {
 	unset( $_GET[ SAHAJ_ATLAS_ROUTE_PARAM ] );
+}
+
+/**
+ * Call `$fn` while WordPress reports `$locale` as the language it renders in.
+ *
+ * @param string   $locale  A WordPress locale, such as `pt_BR`.
+ * @param callable $fn      What to call.
+ * @param mixed    ...$args Its arguments.
+ * @return mixed
+ */
+function sahaj_with_locale( $locale, $fn, ...$args ) {
+	$force = function () use ( $locale ) {
+		return $locale;
+	};
+
+	add_filter( 'determine_locale', $force, 99 );
+	$result = $fn( ...$args );
+	remove_filter( 'determine_locale', $force, 99 );
+
+	return $result;
 }
 
 /**

@@ -398,13 +398,9 @@ function sahaj_atlas_script_url( $embed ) {
 	}
 
 	/*
-	 * ⚠ Send the locale WordPress is rendering this request in, not leave the widget to read
-	 * `<html lang>`. That attribute is the theme's to print, and some hard-code it or leave it out,
-	 * while the SEO tags above the map are written in `sahaj_atlas_locale()` regardless — so the
-	 * widget would disagree with its own page's metadata. A multilingual plugin switches this
-	 * locale per request, so each language's page still gets its own atlas. A `?locale=` on the
-	 * page's URL outranks this parameter in the widget, which keeps the endpoint's hreflang links
-	 * working.
+	 * ⚠ Send WordPress's locale rather than leave the widget to read `<html lang>`, which a theme
+	 * may hard-code or omit while the SEO tags above the map follow `sahaj_atlas_locale()`. The
+	 * widget lets a `?locale=` in the page's URL outrank this, so hreflang links keep working.
 	 */
 	$locale = sahaj_atlas_locale();
 
@@ -419,27 +415,27 @@ function sahaj_atlas_script_url( $embed ) {
  * The language this request renders in, as the BCP 47 tag the widget and SahajCloud both read.
  *
  * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`. SahajCloud
- * writes them as `en-AU` or `pt-BR`. Neither reader needs an exact match: the widget falls back to
- * the bare language on its own, and `sahaj_atlas_seo_fetch()` retries a refused tag without its
- * region. An empty string means no language could be read, and the caller sends none.
+ * writes them as `en-AU` or `pt-BR`. Neither reader needs an exact match: the widget's
+ * `preferredLocale()` (SahajAtlasWeb `src/config/i18n-options.ts`) falls back to the bare
+ * language, and `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
  *
- * ⚠ `determine_locale()`, not `get_locale()`: it is what core's own `<html lang>` reads, and what
- * WPML, Polylang and TranslatePress switch per request.
+ * ⚠ `determine_locale()`, not `get_locale()`: WPML, Polylang and TranslatePress switch it per
+ * request, and core's own `<html lang>` falls back to it.
  *
  * @return string
  */
 function sahaj_atlas_locale() {
 	$locale = str_replace( '_', '-', (string) determine_locale() );
 
-	// ⚠ The refusal earns its place over a bare split: it spends no round trip on a value with no
-	// language subtag to read — `default`, `x`. The trailing `(?:-|$)` keeps a two-letter variant
-	// out of the region group, so `be_tarask` asks for `be`, not `be-TA` (#80).
+	// ⚠ Refuse a value with no language subtag to read — `default`, `x` — rather than split it. The
+	// SEO fetch would spend a round trip on it, and the widget would pin English over the page's
+	// `<html lang>`. The trailing `(?:-|$)` keeps a two-letter variant out of the region group, so
+	// `be_tarask` asks for `be`, not `be-TA` (#80).
 	if ( ! preg_match( '/^([a-z]{2,3})(?:-([A-Za-z]{2}))?(?:-|$)/', $locale, $parts ) ) {
 		return '';
 	}
 
-	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly. Each reader drops the
-	// region itself when it has no such locale, which is how `nl-NL` and `en-GB` reach `nl` and `en`.
+	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly.
 	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
 }
 
