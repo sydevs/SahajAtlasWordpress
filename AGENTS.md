@@ -53,10 +53,11 @@ drives the whole design:
   appears.
 - In-content embeds are a separate, secondary feature, shipped as a shortcode, a block and a
   Beaver Builder module — the module because one client site builds with it and asked (#63).
-  They show the map by default (owner, 2026-10-05), and send `gestures=cooperative` so the page
-  scrolls past them. The widget sizes them, so they take no shape: `ratio` is gone (owner,
-  2026-12-02, replacing the 2026-10-06 decision that added it for the contained map). `map="false"`
-  gives the list, a single class, or its registration form.
+  They show the map by default (owner, 2026-10-05). The widget sizes them, so they take no shape:
+  `ratio` is gone (owner, 2026-12-02, replacing the 2026-10-06 decision that added it for the
+  contained map). They send no `gestures` parameter: since SahajAtlasWeb#592 (which superseded #466)
+  the inline map is a still picture a tap expands, so the page always scrolls past it.
+  `map="false"` gives the list, a single class, or its registration form.
 - The editor shows a static placeholder — the widget cannot upgrade to a live map inside its
   iframe.
 - The plugin takes over SEO on atlas pages, instead of feeding the site's own SEO plugin. The

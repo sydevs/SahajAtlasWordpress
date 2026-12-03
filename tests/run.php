@@ -160,17 +160,11 @@ sahaj_is(
 
 sahaj_ok( 'a shortcode with no map attribute shows the map', true === sahaj_atlas_normalize_attrs( array(), 'shortcode' )['map'] );
 sahaj_ok( 'and map="false" still asks for the list alone', false === sahaj_atlas_normalize_attrs( array( 'map' => 'false' ), 'shortcode' )['map'] );
+// One assertion covers every embed: `sahaj_atlas_script_url()` reads neither `source` nor `map`
+// for gestures, and an in-content map is the one case that ever sent the parameter.
 sahaj_ok(
-	'an in-content map lets the page scroll past it',
-	false !== strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=cooperative' )
-);
-sahaj_ok(
-	'an in-content list has no map to scroll past',
-	false === strpos( sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=' )
-);
-sahaj_ok(
-	'and the Atlas page, which fills the screen, keeps every gesture',
-	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) ), 'gestures=' )
+	'an in-content map sends no gestures parameter',
+	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=' )
 );
 
 $GLOBALS['sahaj_atlas_printed'] = false;

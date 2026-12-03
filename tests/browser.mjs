@@ -778,8 +778,9 @@ async function checkArticle(browser, cell, viewport, port, checks) {
     fit(`${label}: the atlas takes the column's full width`, Math.abs(box.width - box.column) <= 1, `${Math.round(box.width)}px of ${Math.round(box.column)}px`)
     fit(`${label}: and is not too small to browse in`, small == null, `tooSmall ${JSON.stringify(small)}, element ${Math.round(box.width)}×${Math.round(box.height)}`)
 
-    // Scroll with the pointer over the map's middle. The page must move: that is the whole point
-    // of `gestures=cooperative`, and the widget's to honour (SahajAtlasWeb#251).
+    // Scroll with the pointer over the map's middle. The page must move. That is the widget's to
+    // honour, its inline map being a still picture that takes no gestures (SahajAtlasWeb#466,
+    // shipped in #592), so a failure here is a WIDGET verdict.
     const before = await page.evaluate(() => window.scrollY)
     const rect = await page.locator('sahaj-atlas').boundingBox()
 

@@ -355,13 +355,12 @@ function sahaj_atlas_script_url( $embed ) {
 		$args['atlas'] = $embed['atlas'];
 	}
 
-	// ⚠ An in-content map sits partway down a page the visitor must be able to scroll past. Without
-	// this, one finger or the mouse wheel over the map pans and zooms it instead, and the page stops
-	// scrolling there. With it, the map moves on two fingers or Ctrl/⌘ + wheel (SahajAtlasWeb#251).
-	// Never on the Atlas page, which fills the screen and has nothing to scroll to.
-	if ( 'page' !== $embed['source'] && ! empty( $embed['map'] ) ) {
-		$args['gestures'] = 'cooperative';
-	}
+	/*
+	 * ⚠ No `gestures` parameter: the widget's inline map is a still picture that a tap expands
+	 * (SahajAtlasWeb#466, shipped in #592), so the page scrolls past it and the parameter does
+	 * nothing. An older widget honoured it, and without it an in-content map took one finger and the
+	 * wheel and the page stopped scrolling over it (SahajAtlasWeb#251).
+	 */
 
 	if ( 'page' === $embed['source'] && sahaj_atlas_path_routing_viable() ) {
 		$args['routing'] = 'path';

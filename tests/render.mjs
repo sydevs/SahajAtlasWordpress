@@ -411,7 +411,7 @@ async function check(run) {
       // space.
       ok(`${kind}: the element carries no style`, tag?.[0] === '<sahaj-atlas>', tag?.[0] ?? 'no element')
       ok(`${kind}: the loader asks for the map`, !loader.includes('map=false'), loader)
-      ok(`${kind}: and lets the page scroll past it`, loader.includes('gestures=cooperative'), loader)
+      ok(`${kind}: and sends no gestures parameter`, !loader.includes('gestures='), loader)
       ok(`${kind}: and carries the route`, loader.includes('atlas=%2Fgb%2Flondon%2F1204') || loader.includes('atlas=/gb/london/1204'), loader)
 
       // ⚠ An in-content embed must never claim path routing. The server only serves the subtree
