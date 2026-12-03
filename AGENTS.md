@@ -60,7 +60,8 @@ drives the whole design:
   iframe.
 - Every embed sends WordPress's own locale as the widget's `locale` (owner, 2026-12-03), so the
   atlas speaks the language WordPress renders the page in, not whatever the theme prints on
-  `<html lang>`. See `sahaj_atlas_locale()` in `includes/embed.php`.
+  `<html lang>`. A locale with no language to read sends nothing, and `<html lang>` decides. See
+  `sahaj_atlas_locale()` in `includes/embed.php`.
 - The plugin takes over SEO on atlas pages, instead of feeding the site's own SEO plugin. The
   Atlas page's root view is included, by default, with one checkbox to hand it back — the one
   atlas URL a host's own SEO plugin has ever seen.
