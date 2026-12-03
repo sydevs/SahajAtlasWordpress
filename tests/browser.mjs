@@ -769,8 +769,10 @@ async function checkArticle(browser, cell, viewport, port, checks) {
       return
     }
 
-    // Scroll with the pointer over the map's middle. The page must move: that is the whole point
-    // of `gestures=cooperative`, and the widget's to honour (SahajAtlasWeb#251).
+    // Scroll with the pointer over the map's middle. The page must move. Once SahajAtlasWeb#466 is
+    // live that is the widget's to honour, its inline map being a still picture that takes no
+    // gestures. Until #466 ships, this plugin sends no `gestures` parameter to a widget that still
+    // honours it, so a WIDGET verdict here names the wrong repo: the cause is the dropped parameter.
     const before = await page.evaluate(() => window.scrollY)
     const rect = await page.locator('sahaj-atlas').boundingBox()
 
