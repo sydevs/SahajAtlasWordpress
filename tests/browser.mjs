@@ -233,7 +233,8 @@ const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key())
 const CELLS = [
   // Every free theme the fleet runs (#37's scan), plus the two bundled block themes.
   { name: 'astra', theme: 'astra', sidebar: true, article: true },
-  { name: 'mesmerize', theme: 'mesmerize' },
+  // Mesmerize 1.6.195 (2026-12-02) requires WordPress 7.0, and older releases are not served.
+  { name: 'mesmerize', theme: 'mesmerize', wp: '7.0' },
   { name: 'popularfx', theme: 'popularfx' },
   { name: 'esotera', theme: 'esotera' },
   { name: 'fluida', theme: 'fluida' },
@@ -525,14 +526,18 @@ function measure(band) {
   const headerBottom = headers.length ? Math.max(...headers.map((box) => box.bottom)) : null
   // ⚠ After the element in document order, and outside it: the widget may print a `<footer>` of
   // its own, and a theme may print a footer-shaped strip above the content.
-  const footer = [...document.querySelectorAll('footer, .site-footer, [data-elementor-type="footer"]')].find(
+  const footer = [...document.querySelectorAll('footer, .footer, .site-footer, .enigma_footer_area, [data-elementor-type="footer"]')].find(
     (node) => !element.contains(node) && !node.contains(element) && element.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
   )
   // The atlas's heading (`docs/embedding.md`, "Sizing the element"): what a header covering the
   // atlas covers first (#40).
   const heading = scope?.querySelector('h1, h2')
   const headingBox = heading?.getBoundingClientRect()
-  const hitAtHeading = headingBox ? laneDom.hit(headingBox.x + headingBox.width / 2, headingBox.y + headingBox.height / 2) : null
+  const headingY = headingBox ? headingBox.y + headingBox.height / 2 : null
+  const hitAtHeading = headingBox ? laneDom.hit(headingBox.x + headingBox.width / 2, headingY) : null
+  // ⚠ A banner can push the heading below the fold, where no point hits anything and no header can
+  // cover it.
+  const headingBelowFold = headingY !== null && headingY >= window.innerHeight
   const strayPortals = laneDom.findAll('[data-vaul-drawer], [data-sy-expanded], [role="dialog"][id^="radix-"]').filter((node) => !scope?.contains(node)).length
   const icon = probe('svg path')
 
@@ -553,7 +558,8 @@ function measure(band) {
     strayPortals,
     htmlClass: document.documentElement.className,
     htmlVars: document.documentElement.getAttribute('style') ?? '',
-    headingHitInScope: !!hitAtHeading && !!scope?.contains(hitAtHeading),
+    headingHitInScope: headingBelowFold || (!!hitAtHeading && !!scope?.contains(hitAtHeading)),
+    headingProbe: headingBox ? `heading centre y ${Math.round(headingY)} of ${window.innerHeight}, hit ${hitAtHeading?.outerHTML.slice(0, 80) ?? 'nothing'}` : 'no heading',
     fonts: {
       h2: probe('h2')?.fontFamily ?? null,
       button: probe('button')?.fontFamily ?? null,
@@ -667,7 +673,7 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
 
     fit(`${label}: the widget logged nothing else`, otherWarnings.length === 0, otherWarnings.join(' | '))
     fit(`${label}: the atlas is not too small to browse in`, small == null, `tooSmall ${JSON.stringify(small)}, element ${m.element.width}×${m.element.height}${log.dump()}`)
-    fit(`${label}: its heading is on top`, m.headingHitInScope, 'elementFromPoint at the heading lands outside the widget')
+    fit(`${label}: its heading is on top`, m.headingHitInScope, `elementFromPoint at the heading lands outside the widget: ${m.headingProbe}`)
 
     ok(`${label}: no error panel`, !m.errorPanel, log.dump())
     fit(
