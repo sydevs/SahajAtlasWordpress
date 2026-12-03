@@ -228,7 +228,8 @@ const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key())
 const CELLS = [
   // Every free theme the fleet runs (#37's scan), plus the two bundled block themes.
   { name: 'astra', theme: 'astra', sidebar: true, article: true },
-  { name: 'mesmerize', theme: 'mesmerize' },
+  // Mesmerize 1.6.195 (2026-12-02) requires WordPress 7.0, and older releases are not served.
+  { name: 'mesmerize', theme: 'mesmerize', wp: '7.0' },
   { name: 'popularfx', theme: 'popularfx' },
   // The four themes whose band `sahaj_atlas_quiet_theme_bands()` switches off (#37). Each selector
   // is the band's own markup, read from that theme's source — never the box it sits in, which the
