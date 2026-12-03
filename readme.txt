@@ -4,7 +4,7 @@ Tags: meditation, map, events, classes
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.6
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,6 +139,16 @@ Settings → Sahaj Atlas names where the map rendered. If that row is red, send 
 maintainers.
 
 == Changelog ==
+
+= 0.4.0 =
+* Changed: the atlas now sizes itself. On the Atlas page and in your own pages it is as tall as
+  what it shows, visitors scroll past the map like the rest of the page, and tapping the map opens
+  the full map. The "Shape" setting on the block, shortcode and Beaver Builder module is gone,
+  since the atlas decides its own height. An existing embed keeps working and ignores it.
+* Changed: the Atlas page keeps your theme's header image and ends with your site's footer, like
+  your other pages.
+* Changed: the atlas shows in the language WordPress shows your site in, even where your theme
+  labels its pages with a different language.
 
 = 0.3.6 =
 * Fixed: map pages for places whose names use letters beyond plain English — "Oberösterreich",
