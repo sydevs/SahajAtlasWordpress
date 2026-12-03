@@ -142,7 +142,7 @@ story. Name the function, never a line number: a line number moves with every ed
 18. A bare view route, such as `/search` or `/calendar`, is a view of the atlas root, and the
     endpoint answers it with the root document. Decide that from `type` in the
     answer. Never keep a copy of that segment list here; it drifts the day a view is added
-    upstream, the same reason `sahaj_atlas_seo_locale()` keeps no copy of the locale list. See
+    upstream, the same reason `sahaj_atlas_locale()` keeps no copy of the locale list. See
     `sahaj_atlas_seo_boot()` in `includes/seo.php`.
 19. An empty route on the Atlas page is the root view, not "no route". That includes a `?atlas=`
     the sanitiser refused, which falls back to the root rather than to nothing — the page is the

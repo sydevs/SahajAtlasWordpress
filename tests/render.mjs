@@ -279,7 +279,9 @@ async function check(run) {
 
     ok('carrying the API key', src.includes('key=demo-key-abc'), src)
     ok('claiming path routing', src.includes('routing=path'), src)
-    ok('and no locale — the page\'s <html lang> is the source', !src.includes('locale='), src)
+    const lang = html.match(/<html[^>]*\blang="([^"]+)"/)?.[1]
+
+    ok('naming the language core printed on <html lang>', Boolean(lang) && new URL(src).searchParams.get('locale') === lang,`${lang} / ${src}`)
     ok('and no version query core would have appended', !src.includes('ver='), src)
 
     // ── The root view's metadata (SahajCloud#739) ──────────────────────────────────────────────

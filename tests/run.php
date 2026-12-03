@@ -109,7 +109,25 @@ $url = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 
 sahaj_ok( 'points at auto.js on the widget origin', 0 === strpos( $url, SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js?' ) );
 sahaj_ok( 'carries the key', false !== strpos( $url, 'key=test-key-123' ) );
 sahaj_ok( 'never sends map=true — absent means on', false === strpos( $url, 'map=true' ) );
-sahaj_ok( 'never sends a locale — the page\'s <html lang> is the source', false === strpos( $url, 'locale=' ) );
+sahaj_ok( 'sends the site language', false !== strpos( $url, 'locale=en-US' ) );
+
+$sahaj_locale = function () {
+	return $GLOBALS['sahaj_url_locale'];
+};
+add_filter( 'determine_locale', $sahaj_locale, 99 );
+
+// What a multilingual plugin does per request: the URL follows the locale it switched to.
+$GLOBALS['sahaj_url_locale'] = 'pt_BR';
+sahaj_ok( 'follows the locale WordPress renders in', false !== strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) ), 'locale=pt-BR' ) );
+
+$GLOBALS['sahaj_url_locale'] = 'de_DE_formal';
+wp_parse_str( (string) wp_parse_url( sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '', 'source' => 'shortcode' ) ), PHP_URL_QUERY ), $sahaj_args );
+sahaj_is( 'drops a WordPress-only third subtag', 'de-DE', $sahaj_args['locale'] );
+
+$GLOBALS['sahaj_url_locale'] = 'default';
+sahaj_ok( 'sends no locale when none can be read', false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) ), 'locale=' ) );
+
+remove_filter( 'determine_locale', $sahaj_locale, 99 );
 
 $off = sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '/gb/london', 'source' => 'shortcode' ) );
 

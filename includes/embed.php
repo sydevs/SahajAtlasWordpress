@@ -398,11 +398,49 @@ function sahaj_atlas_script_url( $embed ) {
 	}
 
 	/*
-	 * `locale` is deliberately absent. The widget reads the page's `<html lang>` attribute, which
-	 * WordPress already sets from the site language. A second source of truth here could only
-	 * disagree with the page it sits on.
+	 * ⚠ Send the locale WordPress is rendering this request in, not leave the widget to read
+	 * `<html lang>`. That attribute is the theme's to print, and some hard-code it or leave it out,
+	 * while the SEO tags above the map are written in `sahaj_atlas_locale()` regardless — so the
+	 * widget would disagree with its own page's metadata. A multilingual plugin switches this
+	 * locale per request, so each language's page still gets its own atlas. A `?locale=` on the
+	 * page's URL outranks this parameter in the widget, which keeps the endpoint's hreflang links
+	 * working.
 	 */
+	$locale = sahaj_atlas_locale();
+
+	if ( '' !== $locale ) {
+		$args['locale'] = $locale;
+	}
+
 	return add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js' );
+}
+
+/**
+ * The language this request renders in, as the BCP 47 tag the widget and SahajCloud both read.
+ *
+ * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`. SahajCloud
+ * writes them as `en-AU` or `pt-BR`. Neither reader needs an exact match: the widget falls back to
+ * the bare language on its own, and `sahaj_atlas_seo_fetch()` retries a refused tag without its
+ * region. An empty string means no language could be read, and the caller sends none.
+ *
+ * ⚠ `determine_locale()`, not `get_locale()`: it is what core's own `<html lang>` reads, and what
+ * WPML, Polylang and TranslatePress switch per request.
+ *
+ * @return string
+ */
+function sahaj_atlas_locale() {
+	$locale = str_replace( '_', '-', (string) determine_locale() );
+
+	// ⚠ The refusal earns its place over a bare split: it spends no round trip on a value with no
+	// language subtag to read — `default`, `x`. The trailing `(?:-|$)` keeps a two-letter variant
+	// out of the region group, so `be_tarask` asks for `be`, not `be-TA` (#80).
+	if ( ! preg_match( '/^([a-z]{2,3})(?:-([A-Za-z]{2}))?(?:-|$)/', $locale, $parts ) ) {
+		return '';
+	}
+
+	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly. Each reader drops the
+	// region itself when it has no such locale, which is how `nl-NL` and `en-GB` reach `nl` and `en`.
+	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
 }
 
 /**
