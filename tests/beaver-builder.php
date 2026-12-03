@@ -182,7 +182,7 @@ sahaj_is( 'the module after a hidden one still wins', '/gb', sahaj_bb_find( $sah
 sahaj_group( 'A module\'s settings behave exactly as the shortcode\'s attributes do' );
 
 /*
- * All three settings, reaching the normalizer through a module node — settings arrive as an object
+ * Both settings, reaching the normalizer through a module node — settings arrive as an object
  * there, and a select writes `'0'` where a shortcode writes `"false"`. The sanitizers themselves
  * are `tests/run.php`'s; what is asserted here is that a module's settings reach them.
  */
@@ -194,7 +194,6 @@ $sahaj_bb_settings = sahaj_bb_find(
 			array(
 				'atlas' => 'https://sahajatlas.com/gb/london',
 				'map'   => '0',
-				'ratio' => 'wide',
 			)
 		),
 	)
@@ -202,7 +201,6 @@ $sahaj_bb_settings = sahaj_bb_find(
 
 sahaj_is( 'a pasted sahajatlas.com address becomes a route', '/gb/london', $sahaj_bb_settings['atlas'] );
 sahaj_ok( 'the select\'s "0" asks for the list alone', false === $sahaj_bb_settings['map'] );
-sahaj_is( 'and an invalid shape falls back to a square', '1/1', $sahaj_bb_settings['ratio'] );
 
 sahaj_ok(
 	'a module with no map setting shows the map',
@@ -276,7 +274,7 @@ sahaj_ok(
 sahaj_ok(
 	'a route is escaped into the placeholder',
 	false === strpos(
-		sahaj_atlas_editor_placeholder( array( 'map' => true, 'atlas' => '/gb"><script>x</script>', 'ratio' => '1/1', 'source' => 'beaver-builder' ) ),
+		sahaj_atlas_editor_placeholder( array( 'map' => true, 'atlas' => '/gb"><script>x</script>', 'source' => 'beaver-builder' ) ),
 		'<script>'
 	)
 );

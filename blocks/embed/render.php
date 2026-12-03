@@ -25,15 +25,13 @@ if ( '' === $sahaj_atlas_markup ) {
 }
 
 /*
- * ⚠ This markup does NOT pass through `wp_kses`. Passing it through once broke the block silently.
- * `wp_kses` filters the `style` attribute with `safecss_filter_attr()`. That function's allowlist
- * has no `display` property. It turned `display:block;height:520px` into `height:520px`. A custom
- * element defaults to `display: inline`, which cannot take a height. The block then rendered an
- * unsized element: collapsed with no map, and a window-covering takeover with one. The shortcode
- * does not sanitize, so it stayed correct. Only the block broke.
+ * ⚠ This markup does NOT pass through `wp_kses`. Passing it through once broke the block silently:
+ * `safecss_filter_attr()`'s allowlist has no `display` property, so it stripped `display:block`
+ * from the element's style, and the shortcode, which does not sanitize, stayed correct. The element
+ * carries no style now, but `wp_kses`'s allowlist has no `<sahaj-atlas>` either, and drops the tag.
  *
- * Sanitizing here buys nothing anyway. `sahaj_atlas_element_markup()` builds a fixed string from
- * one boolean. No attribute value comes from a caller. The route rides on the script URL, not on
+ * Sanitizing here buys nothing anyway. `sahaj_atlas_element_markup()` builds a fixed string. No
+ * attribute value comes from a caller. The route rides on the script URL, not on
  * the element. `wp_kses` belongs on content someone else authored.
  */
 printf(

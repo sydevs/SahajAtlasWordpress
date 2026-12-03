@@ -40,13 +40,9 @@ class Sahaj_Atlas_BB_Module extends FLBuilderModule {
 				'url'           => SAHAJ_ATLAS_URL . 'modules/sahaj-atlas/',
 				/*
 				 * ⚠ Never export. On publish, Beaver Builder renders every exportable module into
-				 * `post_content` and strips `style="…"` on the way
-				 * (`FLBuilder::render_editor_content()`). The exported `<sahaj-atlas>` would lose
-				 * `display:block` and its `aspect-ratio`, and an unsized element is the widget's
-				 * opt-in to `position: fixed; inset: 0` — a full-viewport overlay the moment Beaver
-				 * Builder is deactivated and `post_content` is all that is left. It would also put
-				 * a second element on the page beside any shortcode, and the widget refuses the
-				 * second one.
+				 * `post_content` (`FLBuilder::render_editor_content()`). The exported `<sahaj-atlas>`
+				 * would put a second element on the page beside any shortcode, and the widget
+				 * refuses the second one.
 				 */
 				'editor_export' => false,
 			)
@@ -55,7 +51,7 @@ class Sahaj_Atlas_BB_Module extends FLBuilderModule {
 }
 
 /*
- * The same three options as `[sahaj_atlas]` and the block, carrying the block editor's own labels
+ * The same two options as `[sahaj_atlas]` and the block, carrying the block editor's own labels
  * and help text word for word (`blocks/embed/editor.js`), so the translation template gains no
  * near-duplicates for a volunteer to tell apart.
  */
@@ -81,13 +77,7 @@ FLBuilder::register_module(
 								'1' => __( 'Show the map', 'sahaj-atlas' ),
 								'0' => __( 'List only', 'sahaj-atlas' ),
 							),
-							'help'    => __( 'On by default. The map takes the full width, and visitors scroll past it as usual — two fingers move the map. In a column narrower than 360px it shows a button that opens the map instead.', 'sahaj-atlas' ),
-						),
-						'ratio' => array(
-							'type'        => 'text',
-							'label'       => __( 'Shape (optional)', 'sahaj-atlas' ),
-							'placeholder' => '1:1',
-							'help'        => __( 'Width to height, such as 16:9 or 4:3. Empty is a square.', 'sahaj-atlas' ),
+							'help'    => __( 'On by default. Visitors scroll past the map as usual, and a tap opens it full size. Off shows the classes alone.', 'sahaj-atlas' ),
 						),
 					),
 				),

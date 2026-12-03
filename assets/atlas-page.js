@@ -1,20 +1,17 @@
 /**
- * Tells the stylesheet how tall the theme's header is, and how much of it hangs over the atlas.
+ * Tells the stylesheet how far a header the theme takes out of flow hangs over the atlas.
  *
- * ⚠ CSS alone cannot measure this. The atlas must fill the screen below the site header. No theme
- * states its own header height. Header height varies by theme, by breakpoint, and when a menu
- * wraps to a second line. A flex or grid layout could solve this if the atlas element and the
- * header were sibling elements under this plugin's control. On a block theme, the atlas element
- * sits inside the theme's own `.wp-site-blocks` wrapper instead.
+ * ⚠ CSS alone cannot measure this. A theme clears its own fixed or transparent header inside its
+ * own page templates, and the Atlas page's templates use none of them (#40). No theme states its
+ * header height, which varies by theme, by breakpoint, and when a menu wraps to a second line.
  *
- * This script stays small and has no dependencies. It reads two offsets, writes them to custom
- * properties, and repeats that whenever the page resizes or anything above the atlas grows. If this
- * file fails to load, `assets/atlas-page.css` falls back to full viewport height. The page still
- * works. The header then scrolls above the map.
+ * This script stays small and has no dependencies. It reads one offset, writes it to a custom
+ * property, and repeats that whenever the page resizes or anything above the atlas grows. If this
+ * file fails to load, `assets/atlas-page.css` falls back to no offset. The page still works, with
+ * the header over the atlas's heading.
  */
 ( function () {
 	var root = document.documentElement
-	var publishedTop = null
 	var publishedOffset = null
 	var offset = 0
 	var queued = false
@@ -31,14 +28,13 @@
 	 *
 	 * Everything else above the atlas — an in-flow header, the admin bar, a notice, a breadcrumb
 	 * strip — pushes the element down, so the element's own box already measures it. An
-	 * out-of-flow header measures as nothing there, which is what left the map underneath it.
+	 * out-of-flow header measures as nothing there, which is what left the atlas underneath it.
 	 *
 	 * @param {Element} element The atlas element.
 	 * @return {number} The document pixel the header covers down to, or 0 when it covers nothing.
 	 */
 	function coveredTo( element ) {
 		var candidates = document.querySelectorAll( 'header, #masthead, .site-header, [data-elementor-type="header"]' )
-		var band = Math.round( window.innerHeight / 2 )
 		var candidate
 		var position
 		var rect
@@ -83,13 +79,11 @@
 			bottom = Math.round( rect.bottom + ( position === 'fixed' ? 0 : window.scrollY ) )
 
 			/*
-			 * ⚠ A band reaching past half the screen is not a header this page can clear. Handing
-			 * that much away leaves the atlas too short for the widget to draw a map in, and it
-			 * answers with the compact card instead — so a covered but full-height map is the better
-			 * failure, and the one the page had before. The same test rejects a
-			 * `position: fixed; bottom: 0` toolbar, whose band is the bottom of the screen.
+			 * ⚠ A band reaching past half the screen is not a bar across the top. A `position:
+			 * fixed; bottom: 0` toolbar's band is the bottom of the screen, and clearing it would
+			 * push the atlas below the fold for nothing.
 			 */
-			if ( bottom > band ) {
+			if ( bottom > Math.round( window.innerHeight / 2 ) ) {
 				return 0
 			}
 
@@ -111,13 +105,6 @@
 		var top = Math.max( 0, Math.round( element.getBoundingClientRect().top + window.scrollY ) )
 		var covered = coveredTo( element )
 
-		// Writing a value that did not change would re-trigger the observer below. The element's
-		// margin and its height each change the document's height.
-		if ( top !== publishedTop ) {
-			publishedTop = top
-			root.style.setProperty( '--sahaj-atlas-top', top + 'px' )
-		}
-
 		/*
 		 * ⚠ Additive, against the element's *current* top, which already carries the offset written
 		 * last time. Measuring an in-flow top and adding to that instead double-counts the moment a
@@ -130,6 +117,8 @@
 		 */
 		offset = Math.max( 0, Math.min( covered, offset + covered - top ) )
 
+		// Writing a value that did not change would re-trigger the observer below. The element's
+		// margin changes the document's height.
 		if ( offset !== publishedOffset ) {
 			publishedOffset = offset
 			root.style.setProperty( '--sahaj-atlas-offset', offset + 'px' )

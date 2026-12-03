@@ -50,21 +50,26 @@ const SUMMARY = 'browser-summary.txt'
 const summarise = (line) => appendFileSync(SUMMARY, `${line}\n`)
 
 /**
- * The sentence the widget logs when it chooses the compact card (`docs/embedding.md`, "Entering the
- * compact card logs a console warning"). The lane reads the widget's decision from it instead of
- * recomputing the widget's floors, which are the widget's to change.
+ * The widget's own verdict on its box: the readiness marker's `tooSmall` (`docs/embedding.md`, "The
+ * readiness marker"), `null` while the atlas fits, the measured box while it is too small to browse
+ * in. The lane reads the widget's decision from it instead of recomputing the widget's floors,
+ * which are the widget's to change. `undefined` until the widget has measured.
+ *
+ * @param {string|null} marker The `data-sahaj-atlas-ready` attribute.
  */
-const COMPACT = 'showing a compact card'
+const tooSmall = (marker) => {
+  try {
+    return JSON.parse(marker ?? '{}').tooSmall
+  } catch {
+    return undefined
+  }
+}
 
-/**
- * `compactAllowed`: a landscape phone is 390px tall, under the widget's 420px floor, so the card is
- * a legitimate answer there. The lane then exercises the card's overlay instead of failing.
- */
 const VIEWPORTS = [
   { name: 'laptop', width: 1280, height: 720 },
   { name: 'small-laptop', width: 1366, height: 650 },
   { name: 'phone', width: 390, height: 844 },
-  { name: 'phone-landscape', width: 844, height: 390, compactAllowed: true },
+  { name: 'phone-landscape', width: 844, height: 390 },
 ]
 
 /**
@@ -115,10 +120,10 @@ add_filter( 'wp_script_attributes', function ( $attributes ) {
 }
 
 /**
- * A host page for the in-content compact card: a map embed in a 300px column, under the width
- * floor, so the widget shows the card and its button opens the overlay (SahajAtlasWeb#235).
+ * A host page for an in-content map in a narrow sidebar: a 240px column, under the widget's 280px
+ * width floor, so the widget shows its heading and "Expand map" alone (SahajAtlasWeb#466).
  */
-const SIDEBAR_PAGE = `wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Sidebar host','post_name'=>'sidebar-host','post_content'=>'<div style="width:300px">[sahaj_atlas map="true"]</div>'));`
+const SIDEBAR_PAGE = `wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Sidebar host','post_name'=>'sidebar-host','post_content'=>'<div style="width:240px">[sahaj_atlas map="true"]</div>'));`
 
 /**
  * The text an in-content host page is padded with, above and below the embed.
@@ -173,7 +178,7 @@ update_post_meta($bb, '_fl_builder_data', array(
   'grpone' => (object) array('node'=>'grpone','type'=>'column-group','parent'=>'rowone','position'=>0,'settings'=>(object) array()),
   'colone' => (object) array('node'=>'colone','type'=>'column','parent'=>'grpone','position'=>0,'settings'=>(object) array('size'=>100)),
   'padtop' => (object) array('node'=>'padtop','type'=>'module','parent'=>'colone','position'=>0,'settings'=>(object) array('type'=>'rich-text','text'=>${ARTICLE_BEFORE})),
-  'modone' => (object) array('node'=>'modone','type'=>'module','parent'=>'colone','position'=>1,'settings'=>(object) array('type'=>'sahaj-atlas','map'=>'1','atlas'=>'','ratio'=>'')),
+  'modone' => (object) array('node'=>'modone','type'=>'module','parent'=>'colone','position'=>1,'settings'=>(object) array('type'=>'sahaj-atlas','map'=>'1','atlas'=>'')),
   'padend' => (object) array('node'=>'padend','type'=>'module','parent'=>'colone','position'=>2,'settings'=>(object) array('type'=>'rich-text','text'=>${ARTICLE_AFTER})),
 ));`
 
@@ -207,8 +212,8 @@ const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key())
  * @property {string[]} [plugins]    wordpress.org slugs, installed and activated
  * @property {string} [wp]           WordPress version, when the fleet floor is too old
  * @property {Record<string,string>} [mu]  mu-plugins to write, name → PHP
- * @property {boolean} [sidebar]     also check the in-content compact card
- * @property {boolean|string} [article]  also check an in-content embed: its size, and that the page
+ * @property {boolean} [sidebar]     also check an in-content map in a column too narrow to browse in
+ * @property {boolean|string} [article]  also check an in-content embed: its width, and that the page
  *                                   scrolls past it. `true` seeds the shared `[sahaj_atlas]`
  *                                   article; a string is the slug of a host page this cell's own
  *                                   `seed` built, and seeds no article
@@ -231,12 +236,12 @@ const CELLS = [
   // Mesmerize 1.6.195 (2026-12-02) requires WordPress 7.0, and older releases are not served.
   { name: 'mesmerize', theme: 'mesmerize', wp: '7.0' },
   { name: 'popularfx', theme: 'popularfx' },
-  // The four themes whose band `sahaj_atlas_quiet_theme_bands()` switches off (#37). Each selector
-  // is the band's own markup, read from that theme's source — never the box it sits in, which the
-  // theme prints either way.
+  { name: 'esotera', theme: 'esotera' },
+  { name: 'fluida', theme: 'fluida' },
+  // The themes whose band `sahaj_atlas_quiet_theme_bands()` switches off (#37). Each selector is the
+  // band's own markup, read from that theme's source — never the box it sits in, which the theme
+  // prints either way.
   { name: 'oceanwp', theme: 'oceanwp', band: 'header.page-header' },
-  { name: 'esotera', theme: 'esotera', band: '#header-image-main .header-image' },
-  { name: 'fluida', theme: 'fluida', band: '#header-image-main .header-image' },
   { name: 'seva-lite', theme: 'seva-lite', band: 'header.page-header' },
   { name: 'enigma', theme: 'enigma' },
   { name: 'twentytwenty', theme: 'twentytwenty' },
@@ -519,9 +524,20 @@ function measure(band) {
     .map((node) => node.getBoundingClientRect())
     .filter((box) => box.height > 0 && box.top < rect.top + 1)
   const headerBottom = headers.length ? Math.max(...headers.map((box) => box.bottom)) : null
-  const input = scope?.querySelector('input')
-  const inputBox = input?.getBoundingClientRect()
-  const hitAtInput = inputBox ? laneDom.hit(inputBox.x + inputBox.width / 2, inputBox.y + inputBox.height / 2) : null
+  // ⚠ After the element in document order, and outside it: the widget may print a `<footer>` of
+  // its own, and a theme may print a footer-shaped strip above the content.
+  const footer = [...document.querySelectorAll('footer, .footer, .site-footer, .enigma_footer_area, [data-elementor-type="footer"]')].find(
+    (node) => !element.contains(node) && !node.contains(element) && element.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
+  )
+  // The atlas's heading (`docs/embedding.md`, "Sizing the element"): what a header covering the
+  // atlas covers first (#40).
+  const heading = scope?.querySelector('h1, h2')
+  const headingBox = heading?.getBoundingClientRect()
+  const headingY = headingBox ? headingBox.y + headingBox.height / 2 : null
+  const hitAtHeading = headingBox ? laneDom.hit(headingBox.x + headingBox.width / 2, headingY) : null
+  // ⚠ A banner can push the heading below the fold, where no point hits anything and no header can
+  // cover it.
+  const headingBelowFold = headingY !== null && headingY >= window.innerHeight
   const strayPortals = laneDom.findAll('[data-vaul-drawer], [data-sy-expanded], [role="dialog"][id^="radix-"]').filter((node) => !scope?.contains(node)).length
   const icon = probe('svg path')
 
@@ -533,8 +549,8 @@ function measure(band) {
       height: Math.round(rect.height),
     },
     viewport: { width: window.innerWidth, height: window.innerHeight },
-    offset: getComputedStyle(document.documentElement).getPropertyValue('--sahaj-atlas-top').trim(),
     headerBottom: headerBottom === null ? null : Math.round(headerBottom),
+    footerTop: footer ? Math.round(footer.getBoundingClientRect().top) : null,
     bands: band ? document.querySelectorAll(band).length : null,
     scope: !!scope,
     ready: document.documentElement.getAttribute('data-sahaj-atlas-ready'),
@@ -542,7 +558,8 @@ function measure(band) {
     strayPortals,
     htmlClass: document.documentElement.className,
     htmlVars: document.documentElement.getAttribute('style') ?? '',
-    inputHitInScope: !!hitAtInput && !!scope?.contains(hitAtInput),
+    headingHitInScope: headingBelowFold || (!!hitAtHeading && !!scope?.contains(hitAtHeading)),
+    headingProbe: headingBox ? `heading centre y ${Math.round(headingY)} of ${window.innerHeight}, hit ${hitAtHeading?.outerHTML.slice(0, 80) ?? 'nothing'}` : 'no heading',
     fonts: {
       h2: probe('h2')?.fontFamily ?? null,
       button: probe('button')?.fontFamily ?? null,
@@ -636,7 +653,7 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
 
     let m = await page.evaluate(measure, cell.band ?? null)
 
-    if (m.scope && !m.inputHitInScope) {
+    if (m.scope && !m.headingHitInScope) {
       await sleep(1500)
       m = await page.evaluate(measure, cell.band ?? null)
     }
@@ -649,30 +666,14 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
 
     if (!booted || !m.scope) return
 
-    const compact = log.widget().some((line) => line.includes(COMPACT))
-    const otherWarnings = log.widget().filter((line) => !line.includes(COMPACT))
+    // The widget warns once when its box is too small to browse in. The verdict below reads that
+    // from the marker instead.
+    const small = tooSmall(m.ready)
+    const otherWarnings = log.widget().filter((line) => !/too small/i.test(line))
 
-    // The plugin's own contract (`assets/atlas-page.css`): the element fills the screen below the
-    // header, to the viewport's bottom edge.
-    fit(
-      `${label}: the element runs to the bottom of the screen`,
-      Math.abs(m.element.top + m.element.height - m.viewport.height) <= 2 && m.element.height > 0,
-      `${m.element.width}×${m.element.height} at top ${m.element.top}, offset ${m.offset}, viewport ${m.viewport.height}`,
-    )
     fit(`${label}: the widget logged nothing else`, otherWarnings.length === 0, otherWarnings.join(' | '))
-
-    if (compact && viewport.compactAllowed) {
-      console.log(`  info  ${label}: the compact card, as a ${viewport.height}px screen allows (${m.element.height}px below the header)`)
-      await checkOverlay(page, `${label} overlay`, join(SCREENSHOTS, `${cell.name}-${viewport.name}-overlay.png`), checks)
-    } else {
-      fit(`${label}: the widget kept the full interface`, !compact, `${m.element.height}px below the header at top ${m.element.top}${log.dump()}`)
-      // A region view shows a search button, not the box, so a start route has none to test.
-      if (!cell.shows) fit(`${label}: the search box is on top`, m.inputHitInScope, 'elementFromPoint at the search box lands outside the widget')
-
-      if (m.element.top > 0.2 * m.viewport.height) {
-        console.log(`  info  ${label}: ${m.element.top}px of a ${m.viewport.height}px screen sits above the map; a shorter screen will get the compact card`)
-      }
-    }
+    fit(`${label}: the atlas is not too small to browse in`, small == null, `tooSmall ${JSON.stringify(small)}, element ${m.element.width}×${m.element.height}${log.dump()}`)
+    fit(`${label}: its heading is on top`, m.headingHitInScope, `elementFromPoint at the heading lands outside the widget: ${m.headingProbe}`)
 
     ok(`${label}: no error panel`, !m.errorPanel, log.dump())
     fit(
@@ -680,15 +681,21 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
       m.headerBottom === null || m.headerBottom <= m.element.top + 1,
       m.headerBottom === null ? 'no header found' : `header bottom ${m.headerBottom}, element top ${m.element.top}`,
     )
+    // The page ends with the site's footer, below the atlas (owner, 2026-12-02).
+    fit(
+      `${label}: the site footer follows the element`,
+      m.footerTop !== null && m.footerTop >= m.element.top + m.element.height - 1,
+      m.footerTop === null ? 'no footer after the element' : `element bottom ${m.element.top + m.element.height}, footer top ${m.footerTop}`,
+    )
 
-    if (cell.shows && !compact) {
+    if (cell.shows) {
       fit(`${label}: the Atlas page opens at its start route`, m.text.includes(cell.shows), `no "${cell.shows}" in: ${m.text.replace(/\s+/g, ' ').slice(0, 160)}`)
     }
 
     if (cell.band) {
       fit(`${label}: the theme's band is switched off`, m.bands === 0, `${m.bands} × \`${cell.band}\` still above the map`)
 
-      // ⚠ Two of these four bands are themselves a `<header>`, so "a header was found" only means
+      // ⚠ Every band here is itself a `<header>`, so "a header was found" only means
       // the masthead once the band assertion above holds.
       fit(`${label}: and its masthead outlived the band`, m.headerBottom !== null, `no header above the element at top ${m.element.top}`)
     }
@@ -710,8 +717,8 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
 }
 
 /**
- * An in-content embed in an ordinary page: the map at the column's full width, square, and a page
- * the visitor can still scroll past it. The cell names which host page — a bare `[sahaj_atlas]` in
+ * An in-content embed in an ordinary page: the atlas at the column's full width, and a page the
+ * visitor can still scroll past it. The cell names which host page — a bare `[sahaj_atlas]` in
  * an article by default, or one its own seed built, such as a saved Beaver Builder layout.
  *
  * @param {import('playwright-core').Browser} browser
@@ -756,23 +763,24 @@ async function checkArticle(browser, cell, viewport, port, checks) {
       const element = document.querySelector('sahaj-atlas')
       const rect = element.getBoundingClientRect()
 
-      return { width: rect.width, height: rect.height, column: element.parentElement.getBoundingClientRect().width, top: rect.top, vh: window.innerHeight }
+      return {
+        width: rect.width,
+        height: rect.height,
+        column: element.parentElement.getBoundingClientRect().width,
+        top: rect.top,
+        vh: window.innerHeight,
+        ready: document.documentElement.getAttribute('data-sahaj-atlas-ready'),
+      }
     })
-    const want = Math.min(box.column, 0.8 * box.vh)
+    const small = tooSmall(box.ready)
 
-    // The plugin's own box: the column's full width, square, capped at 80% of the screen.
-    fit(`${label}: the map takes the column's full width`, Math.abs(box.width - box.column) <= 1, `${Math.round(box.width)}px of ${Math.round(box.column)}px`)
-    fit(`${label}: square, under 80% of the screen`, Math.abs(box.height - want) <= 2, `${Math.round(box.height)}px, want ${Math.round(want)}px`)
+    // The widget sizes the atlas (SahajAtlasWeb#466). The plugin only keeps the column's width.
+    fit(`${label}: the atlas takes the column's full width`, Math.abs(box.width - box.column) <= 1, `${Math.round(box.width)}px of ${Math.round(box.column)}px`)
+    fit(`${label}: and is not too small to browse in`, small == null, `tooSmall ${JSON.stringify(small)}, element ${Math.round(box.width)}×${Math.round(box.height)}`)
 
-    if (log.widget().some((line) => line.includes(COMPACT))) {
-      console.log(`  info  ${label}: the compact card, in a ${Math.round(box.column)}px column`)
-      return
-    }
-
-    // Scroll with the pointer over the map's middle. The page must move. Once SahajAtlasWeb#466 is
-    // live that is the widget's to honour, its inline map being a still picture that takes no
-    // gestures. Until #466 ships, this plugin sends no `gestures` parameter to a widget that still
-    // honours it, so a WIDGET verdict here names the wrong repo: the cause is the dropped parameter.
+    // Scroll with the pointer over the map's middle. The page must move. That is the widget's to
+    // honour, its inline map being a still picture that takes no gestures (SahajAtlasWeb#466,
+    // shipped in #592), so a failure here is a WIDGET verdict.
     const before = await page.evaluate(() => window.scrollY)
     const rect = await page.locator('sahaj-atlas').boundingBox()
 
@@ -790,9 +798,9 @@ async function checkArticle(browser, cell, viewport, port, checks) {
 }
 
 /**
- * The in-content compact card: a map embed in a 300px column. The card is the right answer there.
- * Its button must open the overlay inside the widget, with its controls reachable
- * (SahajAtlasWeb#235).
+ * An in-content map in a 240px column, under the widget's 280px width floor. The widget's answer
+ * there is its heading and "Expand map" alone, and the readiness marker records the box it
+ * measured (SahajAtlasWeb#466).
  *
  * @param {import('playwright-core').Browser} browser
  * @param {Cell} cell
@@ -813,80 +821,18 @@ async function checkSidebar(browser, cell, port, checks) {
 
     await page.goto(`${base}/sidebar-host/`, { waitUntil: 'load', timeout: 90000 })
 
-    await page.waitForSelector('sahaj-atlas .sy-atlas', { timeout: 45000 }).catch(() => {})
-    await sleep(2000)
+    // `tooSmall` appears a moment after the rest of the marker, once the widget has measured.
+    await page
+      .waitForFunction(() => /"tooSmall"/.test(document.documentElement.getAttribute('data-sahaj-atlas-ready') ?? ''), null, { timeout: 45000 })
+      .catch(() => {})
 
-    const card = log.widget().some((line) => line.includes(COMPACT))
+    const small = tooSmall(await page.evaluate(() => document.documentElement.getAttribute('data-sahaj-atlas-ready')))
 
-    fit(`${label}: a 300px column shows the compact card`, card, log.dump())
-
-    if (!card) return
-
-    await checkOverlay(page, label, join(SCREENSHOTS, `${cell.name}-sidebar-overlay.png`), checks)
+    await page.screenshot({ path: join(SCREENSHOTS, `${cell.name}-sidebar.png`) }).catch(() => {})
+    fit(`${label}: a 240px column is too small to browse in`, small != null && small.width < 280, `tooSmall ${JSON.stringify(small)}${log.dump()}`)
   } finally {
     await context.close()
   }
-}
-
-/**
- * Press the compact card's button and judge the overlay it opens. Its chrome must be inside the
- * widget and reachable, or the visitor gets a bare map with no way out (SahajAtlasWeb#235).
- *
- * @param {import('playwright-core').Page} page
- * @param {string} label
- * @param {string} screenshot
- * @param {Checks} checks
- */
-async function checkOverlay(page, label, screenshot, checks) {
-  const { widget } = checks
-
-  // The card is "a heading and one button" (`docs/embedding.md`), so its one button is the press.
-  // Everything after it is the widget's overlay, read through its internals: WIDGET verdicts only.
-  const pressed = await page
-    .locator('sahaj-atlas .sy-atlas button')
-    .first()
-    .click({ timeout: 15000 })
-    .then(() => true, (error) => String(error.message).split('\n')[0])
-  const opened = pressed === true && (await page.waitForSelector('[data-sy-expanded]', { timeout: 45000 }).then(() => true, () => false))
-
-  widget(`${label}: the card's button opens the overlay`, opened, pressed === true ? '' : pressed)
-
-  if (!opened) return
-
-  await page.waitForFunction(() => laneDom.find('[data-sy-expanded] [data-vaul-drawer]'), null, { timeout: 30000 }).catch(() => {})
-  await sleep(2000)
-
-  const m = await page.evaluate(() => {
-    const dialog = laneDom.find('[data-sy-expanded]')
-    const close = [...dialog.querySelectorAll('button')].find((b) => /close/i.test(b.getAttribute('aria-label') ?? ''))
-    const hit = (node) => {
-      if (!node) return false
-      const box = node.getBoundingClientRect()
-      const top = laneDom.hit(box.x + box.width / 2, box.y + box.height / 2)
-
-      return !!top && dialog.contains(top)
-    }
-
-    return {
-      inScope: !!dialog.closest('.sy-atlas'),
-      position: getComputedStyle(dialog).position,
-      close: hit(close),
-      drawer: hit(dialog.querySelector('[data-vaul-drawer]')),
-    }
-  })
-
-  await page.screenshot({ path: screenshot }).catch(() => {})
-
-  // Widget-side, all three: where the overlay lands and what outranks its chrome are the
-  // widget's stacking to settle (SahajAtlasWeb#234), not the plugin's page.
-  widget(`${label}: the overlay is inside the widget`, m.inScope && m.position === 'fixed', `inScope=${m.inScope} position=${m.position}`)
-  widget(`${label}: its close button is on top`, m.close, 'elementFromPoint at × lands outside the overlay')
-  widget(`${label}: and so is its drawer`, m.drawer, 'elementFromPoint in the drawer lands outside the overlay')
-
-  await page.keyboard.press('Escape')
-  await sleep(800)
-
-  widget(`${label}: Escape closes it`, !(await page.$('[data-sy-expanded]')))
 }
 
 /**
@@ -943,7 +889,7 @@ async function checkPanel(browser, cell, port, checks) {
     }
 
     // The element's print path, as the panel reports it rather than as the HTML shows it.
-    const expected = cell.render === 'content' ? /content area/i : /full-screen/i
+    const expected = cell.render === 'content' ? /content area/i : /own template/i
 
     fit(`${label}: placement is green`, placement.glyph === '✓', `${placement.glyph} ${placement.detail}`)
     fit(`${label}: and names the ${cell.render ?? 'template'} path`, expected.test(placement.detail), placement.detail)

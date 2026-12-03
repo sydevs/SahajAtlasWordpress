@@ -209,9 +209,6 @@ function sahaj_atlas_embed_from_shortcode( $content ) {
 /**
  * One shape for block attributes and shortcode attributes alike.
  *
- * In-content embeds default to `map=false`. An unbounded map fills the whole viewport, so a map
- * embed inside an article would cover the article. The Atlas page is the place for a map.
- *
  * @param array  $attrs  Raw attributes.
  * @param string $source Where they came from.
  * @return array
@@ -229,35 +226,8 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 	return array(
 		'map'    => (bool) $map,
 		'atlas'  => $atlas,
-		'ratio'  => sahaj_atlas_clean_ratio( isset( $attrs['ratio'] ) ? (string) $attrs['ratio'] : '' ),
 		'source' => $source,
 	);
-}
-
-/**
- * An in-content embed's shape, as CSS `aspect-ratio` reads it: width, then height.
- *
- * `16:9`, `16/9` and `16x9` all mean sixteen wide for every nine tall. Anything else — empty, a
- * zero, a shape more extreme than 4:1 either way, or a value carrying more than two numbers — is
- * the default, 1:1 — a square. The value lands in a `style` attribute, so it is rebuilt from the two numbers
- * rather than passed through.
- *
- * @param string $value What the shortcode or block was given.
- * @return string `W/H`.
- */
-function sahaj_atlas_clean_ratio( $value ) {
-	if ( ! preg_match( '/^\s*(\d{1,4}(?:\.\d{1,2})?)\s*[:\/x]\s*(\d{1,4}(?:\.\d{1,2})?)\s*$/i', $value, $parts ) ) {
-		return '1/1';
-	}
-
-	$width  = (float) $parts[1];
-	$height = (float) $parts[2];
-
-	if ( $width <= 0 || $height <= 0 || $width / $height > 4 || $height / $width > 4 ) {
-		return '1/1';
-	}
-
-	return ( 0 + $parts[1] ) . '/' . ( 0 + $parts[2] );
 }
 
 /**
@@ -386,10 +356,10 @@ function sahaj_atlas_script_url( $embed ) {
 	}
 
 	/*
-	 * ⚠ No `gestures` parameter: SahajAtlasWeb#466 makes the widget's inline map a still picture
-	 * that a tap expands, so the page scrolls past it and the parameter does nothing. That is not
-	 * live yet — until it is, an in-content map takes one finger and the wheel again and the page
-	 * stops scrolling over it (SahajAtlasWeb#251), so no release may carry this before #466 does.
+	 * ⚠ No `gestures` parameter: the widget's inline map is a still picture that a tap expands
+	 * (SahajAtlasWeb#466, shipped in #592), so the page scrolls past it and the parameter does
+	 * nothing. An older widget honoured it, and without it an in-content map took one finger and the
+	 * wheel and the page stopped scrolling over it (SahajAtlasWeb#251).
 	 */
 
 	if ( 'page' === $embed['source'] && sahaj_atlas_path_routing_viable() ) {
@@ -409,30 +379,22 @@ function sahaj_atlas_script_url( $embed ) {
  *
  * ⚠ Printing an explicit element stops the placement of core's script tag from mattering. Core
  * prints script modules at `wp_footer` on a classic theme, and in `<head>` on a block theme
- * (`WP_Script_Modules::add_hooks()`). The Atlas page template omits the footer markup, and the
- * loader refuses `<head>` outright — it logs "could not find a place to render" instead of
- * guessing. An element that already exists gets adopted wherever it sits.
+ * (`WP_Script_Modules::add_hooks()`), and the loader refuses `<head>` outright — it logs "could
+ * not find a place to render" instead of guessing. An element that already exists gets adopted
+ * wherever it sits.
  *
- * ⚠ Element placement is now load-bearing, though it was not before. A contained map draws inside
- * its own element box (SahajAtlasWeb#170), so both templates print it after the header, not at
- * `wp_body_open` — that would place the atlas above the header. Only the classic template calls
- * this function (`templates/atlas-page.php:52`). The block template instead renders
- * `wp:sahaj-atlas/page`, whose callback is `sahaj_atlas_render_page_block()`. (The old
- * transform-ancestor argument for `wp_body_open` retired with the fixed overlay it protected.
- * `AGENTS.md`, "Traps already paid for", covers that inversion.)
+ * ⚠ Element placement is load-bearing. The atlas opens inline, where its element sits
+ * (SahajAtlasWeb#466), so both templates print it after the header, not at `wp_body_open` — that
+ * would place the atlas above the header. Only the classic template, `templates/atlas-page.php`,
+ * calls this function. The block template instead renders `wp:sahaj-atlas/page`, whose callback is
+ * `sahaj_atlas_render_page_block()`.
  *
  * ⚠ Neither of those templates runs when something else claims the page, which is the common case
  * on this fleet rather than the exotic one. `sahaj_atlas_content_element()` and
  * `sahaj_atlas_render_element_fallback()` are the other two prints, in that order of preference.
  *
- * ⚠ The element is sized, and that is load-bearing — the opposite of what this file said before
- * #170. `display: block` plus a definite height opts into a contained map. Remove the sizing, and
- * the map reverts to `position: fixed; inset: 0`, covering the header this page renders. That is
- * why the page shipped with no header until #170. Which sizer applies depends on the path, and the
- * split is deliberate. The Atlas page's element carries no inline style. `assets/atlas-page.css`
- * sizes it instead (`body.sahaj-atlas-page sahaj-atlas`), so a host can override the height with
- * ordinary CSS, not `!important`. Only in-content embeds are sized inline, by
- * `sahaj_atlas_element_markup()`. `min-height` is not a height — see that function's note.
+ * ⚠ No print sizes the element. The widget sets its height itself, as tall as what it shows, and
+ * overrides any height a page gives it (SahajAtlasWeb#466).
  */
 function sahaj_atlas_render_element_once() {
 	echo sahaj_atlas_page_element_markup( 'template' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built below; children escaped in includes/seo.php.
@@ -452,7 +414,7 @@ function sahaj_atlas_render_element_once() {
  * element at all and the `wp_footer` fallback no-opping behind it.
  *
  * ⚠ Late priority, after `wpautop()`. At the default priority `wpautop()` wraps the element in a
- * `<p>`, whose margins then push the contained map's bottom edge past the fold.
+ * `<p>`, and the browser closes that `<p>`, and the element with it, at the first heading inside.
  *
  * @param string $content The post content.
  * @return string
@@ -472,8 +434,7 @@ function sahaj_atlas_content_element( $content ) {
 /**
  * Print the element at `wp_footer`, when no earlier print happened.
  *
- * ⚠ This lands after the theme's footer, where `assets/atlas-page.js` measures the element's top at
- * the whole document's height and the map computes to nothing. It is the last resort, for a
+ * ⚠ This lands after the theme's footer, out of the page's flow. It is the last resort, for a
  * template that runs neither this plugin's template nor `the_content`, and the loopback check in
  * `includes/diagnostics.php` turns red on it rather than letting it pass as healthy.
  */
@@ -512,13 +473,6 @@ function sahaj_atlas_page_element_markup( $render ) {
 	}
 
 	$GLOBALS['sahaj_atlas_printed'] = true;
-
-	/*
-	 * ⚠ No inline style here, and that is deliberate. `assets/atlas-page.css` sizes this element
-	 * instead. The rule lives in a stylesheet, so a host can override it — a taller header, a fixed
-	 * height, their own layout — with ordinary CSS. An inline style would need `!important` to
-	 * override, on the one property that decides whether the map is contained at all.
-	 */
 
 	/*
 	 * ⚠ `data-sahaj-atlas-render` is read back by the loopback check in `includes/diagnostics.php`,
@@ -564,37 +518,15 @@ function sahaj_atlas_element_markup( $embed ) {
 
 	$GLOBALS['sahaj_atlas_printed'] = true;
 
-	/*
-	 * ⚠ Use `height`, not `min-height`. This was a real defect until SahajAtlasWeb#170 wrote the
-	 * rule down. The widget fills its element with `height: 100%`, which needs a definite height
-	 * to resolve against. `min-height: 640px` sizes the element on screen, but leaves the widget
-	 * nothing to fill. So the widget refuses the box, logs a console message, and reverts to
-	 * covering the whole browser window — an in-content embed then overtakes the article it sits
-	 * in. The old comment here justified `min-height` as a way to let a theme grow the box. That
-	 * choice bought a takeover instead.
-	 *
-	 * The box takes the column's full width at its ratio — square,
-	 * unless the embed asks for another — which an `aspect-ratio` makes a definite height
-	 * as surely as `height` does. It is capped at 80% of the screen, so a wide desktop column never
-	 * gets a map taller than the window — which would put the mobile sheet's drag handle, and every
-	 * way past the map, below the fold. A map embed sized like this is a contained map: it lives
-	 * inside this box, in its own stacking context. Under the widget's 360×420 floors — a square
-	 * in a column under 420px wide — it shows the compact card instead, whose button opens it
-	 * full-screen. A square is the default: it clears that floor from 420px wide, where 4:3 needed
-	 * 560px. A phone's column, around 350px, is under the 360px width floor either way.
-	 */
-	$ratio = isset( $embed['ratio'] ) ? sahaj_atlas_clean_ratio( $embed['ratio'] ) : '1/1';
-	$style = ' style="display:block;width:100%;aspect-ratio:' . $ratio . ';max-height:80vh"';
-
-	return '<sahaj-atlas' . $style . '>' . sahaj_atlas_element_children() . '</sahaj-atlas>';
+	return '<sahaj-atlas>' . sahaj_atlas_element_children() . '</sahaj-atlas>';
 }
 
 /**
  * Load the Atlas page's layout, and only there.
  *
- * ⚠ This runs on `wp_enqueue_scripts`, gated to the Atlas page only. The stylesheet gives
- * `<sahaj-atlas>` a height, which makes the map a contained one. Loading it anywhere else would
- * box in a map that should fill the window.
+ * ⚠ This runs on `wp_enqueue_scripts`, gated to the Atlas page only. The script moves the element
+ * clear of a header the theme takes out of flow, and an in-content embed sits in the theme's own
+ * content, which already clears it.
  */
 function sahaj_atlas_enqueue_page_assets() {
 	if ( ! sahaj_atlas_is_atlas_page() ) {

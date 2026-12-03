@@ -1,56 +1,23 @@
 /*
- * The Atlas page's layout: site header at the top, the atlas filling the rest of the screen.
+ * The Atlas page's layout: site header at the top, the atlas below it in the page's flow.
  *
- * ⚠ Giving `<sahaj-atlas>` a height is the OPT-IN for a contained map (SahajAtlasWeb#170). Without
- * one the map is `position: fixed; inset: 0` and covers the header we just rendered — which is why
- * the page shipped without a header until that landed. With one, the widget puts its whole self in
- * a single stacking context inside this box: the header stays visible, a sticky header floats over
- * the map the way it floats over any other content, and nothing the widget draws escapes.
- *
- * ⚠ `height`, never `min-height`. The widget fills its element with `height: 100%`, which needs a
- * definite height to resolve against — `min-height` sizes the element on screen but leaves the
- * widget nothing to fill, so it refuses the box and falls back to covering the window. Same for
- * `display: block`: a custom element is `display: inline` by default and cannot take a height at
- * all.
+ * ⚠ No height. The widget grows its element to what it shows, and overrides any height a page
+ * gives it (SahajAtlasWeb#466).
  */
 
 body.sahaj-atlas-page sahaj-atlas {
 	/*
 	 * ⚠ `flow-root`, not `block`. The crawlable content the plugin prints inside the element opens
 	 * with a heading whose top margin would collapse through a plain block and push it down. The
-	 * script below measures the element there; the widget then replaces that content, the element
-	 * moves up, and the map stops short of the screen's bottom (#46). `flow-root` keeps every child
-	 * margin inside, and is still the block box with a height that makes the map contained.
+	 * script measures the element's top while that content is there, and the widget then replaces
+	 * it, so the element would move after it was measured (#46). `flow-root` keeps every child
+	 * margin inside.
 	 */
 	display: flow-root;
 	width: 100%;
 	/*
 	 * Clears a header the theme takes out of flow, which occupies nothing for the element's own top
-	 * to measure.
-	 *
-	 * ⚠ Margin, never padding. The widget fills this element and a contained map draws across the
-	 * whole padding box, so padding would put the map straight back under the header; nothing the
-	 * widget draws reaches into a margin. `--sahaj-atlas-top` is measured after the shift, so the
-	 * height below needs no second term.
+	 * to measure. `--sahaj-atlas-offset` is written by `assets/atlas-page.js`.
 	 */
 	margin-top: var(--sahaj-atlas-offset, 0px);
-	/*
-	 * The viewport, less whatever the theme's header occupies. `--sahaj-atlas-top` is written by
-	 * `assets/atlas-page.js`; the `0px` fallback is the honest answer if that never runs, and gives
-	 * a full-height map with the header scrolled above it rather than a collapsed one.
-	 *
-	 * ⚠ Not `100dvh` flat. Nothing caps a contained map from above, so a full-viewport box under a
-	 * header pushes its own bottom edge — where the mobile bottom sheet and its drag handle live —
-	 * below the fold, and a first-time visitor sees a map with no visible controls.
-	 */
-	height: calc(100dvh - var(--sahaj-atlas-top, 0px));
-	/* `dvh` is WordPress 6.7-era baseline, but a very old browser gets a usable page rather than a
-	 * zero-height one. */
-	height: calc(100vh - var(--sahaj-atlas-top, 0px));
-	height: calc(100dvh - var(--sahaj-atlas-top, 0px));
-}
-
-/* The atlas owns the screen below the header, so the page itself must not also scroll. */
-body.sahaj-atlas-page {
-	overflow-x: hidden;
 }

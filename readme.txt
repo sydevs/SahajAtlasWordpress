@@ -22,8 +22,8 @@ and covers your whole site.
 
 = What it adds to your site =
 
-* One Atlas page, created from the plugin's settings screen. It shows your site's header at the
-  top and the atlas below it, with no footer.
+* One Atlas page, created from the plugin's settings screen. It shows your site's header, the
+  atlas, and your site's footer.
 * A shortcode and a block. Use them to show the map, a list, one class, or its registration form,
   inside your own pages. Visitors scroll past the map like the rest of the page.
 * A title and description for your Atlas page, written by Sahaj Atlas in each visitor's own
@@ -107,14 +107,11 @@ of your domain — the one at `yoursite.org/robots.txt`, not one inside the subf
 engines read no other. If your site is one of a network, there is no such file to edit: submit the
 address the row shows to Google Search Console and Bing Webmaster Tools instead.
 
-= My theme's header image or page title is missing on the Atlas page =
+= My theme's page title is missing on the Atlas page =
 
-On that page only, and on purpose: the map needs the height, and without it visitors get a single
-"Find a class near you" button instead of the map. Your logo and menu stay, and every other page on
-your site is untouched.
-
-The plugin asks your theme to leave the image out, using the theme's own switch for it. A theme with
-no such switch keeps its header image.
+On that page only, and on purpose: the plugin asks your theme to leave its page-title strip out,
+using the theme's own switch for it. A theme with no such switch keeps its page title. Your header
+image, logo and menu stay, and every other page on your site is untouched.
 
 = I use Elementor / WPBakery / Beaver Builder =
 

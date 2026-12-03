@@ -190,7 +190,6 @@ function run(scene, mutate) {
   }
 
   return {
-    top: props.get('--sahaj-atlas-top'),
     offset: props.get('--sahaj-atlas-offset'),
     passes,
     headWrites,
@@ -200,15 +199,15 @@ function run(scene, mutate) {
 /**
  * @param {string} label
  * @param {object} page
- * @param {{top: string, offset: string}} expected
+ * @param {{offset: string}} expected
  * @param {() => void} [mutate]
  */
 function scene(label, page, expected, mutate) {
   const actual = run(page, mutate)
   ok(
     label,
-    actual.top === expected.top && actual.offset === expected.offset,
-    `top ${actual.top} offset ${actual.offset}, wanted top ${expected.top} offset ${expected.offset}`
+    actual.offset === expected.offset,
+    `offset ${actual.offset}, wanted ${expected.offset}`
   )
   return actual
 }
@@ -219,37 +218,37 @@ console.log('\nout-of-flow headers')
 scene(
   'a fixed header pushes the atlas below its bottom edge',
   { inflowTop: 0, headers: [{ position: 'fixed', top: 0, height: 100 }] },
-  { top: '100px', offset: '100px' }
+  { offset: '100px' }
 )
 
 scene(
   'an absolute header does too — a transparent builder header',
   { inflowTop: 0, headers: [{ position: 'absolute', top: 0, height: 100 }] },
-  { top: '100px', offset: '100px' }
+  { offset: '100px' }
 )
 
 scene(
   'and the answer does not depend on the scroll position',
   { inflowTop: 0, scrollY: 500, headers: [{ position: 'fixed', top: 0, height: 100 }] },
-  { top: '100px', offset: '100px' }
+  { offset: '100px' }
 )
 
 scene(
   'a fixed header below the admin bar clears both',
   { inflowTop: 32, headers: [{ position: 'fixed', top: 32, height: 100 }] },
-  { top: '132px', offset: '100px' }
+  { offset: '100px' }
 )
 
 scene(
   'an absolute header is read in document pixels, so a scrolled page agrees',
   { inflowTop: 0, scrollY: 500, headers: [{ position: 'absolute', top: 0, height: 100 }] },
-  { top: '100px', offset: '100px' }
+  { offset: '100px' }
 )
 
 scene(
   'a header floating below the top edge is cleared to its own bottom',
   { inflowTop: 0, headers: [{ position: 'fixed', top: 16, height: 80 }] },
-  { top: '96px', offset: '96px' }
+  { offset: '96px' }
 )
 
 scene(
@@ -261,7 +260,13 @@ scene(
       { position: 'fixed', top: 0, height: 100 },
     ],
   },
-  { top: '100px', offset: '100px' }
+  { offset: '100px' }
+)
+
+scene(
+  'a header reaching exactly half the screen is still cleared',
+  { inflowTop: 50, innerHeight: 720, headers: [{ position: 'fixed', top: 0, height: 360 }] },
+  { offset: '310px' }
 )
 
 console.log('\nheaders that need no offset')
@@ -269,47 +274,47 @@ console.log('\nheaders that need no offset')
 scene(
   'an in-flow header measures as today',
   { inflowTop: 80, headers: [{ position: 'static', top: 0, height: 80 }] },
-  { top: '80px', offset: '0px' }
+  { offset: '0px' }
 )
 
 scene(
   'a sticky header measures as today',
   { inflowTop: 80, headers: [{ position: 'sticky', top: 0, height: 80 }] },
-  { top: '80px', offset: '0px' }
+  { offset: '0px' }
 )
 
-scene('a page with no header at all', { inflowTop: 0 }, { top: '0px', offset: '0px' })
+scene('a page with no header at all', { inflowTop: 0 }, { offset: '0px' })
 
 scene(
   'a fixed bar pinned to the bottom of the viewport is not a header',
   { inflowTop: 0, headers: [{ position: 'fixed', top: 660, height: 60 }] },
-  { top: '0px', offset: '0px' }
+  { offset: '0px' }
 )
 
-// Giving half the screen away leaves the atlas too short for the widget to draw a map in, and it
-// answers with the compact card. A covered but full-height map is the better failure.
+// Past half the screen it is not a bar across the top, and clearing it would push the atlas below
+// the fold.
 scene(
-  'a header deeper than half the screen keeps the full-height map it had',
+  'a header deeper than half the screen is not cleared',
   { inflowTop: 0, innerHeight: 720, headers: [{ position: 'fixed', top: 0, height: 420 }] },
-  { top: '0px', offset: '0px' }
+  { offset: '0px' }
 )
 
 scene(
   "a header inside the atlas element is the widget's own",
   { inflowTop: 0, headers: [{ position: 'fixed', top: 0, height: 300, inside: true }] },
-  { top: '0px', offset: '0px' }
+  { offset: '0px' }
 )
 
 scene(
   'a header wrapping the whole page is not above the atlas',
   { inflowTop: 0, headers: [{ position: 'fixed', top: 0, height: 300, wraps: true }] },
-  { top: '0px', offset: '0px' }
+  { offset: '0px' }
 )
 
 scene(
   'a fixed header below the atlas covers content, not the atlas',
   { inflowTop: 0, headers: [{ position: 'fixed', top: 0, height: 100, after: true }] },
-  { top: '0px', offset: '0px' }
+  { offset: '0px' }
 )
 
 scene(
@@ -321,7 +326,7 @@ scene(
       { position: 'fixed', top: 0, height: 300 },
     ],
   },
-  { top: '80px', offset: '0px' }
+  { offset: '0px' }
 )
 
 console.log('\nthe load position')
@@ -335,8 +340,8 @@ for (const inFooter of [false, true]) {
 
   ok(
     `loaded in ${where}, the atlas clears the header`,
-    lane.top === '100px' && lane.offset === '100px',
-    `top ${lane.top} offset ${lane.offset}`
+    lane.offset === '100px',
+    `offset ${lane.offset}`
   )
   ok(
     `loaded in ${where}, the parse-time pass writes ${inFooter ? 'the offset' : 'nothing'}`,
@@ -355,7 +360,7 @@ console.log('\nsettling')
 const collapsing = scene(
   'a parent top margin that swallows part of the shift still settles at the header bottom',
   { inflowTop: 60, parentMargin: 60, headers: [{ position: 'fixed', top: 0, height: 100 }] },
-  { top: '100px', offset: '100px' }
+  { offset: '100px' }
 )
 ok(
   'and settles in a few frames, not the frame budget',
@@ -378,7 +383,7 @@ ok(
 
 // A menu that wrapped to a second line, then unwraps: the offset has to come back down.
 const shrinking = { inflowTop: 0, headers: [{ position: 'fixed', top: 0, height: 100 }] }
-scene('a header that shrinks pulls the atlas back up', shrinking, { top: '60px', offset: '60px' }, () => {
+scene('a header that shrinks pulls the atlas back up', shrinking, { offset: '60px' }, () => {
   shrinking.headers[0].height = 60
 })
 

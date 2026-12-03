@@ -94,14 +94,10 @@ as `atlas="https://sahajatlas.com/gb"`.
 
 **`map="false"`** shows a list, without the map. Leave it out to show the map.
 
-**`ratio`** sets the shape, width to height. Leave it out for a **square**. For a wider map use
-`ratio="4:3"` or `ratio="16:9"`, and for a taller one `ratio="3:4"`. A wider shape is shorter, so
-on a narrow column — a phone — it is more likely to show the "Find a class near you" button. For example: `[sahaj_atlas ratio="16:9"]`.
-
-**How it fits on your page.** The atlas takes the full width of the column it sits in, in its
-shape — but never taller than most of the screen. Visitors scroll past
-it like the rest of your page: on a phone they move the map with two fingers, and on a computer by
-holding Ctrl (⌘ on a Mac) while scrolling. A hint on the map says so.
+**How it fits on your page.** The atlas takes the full width of the column it sits in, and is as
+tall as what it shows: a heading, then the classes beside a map in a wide column, or below a strip
+of map in a narrow one. Visitors scroll past it like the rest of your page. A tap on the map, or
+its "Expand map" button, opens the full map over your page.
 
 Good to know:
 
@@ -109,9 +105,8 @@ Good to know:
 - **Pages and posts only.** On a list of posts — a blog page or an archive — the shortcode shows
   nothing.
 - **Not on the Atlas page.** That page already has the atlas.
-- **A narrow column shows a button.** Where the column is under 360 pixels wide — a sidebar, and
-  on many phones — the map shows a "Find a class near you" button instead, which opens the map
-  full-screen.
+- **A very narrow column shows only a button.** Under 280 pixels wide — a narrow sidebar — the atlas
+  shows its heading and "Expand map" alone, which opens the map over your page.
 
 ### The block
 
@@ -119,13 +114,12 @@ In the block editor, add the **Sahaj Atlas** block. In the block's settings pane
 
 - **Open at** is the same as `atlas` above. Paste an address from sahajatlas.com.
 - **Show the map** is on unless you turn it off, the same as leaving out `map="false"`.
-- **Shape** is the same as `ratio`, such as `16:9`. Leave it empty for a square.
 
 ### Beaver Builder
 
 Open a page in Beaver Builder, add a module, and pick **Sahaj Atlas** — it is in its own "Sahaj
-Atlas" group in the module panel. Its three settings are the same three as the block's: **Open
-at**, **Show the map**, and **Shape**.
+Atlas" group in the module panel. Its two settings are the same two as the block's: **Open
+at** and **Show the map**.
 
 While you are in the builder you see a placeholder saying what the atlas will show, not the map
 itself. Save the page and view it to see the real thing.
@@ -146,8 +140,9 @@ maintainers.
 - **The Atlas page is blank, or the map does not appear.** Check the Status panel. The usual
   causes are a missing key, or a "JavaScript optimisation" setting in a caching plugin — turn that
   off for the Atlas page.
-- **My theme's large header image is gone on the Atlas page.** That is on purpose, on that page
-  only: the map needs the height. Your logo and menu stay.
+- **My theme's page title is missing on the Atlas page.** That is on purpose, on that page only:
+  the plugin asks your theme to leave its page-title strip out, using the theme's own switch for
+  it. Your header image, logo and menu stay.
 - **I use a page builder.** That is fine. If the builder takes over the Atlas page, the map still
   appears, inside the page's content with your footer below it.
 - **My SEO plugin's description for the Atlas page stopped showing.** Sahaj Atlas describes the

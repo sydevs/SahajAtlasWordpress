@@ -137,23 +137,23 @@ async function check(run) {
 
     ok('exactly one document', (html.match(/<!doctype/gi) ?? []).length === 1)
     ok('exactly one <sahaj-atlas> element', (html.match(/<sahaj-atlas[\s>]/g) ?? []).length === 1)
-    ok('no site footer', !/site-footer|wp-block-template-part[^"]*footer/.test(html))
 
-    // ── The contained map (SahajAtlasWeb#170) ──────────────────────────────────────────────────
-    // The header is safe to render only because the element is sized. An unsized map embed
-    // becomes `position: fixed; inset: 0` and paints straight over the header. These two
-    // assertions belong together. Either one alone would pass on the broken page.
+    // ── The page chrome ────────────────────────────────────────────────────────────────────────
+    // The atlas opens inline, as tall as what it shows (SahajAtlasWeb#466), so the page keeps the
+    // site's header above it and the site's footer below it (owner, 2026-12-02).
     ok('the site header renders', run.theme === 'classic' ? html.includes('site-header') : /<header/.test(html))
-    ok('the sizing stylesheet is loaded', html.includes('assets/atlas-page.css'))
-    ok('and the measurement script', html.includes('assets/atlas-page.js'))
+    ok('the page stylesheet is loaded', html.includes('assets/atlas-page.css'))
+    ok('and the header-offset script', html.includes('assets/atlas-page.js'))
 
-    // ⚠ The element must come after the header in the page flow. A contained map draws wherever
-    // its element sits. Printing the element at `wp_body_open`, which the plugin used to do,
-    // puts the atlas above the header instead of below it.
+    // ⚠ The element must come after the header in the page flow. The atlas opens where its element
+    // sits. Printing the element at `wp_body_open`, which the plugin used to do, puts the atlas
+    // above the header instead of below it.
     const headerAt = html.search(/<header/)
     const elementAt = html.search(/<sahaj-atlas[\s>]/)
+    const footerAt = html.search(/<footer[\s>]/)
 
     ok('with the element below the header', headerAt >= 0 && elementAt > headerAt, `header ${headerAt}, element ${elementAt}`)
+    ok('and the site footer below the element', elementAt >= 0 && footerAt > elementAt, `element ${elementAt}, footer ${footerAt}`)
 
     // ⚠ And the measurement script below the element, because it measures it. `<head>` has neither
     // the element nor `document.body`, so the first measure finds nothing and the `ResizeObserver`
@@ -165,10 +165,9 @@ async function check(run) {
     // ── Another template renders the page (#39) ────────────────────────────────────────────────
     // The plugin owns the Atlas page's template, but anything can take it: a page builder's canvas
     // template, a theme-builder layout, or a volunteer switching the template back. The theme then
-    // renders header, content and footer, and the element belongs in the content area — not after
-    // the footer, where the sizing script measures its top at the document's full height and the
-    // map computes to nothing. `tests/fixture-template.php` takes the page over the way each theme
-    // kind really loses it.
+    // renders header, content and footer, and the element belongs in the content area — not below
+    // the footer. `tests/fixture-template.php` takes the page over the way each theme kind really
+    // loses it.
     {
       const response = await fetch(`${base}${PAGE}?sahaj_fixture_template=theme`)
       const taken = await response.text()
@@ -178,20 +177,18 @@ async function check(run) {
       ok(`${run.theme}: taken over: the page renders`, response.status === 200, `status ${response.status}`)
       ok(`${run.theme}: taken over: with one document and one element`, (taken.match(/<!doctype/gi) ?? []).length === 1 && (taken.match(/<sahaj-atlas[\s>]/g) ?? []).length === 1)
 
-      // The fixture only proves it took the page over if the footer the plugin's template omits is
-      // back. Without this, every assertion here would pass on the plugin's own template.
-      ok(`${run.theme}: taken over: the theme's footer is back`, footerAt >= 0, taken.slice(-300))
-      ok(`${run.theme}: taken over: the element is above it`, elementAt >= 0 && elementAt < footerAt, `element ${elementAt}, footer ${footerAt}`)
+      // The fixture only proves it took the page over if the element came from the content area.
+      // Without this, every assertion here would pass on the plugin's own template, which prints a
+      // footer too.
       ok(`${run.theme}: taken over: printed from the content area`, taken.includes('data-sahaj-atlas-render="content"'), (taken.match(/<sahaj-atlas[^>]*>/) ?? [])[0] ?? 'no element')
+      ok(`${run.theme}: taken over: above the theme's footer`, elementAt >= 0 && elementAt < footerAt, `element ${elementAt}, footer ${footerAt}`)
 
-      // ⚠ `wpautop()` must not reach it. A `<p>` wrapper adds a margin above and below, and the map
-      // is sized to the viewport less its own top — so the margins push its bottom edge, where the
-      // mobile drag handle sits, below the fold.
+      // ⚠ `wpautop()` must not reach it. The browser closes a `<p>` around the element, and the
+      // element with it, at the first heading inside.
       ok(`${run.theme}: taken over: and not wrapped in a paragraph`, !/<p>\s*<sahaj-atlas/.test(taken))
 
-      // The sizing still applies: the body class and the stylesheet are gated on the page, not on
-      // the template.
-      ok(`${run.theme}: taken over: still sized`, taken.includes('sahaj-atlas-page') && taken.includes('assets/atlas-page.css'))
+      // The body class and the stylesheet are gated on the page, not on the template.
+      ok(`${run.theme}: taken over: the page's stylesheet still loads`, taken.includes('sahaj-atlas-page') && taken.includes('assets/atlas-page.css'))
     }
 
     // ── A classic theme with no header.php ─────────────────────────────────────────────────────
@@ -209,18 +206,26 @@ async function check(run) {
     }
 
     // ── A hero theme (#36) ─────────────────────────────────────────────────────────────────────
-    // Mesmerize prints a hero image in `header.php`, which leaves the atlas too short for the map.
+    // Mesmerize prints a hero image in `header.php`, and the Atlas page keeps it (see the ⚠ on
+    // `sahaj_atlas_quiet_theme_bands()`). Its `header-small.php` is the hero-less variant, so asking
+    // for that one fails here.
     // `tests/fixture-theme.php`, which only the classic blueprint installs, serves the fixture for
-    // this one request. The header assertion proves it did: without it, "no hero" would pass on
-    // the plain classic theme.
+    // this one request.
     if (run.theme === 'classic') {
       const response = await fetch(`${base}${PAGE}?sahaj_fixture_theme=mesmerize`)
       const hero = await response.text()
 
+      const heroAt = hero.indexOf('class="header-wrapper"')
+      const elementAt = hero.search(/<sahaj-atlas[\s>]/)
+
       ok('mesmerize: the page renders', response.status === 200, `status ${response.status}`)
-      ok('mesmerize: as one document with one element', (hero.match(/<!doctype/gi) ?? []).length === 1 && (hero.match(/<sahaj-atlas[\s>]/g) ?? []).length === 1)
-      ok("mesmerize: under the theme's header", hero.search(/id="page-top"/) >= 0 && hero.search(/<sahaj-atlas[\s>]/) > hero.search(/id="page-top"/))
-      ok('mesmerize: the hero-less one', !hero.includes('header-wrapper'))
+      ok("mesmerize: under the theme's hero", heroAt >= 0 && elementAt > heroAt, `hero at ${heroAt}, element at ${elementAt}`)
+
+      // ⚠ The fixture has a `header.php` and no `footer.php`. `get_footer()` there falls through to
+      // core's theme-compat footer, so the template ends the document itself, and still fires
+      // `wp_footer()`, which prints the loader on a classic theme.
+      ok("mesmerize: not core's theme-compat footer", !hero.includes('id="footer"'), hero.slice(-300))
+      ok('mesmerize: but one end of the document, after the loader', (hero.match(/<\/html>/gi) ?? []).length === 1 && /auto\.js[\s\S]*<\/html>/i.test(hero), hero.slice(-300))
     }
 
     // ── A suppressed SEO plugin (#43) ──────────────────────────────────────────────────────────
@@ -401,17 +406,10 @@ async function check(run) {
       ok(`${kind}: the page renders`, page.status === 200, `status ${page.status}`)
       ok(`${kind}: exactly one element`, (body.match(/<sahaj-atlas[\s>]/g) ?? []).length === 1)
 
-      // An in-content embed shows the map by default, sized full-width and square by `aspect-ratio`.
-      // Unsized, it would cover the window (a map) or collapse to nothing (a list).
-      // ⚠ A definite size, never `min-height`. The widget fills its element with `height: 100%`, which
-      // needs a definite height to resolve against. `min-height` leaves nothing to fill, so the
-      // widget refuses the box and covers the browser window instead. The plugin shipped
-      // `min-height` until SahajAtlasWeb#170 wrote this rule down.
-      const style = tag?.[0] ?? ''
-
-      ok(`${kind}: the element is sized`, /aspect-ratio:\s*1\/1/.test(style) && /width:\s*100%/.test(style), style || 'no element')
-      ok(`${kind}: with a definite height, not min-height`, !/min-height/.test(style), style)
-      ok(`${kind}: and display:block, which a custom element needs to take one`, /display:\s*block/.test(style), style)
+      // ⚠ No size of the plugin's. The widget grows the element to what it shows and overrides a
+      // page's height (SahajAtlasWeb#466), and a `min-height` it leaves alone would only add blank
+      // space.
+      ok(`${kind}: the element carries no style`, tag?.[0] === '<sahaj-atlas>', tag?.[0] ?? 'no element')
       ok(`${kind}: the loader asks for the map`, !loader.includes('map=false'), loader)
       ok(`${kind}: and sends no gestures parameter`, !loader.includes('gestures='), loader)
       ok(`${kind}: and carries the route`, loader.includes('atlas=%2Fgb%2Flondon%2F1204') || loader.includes('atlas=/gb/london/1204'), loader)
