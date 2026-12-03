@@ -60,6 +60,10 @@ drives the whole design:
   `map="false"` gives the list, a single class, or its registration form.
 - The editor shows a static placeholder — the widget cannot upgrade to a live map inside its
   iframe.
+- Every embed sends WordPress's own locale as the widget's `locale` (owner, 2026-12-03), so the
+  atlas speaks the language WordPress renders the page in, not whatever the theme prints on
+  `<html lang>`. A locale with no language to read sends nothing, and `<html lang>` decides. See
+  `sahaj_atlas_locale()` in `includes/embed.php`.
 - The plugin takes over SEO on atlas pages, instead of feeding the site's own SEO plugin. The
   Atlas page's root view is included, by default, with one checkbox to hand it back — the one
   atlas URL a host's own SEO plugin has ever seen.
@@ -147,7 +151,7 @@ story. Name the function, never a line number: a line number moves with every ed
 18. A bare view route, such as `/search` or `/calendar`, is a view of the atlas root, and the
     endpoint answers it with the root document. Decide that from `type` in the
     answer. Never keep a copy of that segment list here; it drifts the day a view is added
-    upstream, the same reason `sahaj_atlas_seo_locale()` keeps no copy of the locale list. See
+    upstream, the same reason `sahaj_atlas_locale()` keeps no copy of the locale list. See
     `sahaj_atlas_seo_boot()` in `includes/seo.php`.
 19. An empty route on the Atlas page is the root view, not "no route". That includes a `?atlas=`
     the sanitiser refused, which falls back to the root rather than to nothing — the page is the

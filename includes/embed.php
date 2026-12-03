@@ -367,11 +367,45 @@ function sahaj_atlas_script_url( $embed ) {
 	}
 
 	/*
-	 * `locale` is deliberately absent. The widget reads the page's `<html lang>` attribute, which
-	 * WordPress already sets from the site language. A second source of truth here could only
-	 * disagree with the page it sits on.
+	 * ⚠ Send WordPress's locale rather than leave the widget to read `<html lang>`, which a theme
+	 * may hard-code or omit while the SEO tags above the map follow `sahaj_atlas_locale()`. The
+	 * widget lets a `?locale=` in the page's URL outrank this, so hreflang links keep working.
 	 */
+	$locale = sahaj_atlas_locale();
+
+	if ( '' !== $locale ) {
+		$args['locale'] = $locale;
+	}
+
 	return add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js' );
+}
+
+/**
+ * The language this request renders in, as the BCP 47 tag the widget and SahajCloud both read.
+ *
+ * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`. SahajCloud
+ * writes them as `en-AU` or `pt-BR`. Neither reader needs an exact match: the widget's
+ * `preferredLocale()` (SahajAtlasWeb `src/config/i18n-options.ts`) falls back to the bare
+ * language, and `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
+ *
+ * ⚠ `determine_locale()`, not `get_locale()`: WPML, Polylang and TranslatePress switch it per
+ * request, and core's own `<html lang>` falls back to it.
+ *
+ * @return string
+ */
+function sahaj_atlas_locale() {
+	$locale = str_replace( '_', '-', (string) determine_locale() );
+
+	// ⚠ Refuse a value with no language subtag to read — `default`, `x` — rather than split it. The
+	// SEO fetch would spend a round trip on it, and the widget would pin English over the page's
+	// `<html lang>`. The trailing `(?:-|$)` keeps a two-letter variant out of the region group, so
+	// `be_tarask` asks for `be`, not `be-TA` (#80).
+	if ( ! preg_match( '/^([a-z]{2,3})(?:-([A-Za-z]{2}))?(?:-|$)/', $locale, $parts ) ) {
+		return '';
+	}
+
+	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly.
+	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
 }
 
 /**

@@ -134,7 +134,7 @@ The widget reads every setting from its own script URL. It has no HTML attribute
 | --- | --- | --- |
 | `key` | none | Required. A published, non-secret client key. |
 | `map` | `true` | `map=false` renders a list with no map canvas. |
-| `locale` | the page's `<html lang>` | The plugin must never set this. |
+| `locale` | the page's `<html lang>` | WordPress's own locale (`sahaj_atlas_locale()`), or nothing when it names no language. |
 | `routing` | `query` | `query` or `path`. May be removed in a future widget version. |
 | `atlas` | none | A default route, for example `/gb/london`. |
 

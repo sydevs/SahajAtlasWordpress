@@ -4,7 +4,7 @@
  *
  * ⚠ These three settings are the whole permitted surface. Every option is something to document,
  * migrate, support, and get wrong, and one non-technical volunteer installs this plugin per site.
- * The locale comes from the page's `<html lang>` attribute. The routing prefix and the brand come
+ * The locale comes from WordPress (`sahaj_atlas_locale()`). The routing prefix and the brand come
  * from the client record. The map flag is set per embed. Adding a setting needs a use case
  * somebody actually encountered. The second one below has one: a host that wrote its own
  * description for the Atlas page, and no way to keep it once this plugin started supplying one.

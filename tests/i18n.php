@@ -108,39 +108,37 @@ sahaj_is(
 	$GLOBALS['wp_textdomain_registry']->get( 'sahaj-atlas', 'fr_FR' )
 );
 
-$sahaj_force_french = function () {
-	return 'fr_FR';
-};
-
 // `load_plugin_textdomain()` reads `determine_locale()`; so does core's script-translation lookup.
 // One filter covers both halves.
-add_filter( 'determine_locale', $sahaj_force_french, 99 );
-unload_textdomain( 'sahaj-atlas' );
-$sahaj_loaded = sahaj_atlas_load_textdomain();
+sahaj_with_locale(
+	'fr_FR',
+	function () use ( $sahaj_lang_dir ) {
+		unload_textdomain( 'sahaj-atlas' );
+		$sahaj_loaded = sahaj_atlas_load_textdomain();
 
-sahaj_ok( 'finds a translation file in the plugin, not only in WP_LANG_DIR', $sahaj_loaded );
-sahaj_is( 'translates an admin string', 'Atlas Sahaj', __( 'Sahaj Atlas', 'sahaj-atlas' ) );
-sahaj_is( 'and one from the diagnostics panel', 'URL propres', __( 'Clean URLs', 'sahaj-atlas' ) );
+		sahaj_ok( 'finds a translation file in the plugin, not only in WP_LANG_DIR', $sahaj_loaded );
+		sahaj_is( 'translates an admin string', 'Atlas Sahaj', __( 'Sahaj Atlas', 'sahaj-atlas' ) );
+		sahaj_is( 'and one from the diagnostics panel', 'URL propres', __( 'Clean URLs', 'sahaj-atlas' ) );
 
-sahaj_is(
-	'names the text domain on the editor script',
-	'sahaj-atlas',
-	wp_scripts()->registered['sahaj-atlas-editor']->textdomain
+		sahaj_is(
+			'names the text domain on the editor script',
+			'sahaj-atlas',
+			wp_scripts()->registered['sahaj-atlas-editor']->textdomain
+		);
+		sahaj_is(
+			'and points it at the plugin\'s own languages directory',
+			untrailingslashit( $sahaj_lang_dir ),
+			untrailingslashit( (string) wp_scripts()->registered['sahaj-atlas-editor']->translations_path )
+		);
+
+		// The inline script core prints before `editor.js`. False means the editor gets English, whatever
+		// is installed.
+		$sahaj_js_translations = (string) wp_scripts()->print_translations( 'sahaj-atlas-editor', false );
+
+		// Two assertions, because "no translations found at all" and "found the wrong ones" are different
+		// diagnoses.
+		sahaj_ok( 'prints the editor\'s translations', '' !== $sahaj_js_translations );
+		sahaj_ok( 'and they carry the translated string', false !== strpos( $sahaj_js_translations, 'Atlas (fr)' ) );
+	}
 );
-sahaj_is(
-	'and points it at the plugin\'s own languages directory',
-	untrailingslashit( $sahaj_lang_dir ),
-	untrailingslashit( (string) wp_scripts()->registered['sahaj-atlas-editor']->translations_path )
-);
-
-// The inline script core prints before `editor.js`. False means the editor gets English, whatever
-// is installed.
-$sahaj_js_translations = (string) wp_scripts()->print_translations( 'sahaj-atlas-editor', false );
-
-// Two assertions, because "no translations found at all" and "found the wrong ones" are different
-// diagnoses.
-sahaj_ok( 'prints the editor\'s translations', '' !== $sahaj_js_translations );
-sahaj_ok( 'and they carry the translated string', false !== strpos( $sahaj_js_translations, 'Atlas (fr)' ) );
-
-remove_filter( 'determine_locale', $sahaj_force_french, 99 );
 unload_textdomain( 'sahaj-atlas' );

@@ -80,7 +80,7 @@ function sahaj_atlas_seo_boot() {
 	 * ⚠ A bare view route — `/search`, `/calendar`, `/filters`, `/online`, `/share` — is a view of
 	 * the root, and the endpoint answers it with the root document. This reads `type` off the
 	 * answer rather than keeping a copy of that segment list, which would drift the day a view is
-	 * added there. The same reason `sahaj_atlas_seo_locale()` keeps no copy of the locale list.
+	 * added there. The same reason `sahaj_atlas_locale()` keeps no copy of the locale list.
 	 */
 	if ( 'root' === sahaj_atlas_seo_get( $answer, 'type' ) && $their_seo ) {
 		return;
@@ -523,7 +523,7 @@ function sahaj_atlas_seo_fetch( $route ) {
 		return null;
 	}
 
-	$locale = sahaj_atlas_seo_locale();
+	$locale = sahaj_atlas_locale();
 	$slot   = sahaj_atlas_seo_slot( $route );
 	$cached = get_transient( $slot );
 
@@ -572,7 +572,7 @@ function sahaj_atlas_seo_fetch( $route ) {
  * @return string
  */
 function sahaj_atlas_seo_slot( $route ) {
-	$parts = $route . '|' . sahaj_atlas_seo_locale() . '|' . sahaj_atlas_api_key();
+	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key();
 
 	return 'sahaj_atlas_seo_' . substr( md5( $parts ), 0, 20 );
 }
@@ -613,29 +613,4 @@ function sahaj_atlas_seo_request( $route, $locale ) {
 		'status' => $status,
 		'body'   => ( 200 === $status && is_array( $body ) ) ? $body : null,
 	);
-}
-
-/**
- * The locale to request: the page's own language, in the shape SahajCloud uses.
- *
- * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`. SahajCloud
- * writes them as `en-AU` or `pt-BR`. An unknown locale gets refused with a 400, and
- * `sahaj_atlas_seo_fetch()` retries the request with the bare language, then without one.
- *
- * @return string
- */
-function sahaj_atlas_seo_locale() {
-	$locale = str_replace( '_', '-', (string) determine_locale() );
-
-	// ⚠ The refusal earns its place over a bare split: it spends no round trip on a value with no
-	// language subtag to read — `default`, `x`. The trailing `(?:-|$)` keeps a two-letter variant
-	// out of the region group, so `be_tarask` asks for `be`, not `be-TA` (#80).
-	if ( ! preg_match( '/^([a-z]{2,3})(?:-([A-Za-z]{2}))?(?:-|$)/', $locale, $parts ) ) {
-		return '';
-	}
-
-	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly. On a 400 it is retried as
-	// its bare language, which is how `nl-NL` and `en-GB` reach `nl` and `en` rather than the
-	// server's default.
-	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
 }
