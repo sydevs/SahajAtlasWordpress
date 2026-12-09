@@ -149,6 +149,17 @@ update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, 'gb/london' );
 sahaj_is( 'an unreachable check still saves', '/gb/london', get_option( SAHAJ_ATLAS_OPTION_START_ROUTE ) );
 sahaj_ok( 'with a warning', 1 === count( sahaj_start_messages() ) && 0 === strpos( sahaj_start_messages()[0], 'warning: Saved /gb/london' ) );
 
+// ⚠ Core prints a settings error inside `<p><strong>` with no escaping of its own, and a route
+// keeps every character but a control one, a slash and `?#`. The README tells volunteers to paste
+// an address someone sent them, so the markup reaches the notice from outside.
+sahaj_start_stub( 404 );
+update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, 'https://sahajatlas.com/%3Cimg%20src=x%20onerror=alert(1)%3E' );
+
+sahaj_ok(
+	'a route carrying markup is escaped before it is named',
+	false === strpos( sahaj_start_messages()[0], '<img' ) && false !== strpos( sahaj_start_messages()[0], '&lt;img' )
+);
+
 sahaj_start_stub( 200 );
 update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, '' );
 

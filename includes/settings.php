@@ -133,7 +133,7 @@ function sahaj_atlas_sanitize_start_route( $value ) {
 				sprintf(
 					/* translators: %s: the route that was entered, such as /gb/london. */
 					__( 'The atlas has no country, city or class at %s, so the Atlas page still opens where it did. Check the address on sahajatlas.com.', 'sahaj-atlas' ),
-					$route
+					esc_html( $route )
 				)
 			);
 
@@ -148,7 +148,7 @@ function sahaj_atlas_sanitize_start_route( $value ) {
 				sprintf(
 					/* translators: %s: the route that was saved, such as /gb/london. */
 					__( 'Saved %s, but Sahaj Atlas could not be reached to check it. Open your Atlas page to make sure it shows the right place.', 'sahaj-atlas' ),
-					$route
+					esc_html( $route )
 				),
 				'warning'
 			);
@@ -164,6 +164,10 @@ function sahaj_atlas_sanitize_start_route( $value ) {
 
 /**
  * One message under the "Atlas page opens at" field.
+ *
+ * ⚠ Core interpolates the message into `<p><strong>…</strong></p>` unescaped, so a route named in
+ * one is escaped by its caller. A route keeps every character but a control one, a slash and
+ * `?#`, so a pasted address can carry markup into this notice.
  *
  * ⚠ `add_settings_error()` exists only in wp-admin. The sanitize callback also runs for any other
  * `update_option()` — WP-CLI, a migration, a test — where calling it would be fatal.
