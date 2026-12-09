@@ -341,16 +341,12 @@ function sahaj_atlas_check_allowed_domains( $client ) {
 		);
 	}
 
-	$accepted = $patterns;
-
 	/*
 	 * ⚠ A wildcard stays matchable here and gains nothing. Upstream refuses every origin for a
 	 * wildcard domain instead. This check still reads `allowedDomains` as the widget contract's
 	 * pattern list, which #112 left open.
 	 */
-	foreach ( $patterns as $pattern ) {
-		$accepted = array_merge( $accepted, sahaj_atlas_site_hosts( $pattern ) );
-	}
+	$accepted = array_merge( $patterns, ...array_map( 'sahaj_atlas_site_hosts', $patterns ) );
 
 	if ( sahaj_atlas_is_host_allowed( $host, $accepted ) ) {
 		return array(
