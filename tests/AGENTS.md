@@ -43,9 +43,11 @@ test. Their inline `⚠` comments carry the full detail. Paths are from the repo
   structure in `init()`. Set it through `sahaj_set_permalink_structure()` in `tests/run.php`.
 - Force a value WordPress reports — the locale through `determine_locale`, the address it serves
   at through `home_url` — with `sahaj_with_filter()` in `tests/run.php`, never a filter added and
-  removed by hand, which leaks into every later test the day its `remove_filter()` is skipped. A
-  filter that rewrites what core built, rather than replacing it, still needs its own callback;
-  `sahaj_sitemap_subfolder()` in `tests/sitemap.php` is the one.
+  removed by hand, which leaks into every later test the day its `remove_filter()` is skipped. It
+  wraps one call, so two shapes keep a callback of their own: a filter that rewrites what core
+  built rather than replacing it (`sahaj_sitemap_subfolder()` in `tests/sitemap.php`), and one
+  held across a block of assertions whose forced value changes mid-block
+  (`sahaj_seo_site_locale()` in `tests/seo.php`).
 - The SEO endpoint's answers serve every lane from one file: `tests/fixtures/seo-answer.php`, a
   region route and a root. The PHP suite requires it, and both render blueprints require it from the
   mounted plugin. Three copies of an upstream response shape diverge the first time that shape
