@@ -363,6 +363,26 @@ function sahaj_with_locale( $locale, $fn, ...$args ) {
 }
 
 /**
+ * Call `$fn` while WordPress reports `$url` as the site's home.
+ *
+ * @param string   $url     A home URL, such as `https://www.example.org`.
+ * @param callable $fn      What to call.
+ * @param mixed    ...$args Its arguments.
+ * @return mixed
+ */
+function sahaj_with_home_url( $url, $fn, ...$args ) {
+	$force = function () use ( $url ) {
+		return $url;
+	};
+
+	add_filter( 'home_url', $force, 99 );
+	$result = $fn( ...$args );
+	remove_filter( 'home_url', $force, 99 );
+
+	return $result;
+}
+
+/**
  * Change the permalink structure the way the Permalinks screen does.
  *
  * ⚠ `update_option( 'permalink_structure', … )` alone is not enough. `WP_Rewrite` caches the

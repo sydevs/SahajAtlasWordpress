@@ -41,9 +41,10 @@ test. Their inline `⚠` comments carry the full detail. Paths are from the repo
   request WordPress never delivers. Set it through `sahaj_set_query_route()` in `tests/run.php`.
 - `update_option( 'permalink_structure', … )` does not reach `WP_Rewrite`, which caches the
   structure in `init()`. Set it through `sahaj_set_permalink_structure()` in `tests/run.php`.
-- Force the locale WordPress reports through `sahaj_with_locale()` in `tests/run.php`, never a
-  `determine_locale` filter added and removed by hand, which leaks into every later test the day
-  its `remove_filter()` is skipped.
+- Force the locale WordPress reports through `sahaj_with_locale()` in `tests/run.php`, and the
+  address it serves at through `sahaj_with_home_url()`, never a `determine_locale` or `home_url`
+  filter added and removed by hand, which leaks into every later test the day its
+  `remove_filter()` is skipped.
 - The SEO endpoint's answers serve every lane from one file: `tests/fixtures/seo-answer.php`, a
   region route and a root. The PHP suite requires it, and both render blueprints require it from the
   mounted plugin. Three copies of an upstream response shape diverge the first time that shape
