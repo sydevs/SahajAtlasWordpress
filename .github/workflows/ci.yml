@@ -96,7 +96,7 @@ jobs:
   # ⚠ WordPress is `latest`, so a core release shows up on the next pull request instead of on a
   # site. That can turn an unrelated PR red on a release day, which is the point: it is the only
   # lane that sees a new core. It is not a required check. PHP stays pinned, and raising it is a
-  # deliberate commit. Nothing in this repo runs on a schedule.
+  # deliberate commit. No test lane runs on a schedule.
   current:
     name: Tests (current PHP and WordPress)
     runs-on: ubuntu-latest
