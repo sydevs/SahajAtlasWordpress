@@ -299,7 +299,7 @@ function sahaj_atlas_check_path_routing( $client ) {
 /**
  * Check 4 — will this site's own domain be accepted?
  *
- * ⚠ This mirrors `parseAllowedDomains()` and `isHostAllowed()` in SahajCloud
+ * ⚠ This mirrors `normalizeHost()` and `isHostAllowed()` in SahajCloud
  * (`src/plugins/usage/originEnforcement.ts`). Do not rederive these rules.
  *
  * The first version of this check guessed at all three rules, and got all three wrong. A wrong
