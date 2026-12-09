@@ -110,7 +110,8 @@ sahaj_is(
 
 // `load_plugin_textdomain()` reads `determine_locale()`; so does core's script-translation lookup.
 // One filter covers both halves.
-sahaj_with_locale(
+sahaj_with_filter(
+	'determine_locale',
 	'fr_FR',
 	function () use ( $sahaj_lang_dir ) {
 		unload_textdomain( 'sahaj-atlas' );

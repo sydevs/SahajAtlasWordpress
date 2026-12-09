@@ -318,8 +318,7 @@ function sahaj_atlas_check_path_routing( $client ) {
  *   matches only that exact host. An earlier version treated every entry as a suffix, so a bare
  *   apex entry silently allowed every subdomain too.
  * - A bare entry carries its www-or-bare twin. The server accepts a registered `example.org` at
- *   `www.example.org` too, and the reverse. An earlier version compared the site's host against
- *   the entry alone, and sent a working `www.` site to the maintainers.
+ *   `www.example.org` too, and the reverse.
  *
  * @param array|WP_Error|null $client Result of the client read.
  * @return array{status:string, label:string, detail:string}
@@ -342,13 +341,15 @@ function sahaj_atlas_check_allowed_domains( $client ) {
 		);
 	}
 
-	$accepted = array();
+	$accepted = $patterns;
 
+	/*
+	 * ⚠ A wildcard stays matchable here and gains nothing. Upstream refuses every origin for a
+	 * wildcard domain instead. This check still reads `allowedDomains` as the widget contract's
+	 * pattern list, which #112 left open.
+	 */
 	foreach ( $patterns as $pattern ) {
-		$twins = sahaj_atlas_site_hosts( $pattern );
-
-		// A wildcard gets no twin, and matches subdomains on its own.
-		$accepted = array_merge( $accepted, $twins ? $twins : array( $pattern ) );
+		$accepted = array_merge( $accepted, sahaj_atlas_site_hosts( $pattern ) );
 	}
 
 	if ( sahaj_atlas_is_host_allowed( $host, $accepted ) ) {
@@ -966,9 +967,8 @@ function sahaj_atlas_parse_allowed_domains( $raw ) {
  * The pair of hosts the Atlas server accepts one registered domain at.
  *
  * ⚠ This mirrors `siteHosts()` in SahajCloud (`src/lib/clients/site.ts`). A site served at both
- * `example.org` and `www.example.org` is one site, and the browser sends whichever the visitor
- * typed. A wildcard gets nothing: upstream has no pair for one. And `www.local` keeps no twin,
- * because stripping `www.` would leave a bare label, which is another machine.
+ * `example.org` and `www.example.org` is one site there. A wildcard gets nothing, and `www.local`
+ * keeps no twin, because stripping `www.` would leave a bare label, which is another machine.
  *
  * @param string $domain A registered domain, in any shape `sahaj_atlas_normalize_host()` accepts.
  * @return string[]

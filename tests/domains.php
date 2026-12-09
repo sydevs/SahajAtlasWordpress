@@ -105,25 +105,24 @@ sahaj_group( 'The check accepts this site at either half of the twin' );
 /**
  * @param string $home    The URL WordPress reports as home.
  * @param string $domains The `allowedDomains` the server holds.
- * @return string The check's status.
+ * @return array The check's answer.
  */
-function sahaj_twin_status( $home, $domains ) {
-	$answer = sahaj_with_home_url( $home, 'sahaj_atlas_check_allowed_domains', array( 'allowedDomains' => $domains ) );
-
-	return $answer['status'];
+function sahaj_twin_check( $home, $domains ) {
+	return sahaj_with_filter( 'home_url', $home, 'sahaj_atlas_check_allowed_domains', array( 'allowedDomains' => $domains ) );
 }
 
-sahaj_is( 'a www site passes on its bare registration', 'ok', sahaj_twin_status( 'https://www.example.org', 'example.org' ) );
-sahaj_is( 'and a bare site on its www registration', 'ok', sahaj_twin_status( 'https://example.org', 'www.example.org' ) );
-sahaj_is( 'any other subdomain still fails', 'fail', sahaj_twin_status( 'https://other.example.org', 'example.org' ) );
-sahaj_is( 'a wildcard still refuses the apex', 'fail', sahaj_twin_status( 'https://example.org', '*.example.org' ) );
-sahaj_is( 'and still matches a subdomain', 'ok', sahaj_twin_status( 'https://sub.example.org', '*.example.org' ) );
+sahaj_is( 'a www site passes on its bare registration', 'ok', sahaj_twin_check( 'https://www.example.org', 'example.org' )['status'] );
+sahaj_is( 'and a bare site on its www registration', 'ok', sahaj_twin_check( 'https://example.org', 'www.example.org' )['status'] );
+sahaj_is( 'any other subdomain still fails', 'fail', sahaj_twin_check( 'https://other.example.org', 'example.org' )['status'] );
+sahaj_is( 'a wildcard still refuses the apex', 'fail', sahaj_twin_check( 'https://example.org', '*.example.org' )['status'] );
+sahaj_is( 'and still matches a subdomain', 'ok', sahaj_twin_check( 'https://sub.example.org', '*.example.org' )['status'] );
 
 // The twin is a comparison, not a registration. The red message names what the server holds, so a
 // volunteer quotes the maintainers the domain they can look up.
-$sahaj_twin_miss = sahaj_with_home_url( 'https://other.example.org', 'sahaj_atlas_check_allowed_domains', array( 'allowedDomains' => 'example.org' ) );
-
-sahaj_ok( 'and the red message names only what is registered', false === strpos( $sahaj_twin_miss['detail'], 'www.example.org' ) );
+sahaj_ok(
+	'and the red message names only what is registered',
+	false === strpos( sahaj_twin_check( 'https://other.example.org', 'example.org' )['detail'], 'www.example.org' )
+);
 
 sahaj_group( 'The check reads this site against the list' );
 
