@@ -129,10 +129,14 @@ story. Name the function, never a line number: a line number moves with every ed
 14. `allowedDomains` is newline-separated, and a comma separates too — the bug already fixed was
     splitting on commas alone, which read one two-domain client as one impossible domain. An empty
     list allows every origin — the documented default, not a refusal. A bare entry matches that
-    host exactly; only a `*.` prefix matches subdomains, and never the apex. Mirror
-    `normalizeHost()` / `isHostAllowed()` in SahajCloud's `src/plugins/usage/originEnforcement.ts`
-    instead of re-deriving them. See `sahaj_atlas_check_allowed_domains()` and
-    `sahaj_atlas_is_host_allowed()` in `includes/diagnostics.php`, and `tests/domains.php`.
+    host exactly; only a `*.` prefix matches subdomains, and never the apex — where the server
+    refuses a wildcard domain outright, this check still matches one. A bare entry also carries
+    its www-or-bare twin, which the server accepts the same key at. Mirror
+    `normalizeHost()` / `isHostAllowed()` in SahajCloud's `src/plugins/usage/originEnforcement.ts`,
+    and `siteHosts()` in its `src/lib/clients/site.ts`, instead of re-deriving them. See
+    `sahaj_atlas_check_allowed_domains()`, `sahaj_atlas_site_hosts()` and
+    `sahaj_atlas_is_host_allowed()` in `includes/diagnostics.php`, `sahaj_atlas_route_from_input()`
+    in `includes/embed.php`, and `tests/domains.php`.
 15. Publish sitemap URLs only for this host. A shared key, or a mis-set `canonical.embed`, can add
     a foreign one. The same guard decides whether the root view may take the Atlas page over at
     all: a root answer whose canonical names another domain is a failed fetch, not a tag to drop,

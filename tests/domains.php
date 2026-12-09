@@ -82,6 +82,48 @@ sahaj_ok( 'and not the apex itself', ! sahaj_atlas_is_host_allowed( 'example.org
 sahaj_ok( 'an unknown host is refused', ! sahaj_atlas_is_host_allowed( 'elsewhere.example', $sahaj_apex ) );
 sahaj_ok( 'and so is nothing at all', ! sahaj_atlas_is_host_allowed( '', $sahaj_apex ) );
 
+sahaj_group( 'A registered domain carries its www-or-bare twin' );
+
+/*
+ * ⚠ The server accepts a service's domain and its twin (`siteHosts()` in SahajCloud's
+ * `src/lib/clients/site.ts`), and `allowedDomains` holds only the domain. Comparing the site's
+ * host against that one spelling told a site serving at `www.` that it was unregistered, and
+ * sent its volunteer to the maintainers about a site that already worked.
+ */
+sahaj_is( 'a bare domain gains its www twin', array( 'example.org', 'www.example.org' ), sahaj_atlas_site_hosts( 'example.org' ) );
+sahaj_is( 'and a www domain gains the bare one', array( 'www.example.org', 'example.org' ), sahaj_atlas_site_hosts( 'www.example.org' ) );
+sahaj_is( 'a wildcard gains nothing at all', array(), sahaj_atlas_site_hosts( '*.example.org' ) );
+sahaj_is( 'and neither does nothing', array(), sahaj_atlas_site_hosts( '' ) );
+
+// Upstream's `twin.includes('.')` guard, both ways round. Stripping `www.` off a two-label host
+// leaves a bare label, which is a different machine; adding it to one is still the same machine.
+sahaj_is( 'a www-prefixed bare label keeps no twin', array( 'www.local' ), sahaj_atlas_site_hosts( 'www.local' ) );
+sahaj_is( 'but a bare label still gains one', array( 'localhost', 'www.localhost' ), sahaj_atlas_site_hosts( 'localhost' ) );
+
+sahaj_group( 'The check accepts this site at either half of the twin' );
+
+/**
+ * @param string $home    The URL WordPress reports as home.
+ * @param string $domains The `allowedDomains` the server holds.
+ * @return array The check's answer.
+ */
+function sahaj_twin_check( $home, $domains ) {
+	return sahaj_with_filter( 'home_url', $home, 'sahaj_atlas_check_allowed_domains', array( 'allowedDomains' => $domains ) );
+}
+
+sahaj_is( 'a www site passes on its bare registration', 'ok', sahaj_twin_check( 'https://www.example.org', 'example.org' )['status'] );
+sahaj_is( 'and a bare site on its www registration', 'ok', sahaj_twin_check( 'https://example.org', 'www.example.org' )['status'] );
+sahaj_is( 'any other subdomain still fails', 'fail', sahaj_twin_check( 'https://other.example.org', 'example.org' )['status'] );
+sahaj_is( 'a wildcard still refuses the apex', 'fail', sahaj_twin_check( 'https://example.org', '*.example.org' )['status'] );
+sahaj_is( 'and still matches a subdomain', 'ok', sahaj_twin_check( 'https://sub.example.org', '*.example.org' )['status'] );
+
+// The twin is a comparison, not a registration. The red message names what the server holds, so a
+// volunteer quotes the maintainers the domain they can look up.
+sahaj_ok(
+	'and the red message names only what is registered',
+	false === strpos( sahaj_twin_check( 'https://other.example.org', 'example.org' )['detail'], 'www.example.org' )
+);
+
 sahaj_group( 'The check reads this site against the list' );
 
 $sahaj_here = (string) wp_parse_url( home_url(), PHP_URL_HOST );

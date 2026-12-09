@@ -116,11 +116,11 @@ $sahaj_page = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
 // What a multilingual plugin does per request: the URL follows the locale it switched to.
 sahaj_ok(
 	'follows the locale WordPress renders in',
-	false !== strpos( sahaj_with_locale( 'pt_BR', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=pt-BR' )
+	false !== strpos( sahaj_with_filter( 'determine_locale', 'pt_BR', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=pt-BR' )
 );
 sahaj_ok(
 	'sends no locale when none can be read',
-	false === strpos( sahaj_with_locale( 'default', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=' )
+	false === strpos( sahaj_with_filter( 'determine_locale', 'default', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=' )
 );
 
 $off = sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '/gb/london', 'source' => 'shortcode' ) );
@@ -157,7 +157,7 @@ $sahaj_tags = array(
 );
 
 foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
-	sahaj_is( "$sahaj_wp reads as '$sahaj_tag'", $sahaj_tag, sahaj_with_locale( $sahaj_wp, 'sahaj_atlas_locale' ) );
+	sahaj_is( "$sahaj_wp reads as '$sahaj_tag'", $sahaj_tag, sahaj_with_filter( 'determine_locale', $sahaj_wp, 'sahaj_atlas_locale' ) );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -343,21 +343,25 @@ function sahaj_clear_query_route() {
 }
 
 /**
- * Call `$fn` while WordPress reports `$locale` as the language it renders in.
+ * Call `$fn` while `$hook` answers `$value`, whatever WordPress would have said.
  *
- * @param string   $locale  A WordPress locale, such as `pt_BR`.
+ * `determine_locale` forces the language the plugin renders in, `home_url` the address it
+ * believes it is served at.
+ *
+ * @param string   $hook    A filter name.
+ * @param mixed    $value   What it returns for the duration of the call.
  * @param callable $fn      What to call.
  * @param mixed    ...$args Its arguments.
  * @return mixed
  */
-function sahaj_with_locale( $locale, $fn, ...$args ) {
-	$force = function () use ( $locale ) {
-		return $locale;
+function sahaj_with_filter( $hook, $value, $fn, ...$args ) {
+	$force = function () use ( $value ) {
+		return $value;
 	};
 
-	add_filter( 'determine_locale', $force, 99 );
+	add_filter( $hook, $force, 99 );
 	$result = $fn( ...$args );
-	remove_filter( 'determine_locale', $force, 99 );
+	remove_filter( $hook, $force, 99 );
 
 	return $result;
 }

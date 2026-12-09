@@ -300,7 +300,8 @@ function sahaj_atlas_check_path_routing( $client ) {
  * Check 4 — will this site's own domain be accepted?
  *
  * ⚠ This mirrors `normalizeHost()` and `isHostAllowed()` in SahajCloud
- * (`src/plugins/usage/originEnforcement.ts`). Do not rederive these rules.
+ * (`src/plugins/usage/originEnforcement.ts`), and `siteHosts()` in `src/lib/clients/site.ts`.
+ * Do not rederive these rules.
  *
  * The first version of this check guessed at all three rules, and got all three wrong. A wrong
  * check is worse than no check. A volunteer trusts this panel instead of emailing us, so a
@@ -316,6 +317,8 @@ function sahaj_atlas_check_path_routing( $client ) {
  * - `*.example.org` is a wildcard. It matches only subdomains, never the apex. A bare `example.org`
  *   matches only that exact host. An earlier version treated every entry as a suffix, so a bare
  *   apex entry silently allowed every subdomain too.
+ * - A bare entry carries its www-or-bare twin. The server accepts a registered `example.org` at
+ *   `www.example.org` too, and the reverse.
  *
  * @param array|WP_Error|null $client Result of the client read.
  * @return array{status:string, label:string, detail:string}
@@ -338,7 +341,14 @@ function sahaj_atlas_check_allowed_domains( $client ) {
 		);
 	}
 
-	if ( sahaj_atlas_is_host_allowed( $host, $patterns ) ) {
+	/*
+	 * ⚠ A wildcard stays matchable here and gains nothing. Upstream refuses every origin for a
+	 * wildcard domain instead. This check still reads `allowedDomains` as the widget contract's
+	 * pattern list, which #112 left open.
+	 */
+	$accepted = array_merge( $patterns, ...array_map( 'sahaj_atlas_site_hosts', $patterns ) );
+
+	if ( sahaj_atlas_is_host_allowed( $host, $accepted ) ) {
 		return array(
 			'status' => 'ok',
 			'label'  => $label,
@@ -947,6 +957,28 @@ function sahaj_atlas_parse_allowed_domains( $raw ) {
 	}
 
 	return $patterns;
+}
+
+/**
+ * The pair of hosts the Atlas server accepts one registered domain at.
+ *
+ * ⚠ This mirrors `siteHosts()` in SahajCloud (`src/lib/clients/site.ts`). A site served at both
+ * `example.org` and `www.example.org` is one site there. A wildcard gets nothing, and `www.local`
+ * keeps no twin, because stripping `www.` would leave a bare label, which is another machine.
+ *
+ * @param string $domain A registered domain, in any shape `sahaj_atlas_normalize_host()` accepts.
+ * @return string[]
+ */
+function sahaj_atlas_site_hosts( $domain ) {
+	$host = sahaj_atlas_normalize_host( $domain );
+
+	if ( '' === $host || 0 === strpos( $host, '*.' ) ) {
+		return array();
+	}
+
+	$twin = 0 === strpos( $host, 'www.' ) ? substr( $host, 4 ) : 'www.' . $host;
+
+	return false !== strpos( $twin, '.' ) ? array( $host, $twin ) : array( $host );
 }
 
 /**

@@ -81,6 +81,13 @@ sahaj_is( 'and its home page as no route', '', sahaj_atlas_route_from_input( 'ht
 sahaj_is( 'this site\'s Atlas page, path-routed', '/gb/london', sahaj_atlas_route_from_input( "$sahaj_start_page/gb/london/" ) );
 sahaj_is( 'this site\'s Atlas page, query-routed', '/gb', sahaj_atlas_route_from_input( "$sahaj_start_page/?atlas=/gb" ) );
 sahaj_is( 'the Atlas page itself is no route', '', sahaj_atlas_route_from_input( $sahaj_start_page ) );
+
+// ⚠ The address bar shows whichever twin the visitor reached, and a volunteer pastes that. A
+// site registered bare is served at `www.` too, so the paste names this page (#112).
+$sahaj_start_www = (string) preg_replace( '#^(https?://)#i', '$1www.', $sahaj_start_page );
+
+sahaj_is( 'the www twin of this site\'s Atlas page is the same page', '/gb/london', sahaj_atlas_route_from_input( "$sahaj_start_www/gb/london" ) );
+sahaj_is( 'and that twin\'s own address is still no route', '', sahaj_atlas_route_from_input( $sahaj_start_www ) );
 sahaj_is( 'another site\'s address names nothing', '', sahaj_atlas_route_from_input( 'https://example.org/gb' ) );
 sahaj_is( 'another page on this site names nothing', '', sahaj_atlas_route_from_input( home_url( '/about/gb' ) ) );
 sahaj_is( 'a protocol-relative path is refused', '', sahaj_atlas_route_from_input( '//evil.example' ) );
@@ -141,6 +148,17 @@ update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, 'gb/london' );
 
 sahaj_is( 'an unreachable check still saves', '/gb/london', get_option( SAHAJ_ATLAS_OPTION_START_ROUTE ) );
 sahaj_ok( 'with a warning', 1 === count( sahaj_start_messages() ) && 0 === strpos( sahaj_start_messages()[0], 'warning: Saved /gb/london' ) );
+
+// ⚠ Core prints a settings error inside `<p><strong>` with no escaping of its own, and a route
+// keeps every character but a control one, a slash and `?#`. The README tells volunteers to paste
+// an address someone sent them, so the markup reaches the notice from outside.
+sahaj_start_stub( 404 );
+update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, 'https://sahajatlas.com/%3Cimg%20src=x%20onerror=alert(1)%3E' );
+
+sahaj_ok(
+	'a route carrying markup is escaped before it is named',
+	false === strpos( sahaj_start_messages()[0], '<img' ) && false !== strpos( sahaj_start_messages()[0], '&lt;img' )
+);
 
 sahaj_start_stub( 200 );
 update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, '' );
