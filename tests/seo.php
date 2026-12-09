@@ -518,8 +518,9 @@ sahaj_is( 'and with no region to drop, the chain is one hop shorter', 2, count( 
 
 delete_transient( sahaj_atlas_seo_slot( '/' ) );
 
-// ⚠ `default`, not ''. `determine_locale()` discards an empty filter return and answers
-// `get_locale()` instead, so '' here asks for `en-US` and proves nothing.
+// ⚠ `default`, not ''. Current WordPress replaces an empty `determine_locale` return with
+// `get_locale()`, so '' asks for `en-US` here. The 6.7 floor honours '', so only the
+// current-core job turns red on it.
 $GLOBALS['sahaj_seo_locale'] = 'default';
 
 sahaj_seo_reset();
