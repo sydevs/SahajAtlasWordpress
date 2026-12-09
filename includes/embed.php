@@ -304,7 +304,12 @@ function sahaj_atlas_route_from_input( $value ) {
 		$base    = $page ? sahaj_atlas_decode_route_path( untrailingslashit( (string) wp_parse_url( $page, PHP_URL_PATH ) ) ) : '';
 		$decoded = sahaj_atlas_decode_route_path( $path );
 
-		if ( '' !== $base && '' !== $decoded && strtolower( (string) wp_parse_url( $page, PHP_URL_HOST ) ) === $host && 0 === strpos( $decoded . '/', $base . '/' ) ) {
+		// ⚠ The host is matched against its www-or-bare twin pair, not byte for byte. A volunteer
+		// pastes the spelling their browser showed them, which is the twin of `home_url()` on
+		// every site served at both (#112). A byte-wise compare stores no route and says nothing.
+		$hosts = $page ? sahaj_atlas_site_hosts( (string) wp_parse_url( $page, PHP_URL_HOST ) ) : array();
+
+		if ( '' !== $base && '' !== $decoded && in_array( sahaj_atlas_normalize_host( $host ), $hosts, true ) && 0 === strpos( $decoded . '/', $base . '/' ) ) {
 			return sahaj_atlas_clean_route( (string) substr( $decoded, strlen( $base ) ) );
 		}
 

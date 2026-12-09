@@ -81,6 +81,13 @@ sahaj_is( 'and its home page as no route', '', sahaj_atlas_route_from_input( 'ht
 sahaj_is( 'this site\'s Atlas page, path-routed', '/gb/london', sahaj_atlas_route_from_input( "$sahaj_start_page/gb/london/" ) );
 sahaj_is( 'this site\'s Atlas page, query-routed', '/gb', sahaj_atlas_route_from_input( "$sahaj_start_page/?atlas=/gb" ) );
 sahaj_is( 'the Atlas page itself is no route', '', sahaj_atlas_route_from_input( $sahaj_start_page ) );
+
+// ⚠ The address bar shows whichever twin the visitor reached, and a volunteer pastes that. A
+// site registered bare is served at `www.` too, so the paste names this page (#112).
+$sahaj_start_www = (string) preg_replace( '#^(https?://)#i', '$1www.', $sahaj_start_page );
+
+sahaj_is( 'the www twin of this site\'s Atlas page is the same page', '/gb/london', sahaj_atlas_route_from_input( "$sahaj_start_www/gb/london" ) );
+sahaj_is( 'and that twin\'s own address is still no route', '', sahaj_atlas_route_from_input( $sahaj_start_www ) );
 sahaj_is( 'another site\'s address names nothing', '', sahaj_atlas_route_from_input( 'https://example.org/gb' ) );
 sahaj_is( 'another page on this site names nothing', '', sahaj_atlas_route_from_input( home_url( '/about/gb' ) ) );
 sahaj_is( 'a protocol-relative path is refused', '', sahaj_atlas_route_from_input( '//evil.example' ) );

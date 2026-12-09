@@ -135,7 +135,8 @@ story. Name the function, never a line number: a line number moves with every ed
     `normalizeHost()` / `isHostAllowed()` in SahajCloud's `src/plugins/usage/originEnforcement.ts`,
     and `siteHosts()` in its `src/lib/clients/site.ts`, instead of re-deriving them. See
     `sahaj_atlas_check_allowed_domains()`, `sahaj_atlas_site_hosts()` and
-    `sahaj_atlas_is_host_allowed()` in `includes/diagnostics.php`, and `tests/domains.php`.
+    `sahaj_atlas_is_host_allowed()` in `includes/diagnostics.php`, `sahaj_atlas_route_from_input()`
+    in `includes/embed.php`, and `tests/domains.php`.
 15. Publish sitemap URLs only for this host. A shared key, or a mis-set `canonical.embed`, can add
     a foreign one. The same guard decides whether the root view may take the Atlas page over at
     all: a root answer whose canonical names another domain is a failed fetch, not a tag to drop,
