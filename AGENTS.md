@@ -131,9 +131,8 @@ story. Name the function, never a line number: a line number moves with every ed
     list allows every origin — the documented default, not a refusal. A bare entry matches that
     host exactly; only a `*.` prefix matches subdomains, and never the apex. Mirror
     `normalizeHost()` / `isHostAllowed()` in SahajCloud's `src/plugins/usage/originEnforcement.ts`
-    instead of re-deriving them. See
-    `sahaj_atlas_check_allowed_domains()` and `sahaj_atlas_is_host_allowed()` in
-    `includes/diagnostics.php`, and `tests/domains.php`.
+    instead of re-deriving them. See `sahaj_atlas_check_allowed_domains()` and
+    `sahaj_atlas_is_host_allowed()` in `includes/diagnostics.php`, and `tests/domains.php`.
 15. Publish sitemap URLs only for this host. A shared key, or a mis-set `canonical.embed`, can add
     a foreign one. The same guard decides whether the root view may take the Atlas page over at
     all: a root answer whose canonical names another domain is a failed fetch, not a tag to drop,
@@ -242,9 +241,9 @@ and the line to paste; the ⚠ on `sahaj_atlas_robots_txt()` is the pointer back
 
 ## Testing
 
-The PHP lanes run on `@wp-playground/cli` (PHP in WebAssembly), which needs no Docker and no
-system PHP. The measure lane runs the one shipped script in plain node, and the browser lane
-drives Chromium.
+Every lane but Measure boots PHP on `@wp-playground/cli` (PHP in WebAssembly), which needs no
+Docker and no system PHP. The browser lane then drives Chromium against it. The Measure lane runs
+the one shipped script in plain node.
 
 | Lane | Command | Covers |
 | --- | --- | --- |
@@ -262,7 +261,8 @@ CI runs both: the floor job ("Lint & test", required), and "Tests (current PHP a
 which boots PHP 8.3 on WordPress `latest`, so a new core release shows up on the next pull request.
 That job is not required. A pull request touching only Markdown, `docs/`, `.claude/` or
 `.vscode/` skips every suite in both jobs. **None of the test suites runs on a schedule.** Only the
-`workflow-state.yml` residue sweeper does. The suite also fails on any PHP deprecation, warning or notice raised from the plugin's own files.
+`workflow-state.yml` residue sweeper does. The suite also fails on any PHP deprecation, warning or
+notice raised from the plugin's own files.
 
 `pnpm test:all` runs the first four. The browser lane is the one that sees what a theme's CSS,
 the sizing script and the widget do to the page once a browser runs it, which is where every
