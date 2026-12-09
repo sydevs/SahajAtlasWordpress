@@ -517,7 +517,11 @@ sahaj_is( 'a three-letter language is asked for, not dropped', 'ckb', sahaj_seo_
 sahaj_is( 'and with no region to drop, the chain is one hop shorter', 2, count( $GLOBALS['sahaj_seo_requests'] ) );
 
 delete_transient( sahaj_atlas_seo_slot( '/' ) );
-$GLOBALS['sahaj_seo_locale'] = '';
+
+// ⚠ `default`, not ''. Current WordPress replaces an empty `determine_locale` return with
+// `get_locale()`, so '' asks for `en-US` here. The 6.7 floor honours '', so only the
+// current-core job turns red on it.
+$GLOBALS['sahaj_seo_locale'] = 'default';
 
 sahaj_seo_reset();
 sahaj_seo_stub( $sahaj_seo_root, 200, '#[?&]locale=#' );
