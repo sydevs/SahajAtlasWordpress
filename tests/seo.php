@@ -517,7 +517,10 @@ sahaj_is( 'a three-letter language is asked for, not dropped', 'ckb', sahaj_seo_
 sahaj_is( 'and with no region to drop, the chain is one hop shorter', 2, count( $GLOBALS['sahaj_seo_requests'] ) );
 
 delete_transient( sahaj_atlas_seo_slot( '/' ) );
-$GLOBALS['sahaj_seo_locale'] = '';
+
+// ⚠ `default`, not ''. `determine_locale()` discards an empty filter return and answers
+// `get_locale()` instead, so '' here asks for `en-US` and proves nothing.
+$GLOBALS['sahaj_seo_locale'] = 'default';
 
 sahaj_seo_reset();
 sahaj_seo_stub( $sahaj_seo_root, 200, '#[?&]locale=#' );
