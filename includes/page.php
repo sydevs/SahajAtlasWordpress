@@ -84,10 +84,6 @@ function sahaj_atlas_page_ids() {
  * @return bool
  */
 function sahaj_atlas_is_atlas_page( $post_id = null ) {
-	if ( 0 === sahaj_atlas_page_id() ) {
-		return false;
-	}
-
 	if ( null === $post_id ) {
 		if ( ! is_page() ) {
 			return false;
