@@ -256,6 +256,12 @@ function sahaj_atlas_seo_world_answer( $answer ) {
 function sahaj_atlas_seo_retarget( $answer, $to ) {
 	$from = sahaj_atlas_seo_get( $answer, 'canonical' );
 
+	// ⚠ An answer that gives no address for itself has none to point elsewhere. Swapping on an empty
+	// needle would rewrite every empty value in the answer, `jsonLd`'s `""` included.
+	if ( '' === $from ) {
+		return $answer;
+	}
+
 	$swap = function ( $url ) use ( $from, $to ) {
 		return (string) $url === $from ? $to : (string) $url;
 	};

@@ -393,7 +393,9 @@ function sahaj_atlas_spelled_out_keys( $route ) {
 		'strlen'
 	);
 
-	return array_map( 'sahaj_atlas_url_key', $urls );
+	// ⚠ An empty key names no page, and must not stay in the list: a canonical this plugin cannot
+	// parse also keys to an empty string, and would then match as this page's own address.
+	return array_filter( array_map( 'sahaj_atlas_url_key', $urls ), 'strlen' );
 }
 
 /**

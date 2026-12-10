@@ -502,6 +502,22 @@ sahaj_is( 'raw and encoded letters are one key', sahaj_atlas_url_key( 'https://h
 sahaj_is( 'an encoded slash is no path separator, so it names no page', '', sahaj_atlas_url_key( 'https://h.example/a%2Fb' ) );
 sahaj_is( 'the order of the query is not part of the key', sahaj_atlas_url_key( 'https://h.example/p?a=1&b=2' ), sahaj_atlas_url_key( 'https://h.example/p?b=2&a=1' ) );
 
+// ⚠ The path spelling of a route carrying `%2F` keys to '', and so does a canonical this plugin
+// cannot read. Left in the list, that empty key would match, and the page would claim an address it
+// cannot resolve. The query spelling keeps the mount's own path, so it still keys.
+sahaj_ok( 'an unparseable spelling leaves no empty key behind', ! in_array( '', sahaj_atlas_spelled_out_keys( '/a%2Fb' ), true ) );
+sahaj_ok( 'and the spelling that does key is still listed', array() !== sahaj_atlas_spelled_out_keys( '/a%2Fb' ) );
+
+// ⚠ `sahaj_atlas_seo_json_string( '' )` is `""`, so an empty needle rewrites every empty value in
+// the answer rather than the one address it names.
+$sahaj_land_nameless = sahaj_atlas_seo_retarget(
+	array( 'canonical' => '', 'openGraph' => array( 'og:url' => '' ), 'jsonLd' => '{"url":"","name":""}' ),
+	'https://h.example/find-a-class/'
+);
+
+sahaj_is( 'an answer naming no address of its own is left alone', '{"url":"","name":""}', $sahaj_land_nameless['jsonLd'] );
+sahaj_is( 'including its og:url', '', $sahaj_land_nameless['openGraph']['og:url'] );
+
 // ---------------------------------------------------------------------------------------------
 
 sahaj_group( 'The sitemap lists the home view once, as the mount page' );
