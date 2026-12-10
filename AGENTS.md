@@ -158,8 +158,7 @@ story. Name the function, never a line number: a line number moves with every ed
     region's document, whose canonical is the Atlas page itself. Decide that from the answer: `type`
     is `root`, or its canonical names the mount page. Never keep a copy of that segment list here; it
     drifts the day a view is added upstream, the same reason `sahaj_atlas_locale()` keeps no copy of
-    the locale list. See `sahaj_atlas_seo_boot()` and `sahaj_atlas_seo_is_mount_document()` in
-    `includes/seo.php`.
+    the locale list. See `sahaj_atlas_seo_boot()` in `includes/seo.php`.
 19. An empty route on the Atlas page is the root view, not "no route". That includes a `?atlas=`
     the sanitiser refused, which falls back to the root rather than to nothing — the page is the
     root view either way, and the refused value must reach neither the endpoint nor the canonical.

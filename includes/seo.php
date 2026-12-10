@@ -89,8 +89,14 @@ function sahaj_atlas_seo_boot() {
 	 * `type` says it is the root, and a canonical naming this page says it is the home region the
 	 * endpoint answers the root with. The same reason `sahaj_atlas_locale()` keeps no copy of the
 	 * locale list.
+	 *
+	 * ⚠ Both halves are the page-description opt-out's business. Since the mount page opens on a
+	 * home view, a region document whose canonical IS the mount page is the document of this page's
+	 * own address, so `type` alone no longer says which.
 	 */
-	if ( $their_seo && sahaj_atlas_seo_is_mount_document( $answer ) ) {
+	if ( $their_seo
+		&& ( 'root' === sahaj_atlas_seo_get( $answer, 'type' )
+			|| sahaj_atlas_is_mount_url( sahaj_atlas_seo_get( $answer, 'canonical' ) ) ) ) {
 		return;
 	}
 
@@ -133,22 +139,6 @@ function sahaj_atlas_seo_boot() {
  */
 function sahaj_atlas_seo_host_describes_root() {
 	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT, '' );
-}
-
-/**
- * Is this answer the document of the Atlas page's own address?
- *
- * ⚠ That is the root document, and also — since the mount page opens on a home view — a region
- * document whose canonical IS the mount page: SahajCloud answers `/` with the client's home region
- * when it has one. The page-description opt-out covers both, and so does every bare view route
- * answered with the same document. `type` alone no longer says which.
- *
- * @param array $answer An `AtlasSeoResponse`.
- * @return bool
- */
-function sahaj_atlas_seo_is_mount_document( $answer ) {
-	return 'root' === sahaj_atlas_seo_get( $answer, 'type' )
-		|| sahaj_atlas_is_mount_url( sahaj_atlas_seo_get( $answer, 'canonical' ) );
 }
 
 /**
