@@ -21,10 +21,34 @@
  * @param string $slug Page slug, no slashes.
  */
 function sahaj_mount_atlas_page_at( $slug ) {
+	// A language page's address is nested (`fr/map`), and a page slug holds no slash: each
+	// segment above the last is a parent page.
+	$segments = explode( '/', $slug );
+	$name     = array_pop( $segments );
+	$parent   = 0;
+	$path     = '';
+
+	foreach ( $segments as $segment ) {
+		$path    .= ( '' === $path ? '' : '/' ) . $segment;
+		$existing = get_page_by_path( $path );
+		$parent   = $existing
+			? $existing->ID
+			: wp_insert_post(
+				array(
+					'post_type'   => 'page',
+					'post_status' => 'publish',
+					'post_title'  => $segment,
+					'post_name'   => $segment,
+					'post_parent' => $parent,
+				)
+			);
+	}
+
 	wp_update_post(
 		array(
-			'ID'        => sahaj_atlas_page_id(),
-			'post_name' => $slug,
+			'ID'          => sahaj_atlas_page_id(),
+			'post_name'   => $name,
+			'post_parent' => $parent,
 		)
 	);
 
@@ -110,6 +134,12 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	// An off-site or query-shaped mount is not this site at all.
 	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) ) {
+		continue;
+	}
+
+	// A page address WordPress cannot spell — a slug is lowercased, so We Meditate's `/pt-BR/map` —
+	// is a URL no WordPress site serves.
+	if ( strtolower( $slug ) !== $slug ) {
 		continue;
 	}
 
