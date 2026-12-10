@@ -379,8 +379,17 @@ function sahaj_atlas_script_url( $embed ) {
 	 * wheel and the page stopped scrolling over it (SahajAtlasWeb#251).
 	 */
 
+	// ⚠ `base` goes with `routing=path`, always: it is the one place the widget learns where this
+	// page's routes start, each translation its own (sydevs/SahajAtlasWeb#667). A widget sent
+	// `routing=path` with no `base` falls back to the client record's one page, and so to query
+	// routing on every translation.
 	if ( 'page' === $embed['source'] && sahaj_atlas_path_routing_viable() ) {
-		$args['routing'] = 'path';
+		$base = sahaj_atlas_page_base();
+
+		if ( '' !== $base ) {
+			$args['routing'] = 'path';
+			$args['base']    = $base;
+		}
 	}
 
 	/*
@@ -475,7 +484,7 @@ function sahaj_atlas_content_element( $content ) {
 		return $content;
 	}
 
-	if ( ! sahaj_atlas_is_atlas_page() || (int) get_the_ID() !== sahaj_atlas_page_id() ) {
+	if ( ! sahaj_atlas_is_atlas_page() || (int) get_the_ID() !== sahaj_atlas_current_page_id() ) {
 		return $content;
 	}
 

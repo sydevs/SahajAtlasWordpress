@@ -273,10 +273,10 @@ function sahaj_atlas_seo_world_answer( $answer ) {
 /**
  * Point every address an answer gives for itself at another one.
  *
- * Covers the canonical, `og:url`, each hreflang row, and the JSON-LD's `url`. A locale rides after
- * the address on `?`, or on `&` when the address carries a query already (SahajCloud's
- * `hreflangAlternates()`), and the tail is re-joined to the new address either way, so
- * `…/nl?locale=de` and `…?atlas=/nl&locale=de` both become `…/mount?locale=de`.
+ * Covers the canonical, `og:url`, each hreflang row naming the same address, and the JSON-LD's
+ * `url`. Every other hreflang row is another language's own page — this site's translation, or
+ * wemeditate.com's — and stays as SahajCloud wrote it (sydevs/SahajAtlasWeb#667): no row is a
+ * `?locale=` copy of this page any more.
  *
  * @param array  $answer An `AtlasSeoResponse`.
  * @param string $to     The address to name instead of its canonical.
@@ -286,17 +286,7 @@ function sahaj_atlas_seo_retarget( $answer, $to ) {
 	$from = sahaj_atlas_seo_get( $answer, 'canonical' );
 
 	$swap = function ( $url ) use ( $from, $to ) {
-		$url = (string) $url;
-
-		if ( $url === $from ) {
-			return $to;
-		}
-
-		if ( 0 === strpos( $url, $from ) && false !== strpos( '?&', $url[ strlen( $from ) ] ) ) {
-			return $to . ( false === strpos( $to, '?' ) ? '?' : '&' ) . substr( $url, strlen( $from ) + 1 );
-		}
-
-		return $url;
+		return (string) $url === $from ? $to : (string) $url;
 	};
 
 	$answer['canonical'] = $to;
@@ -753,7 +743,8 @@ function sahaj_atlas_seo_fetch( $route ) {
  * The transient name holding one route's answer.
  *
  * The key is part of it: two sites sharing a database must not share an answer, and a key change is
- * a different client record. So is the locale, since the answer is written in it.
+ * a different client record. So is the locale, since the answer is written in it, and the page
+ * asking, since each translation is a page SahajCloud answers for on its own.
  *
  * ⚠ The locale is computed here, never passed in. A caller free to name a different one writes a
  * transient nothing ever reads, and that failure surfaces as a request timing out against the live
@@ -763,7 +754,7 @@ function sahaj_atlas_seo_fetch( $route ) {
  * @return string
  */
 function sahaj_atlas_seo_slot( $route ) {
-	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key();
+	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key() . '|' . sahaj_atlas_page_url();
 
 	return 'sahaj_atlas_seo_' . substr( md5( $parts ), 0, 20 );
 }
@@ -777,6 +768,15 @@ function sahaj_atlas_seo_slot( $route ) {
  */
 function sahaj_atlas_seo_request( $route, $locale ) {
 	$args = array( 'route' => $route );
+
+	// ⚠ The page's own bare address, so SahajCloud knows which of this site's pages asks, and so
+	// which view its bare address shows (sydevs/SahajAtlasWeb#667, 3A). Every translation is a
+	// page of its own, with an answer of its own.
+	$page = sahaj_atlas_page_url();
+
+	if ( '' !== $page ) {
+		$args['page'] = $page;
+	}
 
 	if ( '' !== $locale ) {
 		$args['locale'] = $locale;

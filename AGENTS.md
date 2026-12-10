@@ -248,6 +248,17 @@ story. Name the function, never a line number: a line number moves with every ed
     `includes/routing.php`, `sahaj_atlas_seo_home_answer()` and `sahaj_atlas_seo_world_answer()` in
     `includes/seo.php` (the world list gets its own canonical when SahajCloud's is the mount page),
     `sahaj_atlas_sitemap_fold_home()` in `includes/sitemap.php`, and `tests/home.php`.
+31. The page says where its routes start. With `routing=path` the script always carries `base`, the
+    page's own path (decoded, no trailing slash), and the widget reads the prefix from nowhere else —
+    it no longer comes from the client record's `canonical.embed` (sydevs/SahajAtlasWeb#667). Every
+    SEO request names the page asking as `page`, its bare address, which is how SahajCloud knows
+    which view that page's bare address shows; the answer is cached per page. A Polylang or WPML
+    translation of the Atlas page is the atlas in its language, not a duplicate: it routes under its
+    own address, sends its own `base` and `page`, and is no stray. Its hreflang rows are
+    SahajCloud's, each language's own page — never a `?locale=` copy of this one. See
+    `sahaj_atlas_page_ids()` and `sahaj_atlas_current_page_id()` in `includes/page.php`,
+    `sahaj_atlas_request_bases()`, `sahaj_atlas_page_base()` and `sahaj_atlas_page_url()` in
+    `includes/routing.php`, and the translation group in `tests/run.php`.
 
 ## Sitemaps
 

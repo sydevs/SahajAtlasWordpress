@@ -295,15 +295,9 @@ sahaj_group( 'Clean URLs are not what breaks on an index.php site' );
  */
 sahaj_set_permalink_structure( '/index.php/%postname%/' );
 
-sahaj_ok( 'the registered mount carries the index.php segment', false !== strpos( sahaj_atlas_mount_key(), '/index.php/' ) );
+sahaj_ok( 'the script\'s base carries the index.php segment', false !== strpos( sahaj_atlas_page_base(), '/index.php/' ) );
 sahaj_is( 'a deep link still resolves', '/gb/london', sahaj_route_for( 'find-a-class/gb/london' ) );
-sahaj_is(
-	'and the Clean URLs row reports it on',
-	'ok',
-	sahaj_atlas_check_path_routing(
-		array( 'canonical' => array( 'enabled' => true, 'embed' => sahaj_atlas_mount_key() ) )
-	)['status']
-);
+sahaj_is( 'and the Clean URLs row reports it on', 'ok', sahaj_atlas_check_path_routing()['status'] );
 
 // ---------------------------------------------------------------------------------------------
 

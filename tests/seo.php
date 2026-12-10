@@ -185,14 +185,14 @@ $sahaj_seo_cyr         = 'https://example.com/%D0%BA%D0%B0%D1%80%D1%82%D0%B0';
 
 $GLOBALS['sahaj_atlas_seo'] = array(
 	'canonical'  => 'https://example.com/карта',
-	'alternates' => array( array( 'hreflang' => 'bg', 'href' => 'https://example.com/карта?locale=bg' ) ),
+	'alternates' => array( array( 'hreflang' => 'bg', 'href' => 'https://example.com/bg/карта' ) ),
 	'openGraph'  => array( 'og:url' => 'https://example.com/карта' ),
 );
 
 $sahaj_seo_raw_head = sahaj_seo_head();
 
 sahaj_is( 'a raw canonical is encoded once', 1, substr_count( $sahaj_seo_raw_head, 'href="' . $sahaj_seo_cyr . '" />' ) );
-sahaj_ok( 'the hreflang row with it', false !== strpos( $sahaj_seo_raw_head, 'href="' . $sahaj_seo_cyr . '?locale=bg"' ), $sahaj_seo_raw_head );
+sahaj_ok( 'the hreflang row with it', false !== strpos( $sahaj_seo_raw_head, 'href="https://example.com/bg/%D0%BA%D0%B0%D1%80%D1%82%D0%B0"' ), $sahaj_seo_raw_head );
 sahaj_ok( 'and og:url names the same address', false !== strpos( $sahaj_seo_raw_head, 'content="' . $sahaj_seo_cyr . '"' ), $sahaj_seo_raw_head );
 sahaj_ok( 'so no raw letters are left in the head', false === strpos( $sahaj_seo_raw_head, 'карта' ), $sahaj_seo_raw_head );
 
@@ -458,6 +458,12 @@ sahaj_ok(
 	'and asks as `/`, never as the empty route the endpoint refuses',
 	(bool) preg_match( '#[?&]route=%2F(&|$)#', (string) $GLOBALS['sahaj_seo_requests'][0] )
 );
+
+// ⚠ SahajCloud reads which of its pages asks from `page`, and so which view the bare address
+// shows (sydevs/SahajAtlasWeb#667). The page's own address, never a route.
+parse_str( (string) wp_parse_url( (string) $GLOBALS['sahaj_seo_requests'][0], PHP_URL_QUERY ), $sahaj_seo_args );
+sahaj_is( 'and names the page asking, by its own bare address', sahaj_atlas_page_url(), isset( $sahaj_seo_args['page'] ) ? $sahaj_seo_args['page'] : '' );
+sahaj_ok( 'which is an address on this site', '' !== sahaj_atlas_page_url() && sahaj_atlas_is_local_url( sahaj_atlas_page_url() ) );
 
 sahaj_seo_reset();
 sahaj_seo_stub( $sahaj_seo_root );

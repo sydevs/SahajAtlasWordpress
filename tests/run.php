@@ -476,14 +476,87 @@ set_query_var( SAHAJ_ATLAS_ROUTE_VAR, '' );
 
 // ---------------------------------------------------------------------------------------------
 
-sahaj_group( 'The mount key matches what SahajCloud stores' );
+sahaj_group( 'The script says where its routes start' );
 
-$mount = sahaj_atlas_mount_key();
+sahaj_ok( 'on a site path routing works on', sahaj_atlas_path_routing_viable() );
 
-sahaj_ok( 'has no scheme', false === strpos( $mount, '://' ) );
-sahaj_ok( 'has no trailing slash', '/' !== substr( $mount, -1 ) );
-sahaj_ok( 'names the host', 0 === strpos( $mount, (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
-sahaj_ok( 'and the page path', false !== strpos( $mount, (string) get_page_uri( sahaj_atlas_page_id() ) ) );
+$sahaj_base = sahaj_atlas_page_base();
+
+sahaj_ok( 'base is a path, with no scheme', 0 === strpos( $sahaj_base, '/' ) && false === strpos( $sahaj_base, '://' ) );
+sahaj_ok( 'has no trailing slash', '/' !== substr( $sahaj_base, -1 ) );
+sahaj_ok( 'and ends in the page path', '/' . trim( (string) get_page_uri( sahaj_atlas_page_id() ), '/' ) === substr( $sahaj_base, -strlen( '/' . trim( (string) get_page_uri( sahaj_atlas_page_id() ), '/' ) ) ) );
+
+$sahaj_page_script = sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) );
+parse_str( (string) wp_parse_url( $sahaj_page_script, PHP_URL_QUERY ), $sahaj_page_args );
+
+sahaj_is( 'the Atlas page asks for path routing', 'path', isset( $sahaj_page_args['routing'] ) ? $sahaj_page_args['routing'] : '' );
+sahaj_is( 'with its own path as base', $sahaj_base, isset( $sahaj_page_args['base'] ) ? $sahaj_page_args['base'] : '' );
+
+$sahaj_inline_script = sahaj_atlas_script_url( array( 'source' => 'shortcode', 'map' => true, 'home' => '' ) );
+sahaj_ok( 'an in-content embed sends neither', false === strpos( $sahaj_inline_script, 'routing=' ) && false === strpos( $sahaj_inline_script, 'base=' ) );
+
+sahaj_is( 'the SEO request names the bare page, base and all', untrailingslashit( (string) get_permalink( sahaj_atlas_page_id() ) ), sahaj_atlas_page_url() );
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'A translation of the Atlas page is the atlas in its language' );
+
+/*
+ * ⚠ Through WPML's filters, not Polylang's function: a function defined here would outlive this
+ * group, and every later group would see a translated site. The filters come off at the end.
+ */
+$sahaj_fr = wp_insert_post(
+	array(
+		'post_type'   => 'page',
+		'post_status' => 'publish',
+		'post_title'  => 'Trouver un cours',
+		'post_name'   => 'trouver-un-cours',
+	)
+);
+
+$sahaj_wpml_trid = function ( $trid, $id ) use ( $sahaj_fr ) {
+	return in_array( (int) $id, array( sahaj_atlas_page_id(), (int) $sahaj_fr ), true ) ? 77 : $trid;
+};
+$sahaj_wpml_set  = function ( $set, $trid ) use ( $sahaj_fr ) {
+	return 77 === $trid
+		? array(
+			'en' => (object) array( 'element_id' => (string) sahaj_atlas_page_id() ),
+			'fr' => (object) array( 'element_id' => (string) $sahaj_fr ),
+		)
+		: $set;
+};
+add_filter( 'wpml_element_trid', $sahaj_wpml_trid, 10, 2 );
+add_filter( 'wpml_get_element_translations', $sahaj_wpml_set, 10, 2 );
+
+sahaj_is( 'both pages are atlas pages, the Atlas page first', array( sahaj_atlas_page_id(), (int) $sahaj_fr ), sahaj_atlas_page_ids() );
+sahaj_ok( 'a translation is no stray copy', ! in_array( (int) $sahaj_fr, sahaj_atlas_stray_pages(), true ) );
+sahaj_is( 'a deep link under the translation is claimed', '/gb/london', sahaj_route_for( 'trouver-un-cours/gb/london' ) );
+
+$sahaj_fr_wp              = new WP();
+$sahaj_fr_wp->request     = 'trouver-un-cours/gb/london';
+$sahaj_fr_wp->query_vars  = array( 'lang' => 'fr' );
+sahaj_atlas_parse_request( $sahaj_fr_wp );
+
+sahaj_is( 'for the translation itself', (int) $sahaj_fr, (int) $sahaj_fr_wp->query_vars['page_id'] );
+sahaj_is( 'keeping the translation plugin\'s language', 'fr', $sahaj_fr_wp->query_vars['lang'] );
+sahaj_is( 'while the Atlas page keeps its own subtree', '/gb/london', sahaj_route_for( "$base/gb/london" ) );
+
+$sahaj_fr_query      = isset( $GLOBALS['wp_query'] ) ? $GLOBALS['wp_query'] : null;
+$GLOBALS['wp_query'] = sahaj_query_page( $sahaj_fr );
+
+sahaj_is( 'on the translation, base is its own path', '/trouver-un-cours', sahaj_atlas_page_base() );
+
+parse_str( (string) wp_parse_url( sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) ), PHP_URL_QUERY ), $sahaj_fr_args );
+sahaj_is( 'and the script sends it', '/trouver-un-cours', isset( $sahaj_fr_args['base'] ) ? $sahaj_fr_args['base'] : '' );
+sahaj_is( 'the SEO request names the translation', untrailingslashit( (string) get_permalink( $sahaj_fr ) ), sahaj_atlas_page_url() );
+
+$GLOBALS['wp_query'] = $sahaj_fr_query;
+
+remove_filter( 'wpml_element_trid', $sahaj_wpml_trid, 10 );
+remove_filter( 'wpml_get_element_translations', $sahaj_wpml_set, 10 );
+wp_delete_post( $sahaj_fr, true );
+
+sahaj_is( 'without the translation plugin, the Atlas page alone', array( sahaj_atlas_page_id() ), sahaj_atlas_page_ids() );
 
 // ---------------------------------------------------------------------------------------------
 

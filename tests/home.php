@@ -45,8 +45,6 @@ function sahaj_home_ld_url( $url ) {
  * @return array
  */
 function sahaj_home_region( $route, $canonical, $name = 'Netherlands' ) {
-	$join = false === strpos( $canonical, '?' ) ? '?' : '&';
-
 	return array_replace(
 		$GLOBALS['sahaj_land_region'],
 		array(
@@ -55,7 +53,8 @@ function sahaj_home_region( $route, $canonical, $name = 'Netherlands' ) {
 			'description' => "Classes in $name.",
 			'canonical'   => $canonical,
 			'alternates'  => array(
-				array( 'hreflang' => 'nl', 'href' => $canonical . $join . 'locale=nl' ),
+				array( 'hreflang' => 'en', 'href' => $canonical ),
+				array( 'hreflang' => 'nl', 'href' => 'https://wemeditate.com/nl/map' . $route ),
 				array( 'hreflang' => 'x-default', 'href' => $canonical ),
 			),
 			'openGraph'   => array( 'og:url' => $canonical, 'og:title' => $name ),
@@ -281,7 +280,8 @@ foreach ( array( 'path' => $sahaj_land_path_form, 'query' => $sahaj_land_query_f
 
 	sahaj_ok( 'which is the one canonical printed', 1 === substr_count( $sahaj_land_head, 'rel="canonical"' ) && false !== strpos( $sahaj_land_head, 'rel="canonical" href="' . esc_url( $sahaj_land_mount ) . '"' ) );
 	sahaj_ok( 'og:url follows', false !== strpos( $sahaj_land_head, 'content="' . esc_attr( $sahaj_land_mount ) . '"' ) && false === strpos( $sahaj_land_head, $sahaj_land_spelled . '"' ) );
-	sahaj_ok( 'and an hreflang row keeps its locale, joined to the mount', false !== strpos( $sahaj_land_head, 'hreflang="nl" href="' . esc_url( $sahaj_land_mount . '?locale=nl' ) . '"' ) );
+	sahaj_ok( 'this language\'s hreflang row is the mount', false !== strpos( $sahaj_land_head, 'hreflang="en" href="' . esc_url( $sahaj_land_mount ) . '"' ) );
+	sahaj_ok( 'and another language\'s page is left as SahajCloud named it', false !== strpos( $sahaj_land_head, 'hreflang="nl" href="' . esc_url( 'https://wemeditate.com/nl/map/nl' ) . '"' ) );
 	sahaj_ok( 'and x-default is the mount', false !== strpos( $sahaj_land_head, 'hreflang="x-default" href="' . esc_url( $sahaj_land_mount ) . '"' ) );
 
 	$sahaj_land_ld = $sahaj_land_seo['jsonLd'];
