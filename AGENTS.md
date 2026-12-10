@@ -141,7 +141,8 @@ story. Name the function, never a line number: a line number moves with every ed
     a foreign one. The same guard decides whether the root view may take the Atlas page over at
     all: a root answer whose canonical names another domain is a failed fetch, not a tag to drop,
     because `rel_canonical` is gone by the time the tag is printed. A region may canonicalise
-    elsewhere. The root may not. See `sahaj_atlas_sitemap_rows()` in `includes/sitemap.php`,
+    elsewhere. The root may not, and `/` answered with the home region's document is still the root
+    (trap 30). See `sahaj_atlas_sitemap_rows()` in `includes/sitemap.php`,
     `sahaj_atlas_seo_boot()` and `sahaj_atlas_seo_root_points_elsewhere()` in `includes/seo.php`,
     and `tests/sitemap.php`.
 16. Suppress the host's SEO plugin only after a successful fetch. Suppressing first, then finding
@@ -153,10 +154,12 @@ story. Name the function, never a line number: a line number moves with every ed
     one anyone can append to any URL on the site, and an ungated read would let an arbitrary page
     claim an atlas route's canonical. See `sahaj_atlas_query_route()` in `includes/routing.php`.
 18. A bare view route, such as `/search` or `/calendar`, is a view of the atlas root, and the
-    endpoint answers it with the root document. Decide that from `type` in the
-    answer. Never keep a copy of that segment list here; it drifts the day a view is added
-    upstream, the same reason `sahaj_atlas_locale()` keeps no copy of the locale list. See
-    `sahaj_atlas_seo_boot()` in `includes/seo.php`.
+    endpoint answers it with the root document — or, for a client with a home region, with that
+    region's document, whose canonical is the Atlas page itself. Decide that from the answer: `type`
+    is `root`, or its canonical names the mount page. Never keep a copy of that segment list here; it
+    drifts the day a view is added upstream, the same reason `sahaj_atlas_locale()` keeps no copy of
+    the locale list. See `sahaj_atlas_seo_boot()` and `sahaj_atlas_seo_is_mount_document()` in
+    `includes/seo.php`.
 19. An empty route on the Atlas page is the root view, not "no route". That includes a `?atlas=`
     the sanitiser refused, which falls back to the root rather than to nothing — the page is the
     root view either way, and the refused value must reach neither the endpoint nor the canonical.
