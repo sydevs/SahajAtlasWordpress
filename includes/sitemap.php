@@ -258,11 +258,16 @@ function sahaj_atlas_sitemap_rows( $body ) {
  * `{mount}?atlas={start}` — names the same view as the mount page and 301s there. SahajCloud does
  * not know the start route and lists the route under its spelled-out address, and the mount page
  * itself may be listed too. A crawler must be handed neither a URL that redirects nor the same page
- * twice, so the spelled-out rows fold into one mount row, in the place of the first of them: its
- * address is the one SahajCloud already listed, else the Atlas page's own permalink, which is what
- * `sahaj_atlas_seo_home_answer()` canonicalises the page to. A client whose home region is the
- * start route is already listed as the mount page, and only the duplicates are dropped. With no
- * start route this changes nothing.
+ * twice, so the spelled-out rows fold into one mount row, in the place of the first of them.
+ *
+ * ⚠ That row is spelled the Atlas page's own permalink, never the spelling SahajCloud listed it
+ * under. Both name the same page by `sahaj_atlas_url_key()`, which ignores a trailing slash and
+ * reads hex and native letters alike — but a crawler does not, and the permalink is the spelling
+ * this page's own `rel=canonical` carries. A `loc` in the other one points at a page whose
+ * canonical disagrees with it.
+ *
+ * A client whose home region is the start route is already listed as the mount page, and only the
+ * duplicates are dropped. With no start route this changes nothing.
  *
  * @param array<int, array{loc:string, lastmod:string}> $urls Rows that survived the host check.
  * @return array<int, array{loc:string, lastmod:string}>
@@ -283,13 +288,10 @@ function sahaj_atlas_sitemap_fold_home( $urls ) {
 
 	$names = array_merge( array( $mount_key ), sahaj_atlas_spelled_out_keys( $start ) );
 	$page  = array();
-	$loc   = '';
 	$out   = array();
 
 	foreach ( $urls as $url ) {
-		$key = sahaj_atlas_url_key( $url['loc'] );
-
-		if ( ! in_array( $key, $names, true ) ) {
+		if ( ! in_array( sahaj_atlas_url_key( $url['loc'] ), $names, true ) ) {
 			$out[] = $url;
 
 			continue;
@@ -297,16 +299,11 @@ function sahaj_atlas_sitemap_fold_home( $urls ) {
 
 		$page[]      = $url;
 		$out['page'] = null; // Holds the place of the first row naming the page.
-
-		// SahajCloud's own spelling of the mount page wins, wherever it lists it.
-		if ( '' === $loc && $key === $mount_key ) {
-			$loc = $url['loc'];
-		}
 	}
 
 	if ( $page ) {
 		$out['page'] = array(
-			'loc'     => '' !== $loc ? $loc : sahaj_atlas_encode_url( $mount ),
+			'loc'     => sahaj_atlas_encode_url( $mount ),
 			'lastmod' => sahaj_atlas_latest_lastmod( $page ),
 		);
 	}

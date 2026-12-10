@@ -550,13 +550,22 @@ sahaj_is(
 
 $sahaj_land_both = sahaj_home_sitemap( array( array( "$sahaj_land_base/nl", '2026-02-01' ), array( $sahaj_land_base, '2026-01-01' ), array( "$sahaj_land_base/?atlas=/nl", '2026-03-01' ) ) );
 
-sahaj_is( 'a mount row SahajCloud already lists absorbs the spelled-out ones, in its own spelling', array( $sahaj_land_base ), array_column( $sahaj_land_both, 'loc' ) );
+sahaj_is( 'a mount row SahajCloud already lists absorbs the spelled-out ones', array( $sahaj_land_mount ), array_column( $sahaj_land_both, 'loc' ) );
 sahaj_is( 'and keeps the newest lastmod', '2026-03-01', $sahaj_land_both[0]['lastmod'] );
 
 sahaj_is(
 	'a home region that is the start route is listed once',
-	array( $sahaj_land_base, "$sahaj_land_base/nl/amsterdam" ),
+	array( $sahaj_land_mount, "$sahaj_land_base/nl/amsterdam" ),
 	array_column( sahaj_home_sitemap( array( array( $sahaj_land_base, '' ), array( "$sahaj_land_base/nl/amsterdam", '' ), array( $sahaj_land_base, '' ) ) ), 'loc' )
+);
+
+// ⚠ `$sahaj_land_base` is SahajCloud's spelling and `$sahaj_land_mount` the permalink's, the same
+// page with and without its trailing slash. The row carries the permalink's, because that is the
+// spelling this page's `rel=canonical` carries, and a crawler folds neither for us.
+sahaj_is(
+	'the row is spelled as the page canonicalises itself, not as SahajCloud listed it',
+	array( $sahaj_land_mount ),
+	array_column( sahaj_home_sitemap( array( array( $sahaj_land_base, '2026-01-01' ) ) ), 'loc' )
 );
 
 // ⚠ The fold is read-time, so a start route saved after the rows were cached shows at once: nothing
