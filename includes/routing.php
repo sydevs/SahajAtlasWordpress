@@ -211,6 +211,187 @@ function sahaj_atlas_suppress_canonical_redirect( $redirect ) {
 }
 
 /**
+ * The reserved route of the world list.
+ *
+ * ⚠ Read from the shared URL contract's `worldRoute`. When the Atlas page opens on a landing route
+ * (the start route, else the client's home region), the mount page is that route and the world
+ * list lives here: `{mount}/world` under path routing, `?atlas=/world` under query routing. It is
+ * an ordinary atlas route to this plugin — `sahaj_atlas_parse_request()` claims it like any other,
+ * and it is never a landing route, so nothing redirects it.
+ */
+define( 'SAHAJ_ATLAS_WORLD_ROUTE', '/world' );
+
+/**
+ * The Atlas page's own address, which is also the address of the route it opens on.
+ *
+ * @return string An absolute URL, or an empty string with no Atlas page.
+ */
+function sahaj_atlas_mount_url() {
+	$id  = sahaj_atlas_page_id();
+	$url = $id ? get_permalink( $id ) : false;
+
+	return is_string( $url ) ? $url : '';
+}
+
+/**
+ * A URL reduced to what makes it the same page: host without `www.`, decoded path with no trailing
+ * slash, and the query's arguments in a fixed order. The scheme is ignored.
+ *
+ * ⚠ Both sides of a compare go through this. A canonical arrives with whatever spelling SahajCloud
+ * composed — a mount with or without its trailing slash, raw or percent-encoded letters — while
+ * `get_permalink()` spells its own, so a byte compare misses with nothing to show for it (trap 29).
+ *
+ * @param string $url An absolute URL.
+ * @return string The key, or an empty string for a value with no host.
+ */
+function sahaj_atlas_url_key( $url ) {
+	$parts = wp_parse_url( (string) $url );
+	$host  = is_array( $parts ) && isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
+
+	if ( '' === $host ) {
+		return '';
+	}
+
+	$path = isset( $parts['path'] ) ? rawurldecode( rtrim( (string) $parts['path'], '/' ) ) : '';
+
+	parse_str( isset( $parts['query'] ) ? (string) $parts['query'] : '', $args );
+	ksort( $args );
+
+	return preg_replace( '#^www\.#', '', $host ) . $path . '?' . http_build_query( $args );
+}
+
+/**
+ * The two spellings a route has on this site, both of which name the same page.
+ *
+ * @param string $route A route, with its leading slash.
+ * @return string[] URLs: `{mount}{route}`, and `{mount}?atlas={route}`.
+ */
+function sahaj_atlas_spelled_out_urls( $route ) {
+	$mount = sahaj_atlas_mount_url();
+
+	if ( '' === $mount || '' === $route ) {
+		return array();
+	}
+
+	$urls = array( add_query_arg( SAHAJ_ATLAS_ROUTE_PARAM, $route, $mount ) );
+
+	// A mount that carries a query (`/?page_id=7`) cannot be extended by a path.
+	if ( false === strpos( $mount, '?' ) ) {
+		$urls[] = untrailingslashit( $mount ) . $route;
+	}
+
+	return $urls;
+}
+
+/**
+ * Is this route the one the Atlas page opens on, so that the mount page is its address?
+ *
+ * ⚠ The owner's rule (2026-12-09): the landing route L is shown at the mount page with no rewrite,
+ * and the spelled-out address of L 301s there. L is known two ways:
+ *
+ * - (a) the route is this site's start route. SahajCloud does not know it, so only we can say so.
+ * - (b) with no start route, SahajCloud's answer for the route has `canonical` equal to the mount
+ *   page. That is the client's home region. It is the cached answer `sahaj_atlas_seo_boot()` reads
+ *   for the same route a moment later, so it costs no second request.
+ *
+ * ⚠ (b) is gated three ways, because a wrong "yes" 301s a view away. A root answer is never a
+ * landing: a bare view route (`/search`) is answered with the root document. The answer must also
+ * describe exactly the route asked, which is how `/search` is told from a region (`route` comes
+ * back normalised, view segments dropped). And with a start route, (b) is off — L is the start
+ * route and nothing else, whatever SahajCloud says of the home region. A failed or absent answer
+ * is no answer: never a redirect.
+ *
+ * @param string $route A cleaned route.
+ * @return bool
+ */
+function sahaj_atlas_route_is_landing( $route ) {
+	if ( '' === $route || '/' === $route || SAHAJ_ATLAS_WORLD_ROUTE === $route ) {
+		return false;
+	}
+
+	$start = sahaj_atlas_start_route();
+
+	if ( '' !== $start ) {
+		return $start === $route;
+	}
+
+	$answer = sahaj_atlas_seo_fetch( $route );
+	$mount  = sahaj_atlas_url_key( sahaj_atlas_mount_url() );
+
+	return is_array( $answer )
+		&& 'root' !== sahaj_atlas_seo_get( $answer, 'type' )
+		&& sahaj_atlas_seo_get( $answer, 'route' ) === $route
+		&& '' !== $mount
+		&& sahaj_atlas_url_key( sahaj_atlas_seo_get( $answer, 'canonical' ) ) === $mount;
+}
+
+/**
+ * Where a request for the landing route's spelled-out address goes, or an empty string.
+ *
+ * The target is the bare mount page with the host's other query arguments kept. It carries no
+ * route, so the request it becomes is never a landing request: this cannot loop.
+ *
+ * ⚠ A query-routed value carrying the widget's own view state (`?atlas=/nl%3Fcenter=…`) is left
+ * alone. Only the plain address is the old landing URL, and redirecting the other would throw the
+ * visitor's view away.
+ *
+ * @return string
+ */
+function sahaj_atlas_landing_redirect_target() {
+	if ( is_admin() || ! sahaj_atlas_is_atlas_page() || ! sahaj_atlas_page_is_healthy() ) {
+		return '';
+	}
+
+	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared against two constants.
+
+	if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) {
+		return '';
+	}
+
+	$route = sahaj_atlas_current_route();
+	$mount = sahaj_atlas_mount_url();
+
+	if ( '' === $mount || ! sahaj_atlas_route_is_landing( $route ) ) {
+		return '';
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request arguments, passed on through add_query_arg(), which escapes them.
+	$args = wp_unslash( $_GET );
+
+	if ( '' === sahaj_atlas_path_route() ) {
+		$raw = isset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) && is_string( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) ? $args[ SAHAJ_ATLAS_ROUTE_PARAM ] : '';
+
+		if ( strlen( $raw ) !== strcspn( $raw, '?#' ) ) {
+			return '';
+		}
+
+		unset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
+	}
+
+	// Core would strip these on the way to the pretty permalink; carrying them makes a second hop.
+	if ( false === strpos( $mount, '?' ) ) {
+		unset( $args['p'], $args['page_id'], $args['pagename'] );
+	}
+
+	return add_query_arg( rawurlencode_deep( $args ), $mount );
+}
+
+/**
+ * 301 the landing route's spelled-out address to the mount page.
+ *
+ * ⚠ Priority 5, ahead of core's `redirect_canonical()` and of `sahaj_atlas_seo_boot()`. Core's own
+ * redirect is switched off for a path route, so nothing else would answer.
+ */
+function sahaj_atlas_landing_redirect() {
+	$target = sahaj_atlas_landing_redirect_target();
+
+	if ( '' !== $target ) {
+		wp_safe_redirect( $target, 301, 'Sahaj Atlas' );
+		exit;
+	}
+}
+
+/**
  * The atlas route this request is for, whichever routing mode carried it, or an empty string.
  *
  * @return string

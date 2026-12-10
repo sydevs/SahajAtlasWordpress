@@ -37,11 +37,40 @@ $sahaj_contract      = json_decode( (string) file_get_contents( $sahaj_contract_
 sahaj_group( 'The shared URL contract' );
 
 sahaj_ok( 'the fixture parses', is_array( $sahaj_contract ) && ! empty( $sahaj_contract['cases'] ) );
-sahaj_is( 'and is the version this suite was written against', 2, isset( $sahaj_contract['version'] ) ? $sahaj_contract['version'] : null );
+sahaj_is( 'and reserves the route the world list moves to', SAHAJ_ATLAS_WORLD_ROUTE, isset( $sahaj_contract['worldRoute'] ) ? $sahaj_contract['worldRoute'] : null );
+
+/**
+ * The route a request for this case's URL carries, which is not always its `webPath`.
+ *
+ * ⚠ Contract v3. A target with a `landing` route opens on it: the landing's own URL is the mount
+ * page, which carries no route at all, and the world list (`webPath` `/`) moves to the reserved
+ * `worldRoute`. A landing that is not an emittable path is ignored, as upstream ignores it.
+ *
+ * @param array $case The contract case.
+ * @param array $contract The whole contract.
+ * @return string The route the plugin must read back from the published URL.
+ */
+function sahaj_contract_served_route( $case, $contract ) {
+	$target  = isset( $case['target'] ) ? $case['target'] : array();
+	$landing = isset( $target['landing'] ) ? (string) $target['landing'] : '';
+	$path    = (string) $case['webPath'];
+
+	if ( '' === sahaj_atlas_clean_route( $landing ) ) {
+		return rtrim( $path, '/' );
+	}
+
+	if ( $path === $landing ) {
+		return '';
+	}
+
+	return '/' === $path ? (string) $contract['worldRoute'] : rtrim( $path, '/' );
+}
+sahaj_is( 'and is the version this suite was written against', 3, isset( $sahaj_contract['version'] ) ? $sahaj_contract['version'] : null );
 
 update_option( 'permalink_structure', '/%postname%/' );
 
 $sahaj_replayed = 0;
+$sahaj_landed   = 0;
 $sahaj_refused  = 0;
 
 foreach ( $sahaj_contract['cases'] as $case ) {
@@ -118,13 +147,25 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	sahaj_is(
 		"serves the published canonical — $name",
-		rtrim( (string) $case['webPath'], '/' ),
+		sahaj_contract_served_route( $case, $sahaj_contract ),
 		rtrim( (string) sahaj_route_for( trim( $path, '/' ) ), '/' )
 	);
+
+	// The landing route's old spelled-out address is not published any more, and 301s to the page.
+	if ( ! empty( $target['landing'] ) && $case['webPath'] === $target['landing'] && '' !== sahaj_atlas_clean_route( $target['landing'] ) ) {
+		++$sahaj_landed;
+
+		sahaj_is(
+			"still claims the spelled-out address, to redirect it — $name",
+			$target['landing'],
+			sahaj_route_for( $slug . $target['landing'] )
+		);
+	}
 }
 
 sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 4 );
 sahaj_ok( 'and the ones it refuses', $sahaj_refused >= 1 );
+sahaj_ok( 'and the landing routes, which are the mount page', $sahaj_landed >= 2 );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -211,7 +252,7 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	sahaj_is(
 		'reads the published route — ' . ( isset( $case['name'] ) ? (string) $case['name'] : '(unnamed)' ),
-		(string) $case['webPath'],
+		sahaj_contract_served_route( $case, $sahaj_contract ),
 		sahaj_atlas_current_route()
 	);
 }

@@ -329,8 +329,11 @@ function sahaj_atlas_route_from_input( $value ) {
  * default — the client record's home region when SahajCloud has one, the world list otherwise.
  *
  * ⚠ It is the widget's `atlas` parameter, a default and never an override. A visitor whose address
- * already names a route gets that route. And the page's metadata stays the root view's: the page's
- * own address is still the root, and the start route has a canonical of its own.
+ * already names a route gets that route. And it follows the home region's rule (owner, 2026-12-09):
+ * the route is shown at the Atlas page's own address with no rewrite, so the page's metadata and
+ * sitemap row are the start route's, with the page as canonical, and the route's spelled-out
+ * address 301s to the page. See `sahaj_atlas_seo_landing_answer()`, `sahaj_atlas_sitemap_fold_landing()`
+ * and `sahaj_atlas_landing_redirect_target()`. The world list is then `/world`.
  *
  * @return string
  */

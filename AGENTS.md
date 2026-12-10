@@ -231,6 +231,18 @@ story. Name the function, never a line number: a line number moves with every ed
     `esc_url()` publishes bytes ≥ 0x80 untouched. See `sahaj_atlas_parse_request()` and
     `sahaj_atlas_encode_url()` in `includes/routing.php`, `sahaj_atlas_route_from_input()` in
     `includes/embed.php`, and `tests/start.php`.
+30. The Atlas page opens on a landing route L (owner, 2026-12-09): the start route, else the
+    client's home region. L is shown at the mount page with no rewrite, its SEO, canonical and
+    sitemap row are the page's, and the spelled-out address (`{mount}{L}`, `?atlas={L}`) 301s to the
+    bare mount. The world list is the reserved route `/world`. The 301 reads L as the start route,
+    or — with no start route only — as an answer that describes exactly the route asked, is not a
+    root document, and canonicalises to the mount; each guard exists because a bare view route
+    (`/search`) comes back as another route's document, and a wrong "yes" would 301 a view away.
+    A failed answer is no redirect. SahajCloud does not know the start route, so the plugin
+    retargets that answer's canonical itself, and only when it is this site's `{mount}{start}`.
+    See `sahaj_atlas_route_is_landing()` and `sahaj_atlas_landing_redirect_target()` in
+    `includes/routing.php`, `sahaj_atlas_seo_landing_answer()` in `includes/seo.php`,
+    `sahaj_atlas_sitemap_fold_landing()` in `includes/sitemap.php`, and `tests/landing.php`.
 
 ## Sitemaps
 

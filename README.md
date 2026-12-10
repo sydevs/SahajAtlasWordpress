@@ -50,7 +50,7 @@ That is all. Visit the page to see the map. You can rename the page freely — t
 
 ## 3. Choose where the atlas opens (optional)
 
-By default the Atlas page opens on the world list. To open it at **your country or city**:
+By default the Atlas page opens at your country when the Sahaj Atlas maintainers have set one for your site, and on the world list otherwise. To open it at **your country or city**:
 
 1. Go to [sahajatlas.com](https://sahajatlas.com), and click through to your country (or city).
 2. Copy the address from your browser's address bar. For example:
@@ -59,10 +59,12 @@ By default the Atlas page opens on the world list. To open it at **your country 
    press **Save Changes**.
 
 The plugin checks the address when you save. If it is not a place in the atlas, it tells you, and
-nothing changes. To go back to the world list, empty the field and save.
+nothing changes. To go back to the default, empty the field and save.
 
 Visitors can still move anywhere in the atlas, and links to other places keep working. Only the
-starting point changes.
+starting point changes. Your Atlas page's own address is the address of that place, so an old link
+spelling the place out (`/your-atlas-page/gb`) redirects to the page. The world list is at
+`/your-atlas-page/world`.
 
 ---
 

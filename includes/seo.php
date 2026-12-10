@@ -57,6 +57,10 @@ function sahaj_atlas_seo_boot() {
 	 * description are operator-written per locale on `sy-atlas-translations`, so nothing is
 	 * composed here and no English sentence lands in a Dutch site's `<head>`.
 	 */
+	// ⚠ The mount page opens on a landing route when the site has a start route. Its metadata is that
+	// route's, below, and not the root's: the visitor sees the start route, at this very address.
+	$landing = '' === $route ? sahaj_atlas_start_route() : '';
+
 	if ( '' === $route ) {
 		$route = '/';
 	}
@@ -70,7 +74,11 @@ function sahaj_atlas_seo_boot() {
 		return;
 	}
 
-	$answer = sahaj_atlas_seo_fetch( $route );
+	$answer = '' !== $landing ? sahaj_atlas_seo_landing_answer( $landing ) : null;
+
+	if ( ! is_array( $answer ) ) {
+		$answer = sahaj_atlas_seo_fetch( $route );
+	}
 
 	if ( ! is_array( $answer ) ) {
 		return;
@@ -82,14 +90,14 @@ function sahaj_atlas_seo_boot() {
 	 * answer rather than keeping a copy of that segment list, which would drift the day a view is
 	 * added there. The same reason `sahaj_atlas_locale()` keeps no copy of the locale list.
 	 */
-	if ( 'root' === sahaj_atlas_seo_get( $answer, 'type' ) && $their_seo ) {
+	if ( $their_seo && sahaj_atlas_seo_is_mount_document( $answer ) ) {
 		return;
 	}
 
 	// ⚠ Trap 15, on the tag that decides whether this page is indexed at all. A root answer naming
 	// another domain is treated as a failed fetch, so the host keeps its own metadata — trap 16's
 	// shape. Dropping only the tag would be worse: `rel_canonical` is already gone by then.
-	if ( sahaj_atlas_seo_root_points_elsewhere( $answer ) ) {
+	if ( sahaj_atlas_seo_root_points_elsewhere( $answer, $route ) ) {
 		return;
 	}
 
@@ -128,6 +136,27 @@ function sahaj_atlas_seo_host_describes_root() {
 }
 
 /**
+ * Is this answer the document of the Atlas page's own address?
+ *
+ * ⚠ That is the root document, and also — since the mount page opens on a landing route — a region
+ * document whose canonical IS the mount page: SahajCloud answers `/` with the client's home region
+ * when it has one. The page-description opt-out covers both, and so does every bare view route
+ * answered with the same document. `type` alone no longer says which.
+ *
+ * @param array $answer An `AtlasSeoResponse`.
+ * @return bool
+ */
+function sahaj_atlas_seo_is_mount_document( $answer ) {
+	if ( 'root' === sahaj_atlas_seo_get( $answer, 'type' ) ) {
+		return true;
+	}
+
+	$mount = sahaj_atlas_url_key( sahaj_atlas_mount_url() );
+
+	return '' !== $mount && sahaj_atlas_url_key( sahaj_atlas_seo_get( $answer, 'canonical' ) ) === $mount;
+}
+
+/**
  * Does this answer send the atlas root view to somebody else's domain?
  *
  * ⚠ Trap 15 again, and `sahaj_atlas_is_local_url()` is the same guard `sahaj_atlas_sitemap_rows()`
@@ -139,14 +168,109 @@ function sahaj_atlas_seo_host_describes_root() {
  * ⚠ The rule is the root view's alone. A region or an event may legitimately canonicalise to
  * another surface — that is a consolidation decision the endpoint owns. The root view is the page
  * this host links from its own nav, and a canonical naming another domain hands that page's
- * indexing away.
+ * indexing away. Asked for `/`, the endpoint may answer with the home region's document instead of
+ * the root's, and that is still the root view, so the route asked decides too, not `type` alone.
  *
- * @param array $answer An `AtlasSeoResponse`.
+ * @param array  $answer An `AtlasSeoResponse`.
+ * @param string $route  The route the answer was fetched for.
  * @return bool
  */
-function sahaj_atlas_seo_root_points_elsewhere( $answer ) {
-	return 'root' === sahaj_atlas_seo_get( $answer, 'type' )
+function sahaj_atlas_seo_root_points_elsewhere( $answer, $route = '' ) {
+	return ( 'root' === sahaj_atlas_seo_get( $answer, 'type' ) || '/' === $route )
 		&& ! sahaj_atlas_is_local_url( sahaj_atlas_seo_get( $answer, 'canonical' ) );
+}
+
+/**
+ * The start route's document, made this page's own, or null when it is not ours to claim.
+ *
+ * ⚠ The mount page shows the start route (owner, 2026-12-09), so its title, description and body
+ * are that route's and its canonical is the mount page — one address for one view. SahajCloud does
+ * not know the start route. It canonicalises the route to `{mount}{start}`, in either routing
+ * shape, which is the one answer this claims. Any other canonical is somebody else's decision: the
+ * route may belong to another site, or the client's home region may be the start route already
+ * (its canonical is then the mount page, and needs no rewrite). In every such case this returns
+ * null and the page keeps the root view's metadata, as it did before.
+ *
+ * The answer is also refused when it is a root document, or describes any route but the one asked.
+ *
+ * @param string $start The start route.
+ * @return array|null
+ */
+function sahaj_atlas_seo_landing_answer( $start ) {
+	$answer = sahaj_atlas_seo_fetch( $start );
+
+	if ( ! is_array( $answer ) || 'root' === sahaj_atlas_seo_get( $answer, 'type' ) || sahaj_atlas_seo_get( $answer, 'route' ) !== $start ) {
+		return null;
+	}
+
+	$canonical = sahaj_atlas_seo_get( $answer, 'canonical' );
+	$key       = sahaj_atlas_url_key( $canonical );
+	$mount     = sahaj_atlas_mount_url();
+
+	if ( '' === $key || '' === $mount ) {
+		return null;
+	}
+
+	if ( sahaj_atlas_url_key( $mount ) === $key ) {
+		return $answer;
+	}
+
+	$spelled_out = array_map( 'sahaj_atlas_url_key', sahaj_atlas_spelled_out_urls( $start ) );
+
+	if ( ! in_array( $key, $spelled_out, true ) ) {
+		return null;
+	}
+
+	return sahaj_atlas_seo_retarget( $answer, $canonical, $mount );
+}
+
+/**
+ * Point every address an answer gives for itself at another one.
+ *
+ * Covers the canonical, `og:url`, each hreflang row (which may carry a `?locale=` of its own), and
+ * the JSON-LD's `url`, in both spellings a JSON string can hold a slash in. A replaced value keeps
+ * what followed the old address, so `…/nl?locale=de` becomes `…/mount?locale=de`.
+ *
+ * @param array  $answer An `AtlasSeoResponse`.
+ * @param string $from   The address the answer names for itself.
+ * @param string $to     The address to name instead.
+ * @return array
+ */
+function sahaj_atlas_seo_retarget( $answer, $from, $to ) {
+	$swap = function ( $url ) use ( $from, $to ) {
+		$url = (string) $url;
+
+		if ( $url === $from ) {
+			return $to;
+		}
+
+		return 0 === strpos( $url, $from . '?' ) ? $to . substr( $url, strlen( $from ) ) : $url;
+	};
+
+	$answer['canonical'] = $to;
+
+	if ( isset( $answer['openGraph']['og:url'] ) ) {
+		$answer['openGraph']['og:url'] = $swap( $answer['openGraph']['og:url'] );
+	}
+
+	if ( ! empty( $answer['alternates'] ) && is_array( $answer['alternates'] ) ) {
+		foreach ( $answer['alternates'] as $i => $alternate ) {
+			if ( isset( $alternate['href'] ) ) {
+				$answer['alternates'][ $i ]['href'] = $swap( $alternate['href'] );
+			}
+		}
+	}
+
+	if ( ! empty( $answer['jsonLd'] ) && is_string( $answer['jsonLd'] ) ) {
+		// Whole quoted values only: `…/nl` must not eat the front of `…/nl/amsterdam`.
+		$answer['jsonLd'] = str_replace(
+			array( '"' . str_replace( '/', '\\/', $from ) . '"', '"' . $from . '"' ),
+			array( '"' . str_replace( '/', '\\/', $to ) . '"', '"' . $to . '"' ),
+			$answer['jsonLd']
+		);
+	}
+
+	return $answer;
 }
 
 /**

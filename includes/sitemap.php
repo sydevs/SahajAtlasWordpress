@@ -234,7 +234,70 @@ function sahaj_atlas_sitemap_rows( $body ) {
 		);
 	}
 
-	return $urls;
+	return sahaj_atlas_sitemap_fold_landing( $urls );
+}
+
+/**
+ * Publish the start route's address once, as the mount page.
+ *
+ * ⚠ The mount page opens on the start route (owner, 2026-12-09), so `{mount}{start}` — or
+ * `{mount}?atlas={start}` — names the same view as the mount page and 301s there. SahajCloud does
+ * not know the start route and lists the route under its spelled-out address, and the mount page
+ * itself may be listed too. A crawler must be handed neither a URL that redirects nor the same page
+ * twice, so the spelled-out rows fold into one mount row: the one SahajCloud already listed, else
+ * the Atlas page's own permalink. That is the address `sahaj_atlas_seo_landing_answer()` canonicalises
+ * the page to. A client whose home region is the start route is already listed as the mount page,
+ * and only the duplicates are dropped. With no start route this changes nothing.
+ *
+ * @param array<int, array{loc:string, lastmod:string}> $urls Rows that survived the host check.
+ * @return array<int, array{loc:string, lastmod:string}>
+ */
+function sahaj_atlas_sitemap_fold_landing( $urls ) {
+	$start = sahaj_atlas_start_route();
+	$mount = sahaj_atlas_mount_url();
+
+	if ( '' === $start || '' === $mount ) {
+		return $urls;
+	}
+
+	$mount_key = sahaj_atlas_url_key( $mount );
+	$spelled   = array_map( 'sahaj_atlas_url_key', sahaj_atlas_spelled_out_urls( $start ) );
+	$kept      = null;
+	$listed    = false;
+	$out       = array();
+
+	foreach ( $urls as $url ) {
+		$key = sahaj_atlas_url_key( $url['loc'] );
+
+		if ( $key !== $mount_key && ! in_array( $key, $spelled, true ) ) {
+			$out[] = $url;
+
+			continue;
+		}
+
+		// The first row for this page stays, in its own spelling when it is already the mount's.
+		if ( null === $kept ) {
+			$kept   = count( $out );
+			$listed = $key === $mount_key;
+			$out[]  = array(
+				'loc'     => $key === $mount_key ? $url['loc'] : sahaj_atlas_encode_url( $mount ),
+				'lastmod' => $url['lastmod'],
+			);
+
+			continue;
+		}
+
+		if ( ! $listed && $key === $mount_key ) {
+			$out[ $kept ]['loc'] = $url['loc'];
+			$listed              = true;
+		}
+
+		if ( $url['lastmod'] > $out[ $kept ]['lastmod'] ) {
+			$out[ $kept ]['lastmod'] = $url['lastmod'];
+		}
+	}
+
+	return $out;
 }
 
 /**

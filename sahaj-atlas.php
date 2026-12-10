@@ -53,7 +53,10 @@ define( 'SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT', 'sahaj_atlas_seo_root_opt_out' );
 /**
  * ⚠ The third site setting, and the whole permitted surface: where the Atlas page opens, such as a
  * national site's own country. Volunteers asked to choose it themselves, rather than ask the
- * maintainers to set the client record's home region. See `sahaj_atlas_start_route()`.
+ * maintainers to set the client record's home region — and it follows that home region's rule
+ * (owner, 2026-12-09): the route is shown at the Atlas page's own address with no rewrite, its
+ * metadata and sitemap row are the page's, and its spelled-out address 301s there. The world list
+ * moves to `/world`. See `sahaj_atlas_start_route()` and `sahaj_atlas_landing_redirect()`.
  */
 define( 'SAHAJ_ATLAS_OPTION_START_ROUTE', 'sahaj_atlas_start_route' );
 
@@ -119,6 +122,7 @@ function sahaj_atlas_load_textdomain() {
 /** Hooks that must bind before `init` and produce no translated text. */
 add_action( 'parse_request', 'sahaj_atlas_parse_request' );
 add_filter( 'redirect_canonical', 'sahaj_atlas_suppress_canonical_redirect' );
+add_action( 'template_redirect', 'sahaj_atlas_landing_redirect', 5 );
 add_action( 'template_redirect', 'sahaj_atlas_resolve_and_enqueue' );
 add_action( 'template_redirect', 'sahaj_atlas_quiet_theme_bands' );
 // ⚠ This hook runs at priority 11, after the embed resolves at priority 10. This means the SEO

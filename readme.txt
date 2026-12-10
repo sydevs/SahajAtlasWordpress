@@ -132,6 +132,8 @@ page and view it to see the atlas. Every other builder uses the shortcode.
 Yes. Find your country or city on sahajatlas.com, copy the address from your browser (for example
 `https://sahajatlas.com/gb`), and paste it into "Atlas page opens at" under Settings → Sahaj
 Atlas. The plugin checks the address when you save. Visitors can still move anywhere in the atlas.
+Your Atlas page's own address becomes that place's address, and an old link spelling the place out
+redirects to it. The world list moves to `/world` below your Atlas page.
 
 The shortcode takes the same address: `[sahaj_atlas atlas="https://sahajatlas.com/gb"]`.
 
