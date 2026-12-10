@@ -70,9 +70,7 @@ function sahaj_home_region( $route, $canonical, $name = 'Netherlands' ) {
  * @param string $route The route to store.
  */
 function sahaj_home_start( $route ) {
-	$ok = array( 'headers' => array(), 'body' => '{"type":"region"}', 'response' => array( 'code' => 200, 'message' => '' ), 'cookies' => array(), 'filename' => null );
-
-	sahaj_with_filter( 'pre_http_request', $ok, 'update_option', SAHAJ_ATLAS_OPTION_START_ROUTE, $route );
+	sahaj_with_filter( 'pre_http_request', sahaj_http_answer( '{"type":"region"}' ), 'update_option', SAHAJ_ATLAS_OPTION_START_ROUTE, $route );
 }
 
 /** Forget every answer this file seeded, and every request argument it set. */

@@ -24,13 +24,7 @@ $GLOBALS['sahaj_start_requests'] = array();
 function sahaj_start_http_stub( $pre, $args, $url ) {
 	$GLOBALS['sahaj_start_requests'][] = $url;
 
-	return array(
-		'headers'  => array(),
-		'body'     => $GLOBALS['sahaj_start_answer']['body'],
-		'response' => array( 'code' => $GLOBALS['sahaj_start_answer']['status'], 'message' => '' ),
-		'cookies'  => array(),
-		'filename' => null,
-	);
+	return sahaj_http_answer( $GLOBALS['sahaj_start_answer']['body'], $GLOBALS['sahaj_start_answer']['status'] );
 }
 
 /**

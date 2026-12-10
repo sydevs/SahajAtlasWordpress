@@ -399,12 +399,9 @@ function sahaj_seo_http_stub( $pre, $args, $url ) {
 		$answer['status'] = 400;
 	}
 
-	return array(
-		'headers'  => array(),
-		'body'     => is_string( $answer['body'] ) ? $answer['body'] : wp_json_encode( $answer['body'] ),
-		'response' => array( 'code' => $answer['status'], 'message' => '' ),
-		'cookies'  => array(),
-		'filename' => null,
+	return sahaj_http_answer(
+		is_string( $answer['body'] ) ? $answer['body'] : wp_json_encode( $answer['body'] ),
+		$answer['status']
 	);
 }
 

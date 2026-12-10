@@ -367,6 +367,27 @@ function sahaj_with_filter( $hook, $value, $fn, ...$args ) {
 }
 
 /**
+ * One `wp_remote_get()` answer, in the shape a `pre_http_request` stub has to return.
+ *
+ * ⚠ Every key is load-bearing. `wp_remote_retrieve_body()` and `wp_remote_retrieve_response_code()`
+ * read `body` and `response.code`, and a stub that omits `headers`, `cookies` or `filename` raises a
+ * notice the suite fails on.
+ *
+ * @param string $body   The body to answer with.
+ * @param int    $status The HTTP status.
+ * @return array
+ */
+function sahaj_http_answer( $body, $status = 200 ) {
+	return array(
+		'headers'  => array(),
+		'body'     => $body,
+		'response' => array( 'code' => $status, 'message' => '' ),
+		'cookies'  => array(),
+		'filename' => null,
+	);
+}
+
+/**
  * Change the permalink structure the way the Permalinks screen does.
  *
  * ⚠ `update_option( 'permalink_structure', … )` alone is not enough. `WP_Rewrite` caches the
