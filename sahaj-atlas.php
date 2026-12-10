@@ -83,7 +83,8 @@ define( 'SAHAJ_ATLAS_ROUTE_PARAM', 'atlas' );
  * is the mount page and the world list lives here: `{mount}/world` under path routing,
  * `?atlas=/world` under query routing. It is an ordinary atlas route to this plugin —
  * `sahaj_atlas_parse_request()` claims it like any other — and never a landing route, so nothing
- * redirects it.
+ * redirects it. With a start route its canonical is its own address too: see
+ * `sahaj_atlas_seo_world_answer()`.
  */
 define( 'SAHAJ_ATLAS_WORLD_ROUTE', '/world' );
 

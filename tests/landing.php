@@ -314,6 +314,57 @@ sahaj_is( 'the world list is described by the root document', $sahaj_land_root['
 
 // ---------------------------------------------------------------------------------------------
 
+sahaj_group( 'The world list keeps an address of its own beside a start route' );
+
+// SahajCloud answers `/world` as today's root for a client with no home region, whose canonical is
+// the mount page. With a start route the mount page shows another view, so the world list moves.
+sahaj_landing_reset();
+sahaj_landing_start( '/nl' );
+sahaj_landing_seed( '/world', $sahaj_land_root );
+sahaj_set_query_route( '/world' );
+sahaj_atlas_seo_boot();
+
+$sahaj_land_world = untrailingslashit( $sahaj_land_mount ) . '/world';
+$sahaj_land_head  = sahaj_seo_head();
+
+sahaj_is( 'its canonical is {mount}/world', $sahaj_land_world, $GLOBALS['sahaj_atlas_seo']['canonical'] );
+sahaj_ok( 'which is the one printed', false !== strpos( $sahaj_land_head, 'rel="canonical" href="' . esc_url( $sahaj_land_world ) . '"' ) );
+sahaj_ok( 'and every hreflang row follows', false !== strpos( $sahaj_land_head, 'hreflang="x-default" href="' . esc_url( $sahaj_land_world ) . '"' ) && false === strpos( $sahaj_land_head, 'href="' . esc_url( $sahaj_land_root['canonical'] ) . '"' ) );
+
+// A host with plain permalinks has no path to put it at.
+sahaj_set_permalink_structure( '' );
+sahaj_landing_reset();
+sahaj_landing_start( '/nl' );
+
+$sahaj_land_plain = sahaj_atlas_mount_url();
+
+sahaj_landing_seed( '/world', array_replace( $sahaj_land_root, array( 'canonical' => $sahaj_land_plain ) ) );
+sahaj_set_query_route( '/world' );
+sahaj_atlas_seo_boot();
+
+sahaj_is( 'with plain permalinks it is the query-routed address', add_query_arg( 'atlas', '/world', $sahaj_land_plain ), $GLOBALS['sahaj_atlas_seo']['canonical'] );
+
+sahaj_set_permalink_structure( '/%postname%/' );
+
+// With no start route the mount page IS the world list, so the canonical stays the mount page's.
+sahaj_landing_reset();
+sahaj_landing_seed( '/world', $sahaj_land_root );
+sahaj_set_query_route( '/world' );
+sahaj_atlas_seo_boot();
+
+sahaj_is( 'with no start route it is left as SahajCloud answered', $sahaj_land_root['canonical'], $GLOBALS['sahaj_atlas_seo']['canonical'] );
+
+// A client owning a home region is already answered `{mount}/world`, and that is its own call.
+sahaj_landing_reset();
+sahaj_landing_start( '/nl' );
+sahaj_landing_seed( '/world', array_replace( $sahaj_land_root, array( 'canonical' => $sahaj_land_world ) ) );
+sahaj_set_query_route( '/world' );
+sahaj_atlas_seo_boot();
+
+sahaj_is( 'an answer that already has an address of its own is left alone', $sahaj_land_world, $GLOBALS['sahaj_atlas_seo']['canonical'] );
+
+// ---------------------------------------------------------------------------------------------
+
 sahaj_group( 'The status panel describes what the mount page shows' );
 
 $sahaj_land_client = array( 'name' => 'Test client' );

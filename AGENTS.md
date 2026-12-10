@@ -241,7 +241,8 @@ story. Name the function, never a line number: a line number moves with every ed
     A failed answer is no redirect. SahajCloud does not know the start route, so the plugin
     retargets that answer's canonical itself, and only when it is this site's `{mount}{start}`.
     See `sahaj_atlas_route_is_landing()` and `sahaj_atlas_landing_redirect_target()` in
-    `includes/routing.php`, `sahaj_atlas_seo_landing_answer()` in `includes/seo.php`,
+    `includes/routing.php`, `sahaj_atlas_seo_landing_answer()` and `sahaj_atlas_seo_world_answer()` in
+    `includes/seo.php` (the world list gets its own canonical when SahajCloud's is the mount page),
     `sahaj_atlas_sitemap_fold_landing()` in `includes/sitemap.php`, and `tests/landing.php`.
 
 ## Sitemaps

@@ -78,6 +78,10 @@ function sahaj_atlas_seo_boot() {
 		return;
 	}
 
+	if ( SAHAJ_ATLAS_WORLD_ROUTE === $route ) {
+		$answer = sahaj_atlas_seo_world_answer( $answer );
+	}
+
 	/*
 	 * ⚠ A bare view route — `/search`, `/calendar`, `/filters`, `/online`, `/share` — is a view of
 	 * the root, and the endpoint answers it with the root document. This reads the answer rather
@@ -236,6 +240,34 @@ function sahaj_atlas_seo_landing_answer( $start ) {
 	return in_array( sahaj_atlas_url_key( $canonical ), sahaj_atlas_spelled_out_keys( $start ), true )
 		? sahaj_atlas_seo_retarget( $answer, sahaj_atlas_mount_url() )
 		: null;
+}
+
+/**
+ * The world list's document, with an address of its own when the mount page shows a start route.
+ *
+ * ⚠ SahajCloud gives the world list its own canonical (`{mount}/world`) only to a client that owns a
+ * home region. For any other caller `/world` is today's root answer, whose canonical is the mount
+ * page — which, with a start route, now shows another view. Left alone, the world list would
+ * canonicalise onto a page that is not it. So an answer naming the mount page is pointed at the
+ * world list's own address, in the shape this site routes in; any other canonical is SahajCloud's
+ * own decision, and stays.
+ *
+ * @param array $answer The `AtlasSeoResponse` for `/world`.
+ * @return array
+ */
+function sahaj_atlas_seo_world_answer( $answer ) {
+	if ( '' === sahaj_atlas_start_route() || ! sahaj_atlas_is_mount_url( sahaj_atlas_seo_get( $answer, 'canonical' ) ) ) {
+		return $answer;
+	}
+
+	$mount = sahaj_atlas_mount_url();
+
+	return sahaj_atlas_seo_retarget(
+		$answer,
+		sahaj_atlas_path_routing_viable()
+			? untrailingslashit( $mount ) . SAHAJ_ATLAS_WORLD_ROUTE
+			: add_query_arg( SAHAJ_ATLAS_ROUTE_PARAM, SAHAJ_ATLAS_WORLD_ROUTE, $mount )
+	);
 }
 
 /**
