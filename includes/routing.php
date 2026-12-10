@@ -150,17 +150,11 @@ function sahaj_atlas_request_bases( $page_id ) {
 		$permalink = trim( (string) substr( $permalink, strlen( 'index.php' ) ), '/' );
 	}
 
-	$uri   = get_page_uri( $page_id );
-	$bases = array_filter( array_unique( array( $permalink, is_string( $uri ) ? trim( $uri, '/' ) : '' ) ), 'strlen' );
+	$uri = get_page_uri( $page_id );
 
-	usort(
-		$bases,
-		function ( $a, $b ) {
-			return strlen( $b ) - strlen( $a );
-		}
-	);
-
-	return $bases;
+	// Longest first by construction: the permalink is the page path plus any language folder, so it
+	// is never the shorter of the two, and `array_unique()` collapses one spelling.
+	return array_filter( array_unique( array( $permalink, is_string( $uri ) ? trim( $uri, '/' ) : '' ) ), 'strlen' );
 }
 
 /**
