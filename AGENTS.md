@@ -37,7 +37,7 @@ drives the whole design:
    responsibilities, listed in the implementation plan — question an eighth.
 4. Treat configuration as a cost. The plugin allows three site settings (the API key, the
    Atlas page's description opt-out, and where the Atlas page opens) and two per-embed attributes
-   (`map`, `atlas`). Add a setting only for a use case someone actually hit — #16 is the shape
+   (`map`, `home`). Add a setting only for a use case someone actually hit — #16 is the shape
    that qualifies, and the national sites asking to open at their own country is the third. The
    bar does not move because a fourth one would be convenient.
 5. Fail loudly to the admin, never to the visitor.

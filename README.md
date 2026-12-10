@@ -88,7 +88,7 @@ shortcode is the way in for every other builder.
 | One class | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london/1234"]` |
 | One class's sign-up form | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london/1234/register"]` |
 
-**`atlas`** is where it opens. Find the place or class on [sahajatlas.com](https://sahajatlas.com),
+**`home`** is where it opens. Find the place or class on [sahajatlas.com](https://sahajatlas.com),
 copy the address from your browser, and paste it between the quotes. The number at the end of a
 class address (`1234` above) is only an example — use your own class's address, and add
 `/register` to the end for its sign-up form. The short form works too: `home="/gb"` is the same
