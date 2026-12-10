@@ -339,7 +339,7 @@ function sahaj_atlas_route_from_input( $value ) {
  * `atlas` is a deprecated alias for it, and the page's own address only says where the visitor is.
  * It is a default and never an override. And it follows the home region's rule: the route is shown at the Atlas page's own address with no rewrite, so the page's metadata and
  * sitemap row are the start route's, with the page as canonical, and the route's spelled-out
- * address 301s to the page. See `sahaj_atlas_seo_home_answer()`, `sahaj_atlas_sitemap_fold_home()`
+ * address 301s to the page. See `sahaj_atlas_seo_mount_answer()`, `sahaj_atlas_sitemap_fold_home()`
  * and `sahaj_atlas_home_redirect_target()`. The world list is then `/world`.
  *
  * @return string

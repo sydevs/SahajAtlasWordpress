@@ -193,43 +193,31 @@ function sahaj_atlas_seo_route_document( $route ) {
  * `/`, which SahajCloud answers with the client's home region when it has one. Diagnostics reads
  * the same answer, so the panel never describes a page no visitor gets.
  *
+ * ⚠ SahajCloud does not know the start route. It canonicalises that route to `{mount}{start}`, in
+ * either routing shape, which is the one answer this claims as the page's own. Any other canonical
+ * is somebody else's decision: the route may belong to another site, or the client's home region
+ * may be the start route already (its canonical is then the mount page, and needs no rewrite). In
+ * every such case the page falls back to the root view's metadata, as it did before.
+ *
  * @return array|null An `AtlasSeoResponse`, or null when nothing answered.
  */
 function sahaj_atlas_seo_mount_answer() {
 	$start  = sahaj_atlas_start_route();
-	$answer = '' !== $start ? sahaj_atlas_seo_home_answer( $start ) : null;
+	$answer = '' !== $start ? sahaj_atlas_seo_route_document( $start ) : null;
 
-	return is_array( $answer ) ? $answer : sahaj_atlas_seo_fetch( '/' );
-}
+	if ( null !== $answer ) {
+		$canonical = sahaj_atlas_seo_get( $answer, 'canonical' );
 
-/**
- * The start route's document, made this page's own, or null when it is not ours to claim.
- *
- * ⚠ SahajCloud does not know the start route. It canonicalises the route to `{mount}{start}`, in
- * either routing shape, which is the one answer this claims. Any other canonical is somebody
- * else's decision: the route may belong to another site, or the client's home region may be the
- * start route already (its canonical is then the mount page, and needs no rewrite). In every such
- * case this returns null and the page keeps the root view's metadata, as it did before.
- *
- * @param string $start The start route.
- * @return array|null
- */
-function sahaj_atlas_seo_home_answer( $start ) {
-	$answer = sahaj_atlas_seo_route_document( $start );
+		if ( sahaj_atlas_is_mount_url( $canonical ) ) {
+			return $answer;
+		}
 
-	if ( null === $answer ) {
-		return null;
+		if ( in_array( sahaj_atlas_url_key( $canonical ), sahaj_atlas_spelled_out_keys( $start ), true ) ) {
+			return sahaj_atlas_seo_retarget( $answer, sahaj_atlas_mount_url() );
+		}
 	}
 
-	$canonical = sahaj_atlas_seo_get( $answer, 'canonical' );
-
-	if ( sahaj_atlas_is_mount_url( $canonical ) ) {
-		return $answer;
-	}
-
-	return in_array( sahaj_atlas_url_key( $canonical ), sahaj_atlas_spelled_out_keys( $start ), true )
-		? sahaj_atlas_seo_retarget( $answer, sahaj_atlas_mount_url() )
-		: null;
+	return sahaj_atlas_seo_fetch( '/' );
 }
 
 /**
