@@ -333,7 +333,12 @@ function sahaj_atlas_route_is_landing( $route ) {
  * Where a request for the landing route's spelled-out address goes, or an empty string.
  *
  * The target is the bare mount page with the host's other query arguments kept. It carries no
- * route, so the request it becomes is never a landing request: this cannot loop.
+ * route in either spelling, so the request it becomes is never a landing request: this cannot loop.
+ *
+ * ⚠ The route has three spellings a request can carry — the path, `?atlas=`, and the public
+ * `sahaj_atlas_route` query var that core fills from the query string on any page. All three are
+ * dropped. Leaving the last in would send `?sahaj_atlas_route=/nl` back to itself for good, and
+ * browsers keep a 301.
  *
  * ⚠ A query-routed value carrying the widget's own view state (`?atlas=/nl%3Fcenter=…`) is left
  * alone. Only the plain address is the old landing URL, and redirecting the other would throw the
@@ -355,9 +360,7 @@ function sahaj_atlas_landing_redirect_target() {
 		return '';
 	}
 
-	$mount = sahaj_atlas_mount_url();
-
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request arguments, passed on through add_query_arg(), which escapes them.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request arguments, encoded again below.
 	$args = wp_unslash( $_GET );
 
 	// A query route is the plain address only when its value IS the route, with nothing nested in it.
@@ -365,14 +368,16 @@ function sahaj_atlas_landing_redirect_target() {
 		return '';
 	}
 
-	unset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
+	// The mount's own address already says which page it is, so core's identifiers would only make a
+	// second hop, or repeat the `page_id` a plain permalink carries.
+	unset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ], $args[ SAHAJ_ATLAS_ROUTE_VAR ], $args['p'], $args['page_id'], $args['pagename'] );
 
-	// Core would strip these on the way to the pretty permalink; carrying them makes a second hop.
-	if ( false === strpos( $mount, '?' ) ) {
-		unset( $args['p'], $args['page_id'], $args['pagename'] );
-	}
+	// ⚠ Keys are encoded as well as values. `add_query_arg()` encodes neither, so a key holding `&` or
+	// `=` would split into arguments the request never had, `atlas` among them.
+	$mount = sahaj_atlas_mount_url();
+	$query = http_build_query( $args, '', '&', PHP_QUERY_RFC3986 );
 
-	return add_query_arg( rawurlencode_deep( $args ), $mount );
+	return '' === $query ? $mount : $mount . ( false === strpos( $mount, '?' ) ? '?' : '&' ) . $query;
 }
 
 /**

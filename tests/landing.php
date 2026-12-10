@@ -155,6 +155,41 @@ sahaj_landing_seed( '/de', sahaj_landing_region( '/de', $sahaj_land_mount, 'Germ
 sahaj_set_query_route( '/de' );
 sahaj_is( 'with a start route, a canonical naming the mount does not make another landing', '', sahaj_atlas_landing_redirect_target() );
 
+// ⚠ The route's third spelling: core fills the public `sahaj_atlas_route` query var from any query
+// string. Left in the target it would 301 to its own address, and browsers keep a 301 for good.
+$_GET = array( SAHAJ_ATLAS_ROUTE_VAR => '/nl', 'utm_source' => 'newsletter' );
+set_query_var( SAHAJ_ATLAS_ROUTE_VAR, '/nl' );
+sahaj_is( 'the route\'s query-var spelling is dropped too, so the target cannot ask for it again', $sahaj_land_mount . '?utm_source=newsletter', sahaj_atlas_landing_redirect_target() );
+
+// ⚠ Keys are encoded as well as values: one holding `&` or `=` must not split into arguments the
+// request never had, `atlas` among them.
+$_GET = array( 'a&atlas=/nl' => '1', 'utm_source' => 'a&b c', 'f' => array( 'x' => 'y' ) );
+$sahaj_land_target = sahaj_atlas_landing_redirect_target();
+
+parse_str( (string) wp_parse_url( $sahaj_land_target, PHP_URL_QUERY ), $sahaj_land_sent );
+
+sahaj_is( 'every key and value is encoded', $sahaj_land_mount . '?a%26atlas%3D%2Fnl=1&utm_source=a%26b%20c&f%5Bx%5D=y', $sahaj_land_target );
+sahaj_is( 'so the target says back what the request said, and no route', $_GET, $sahaj_land_sent );
+
+$_GET = array();
+set_query_var( SAHAJ_ATLAS_ROUTE_VAR, '' );
+
+// A mount that carries a query already (plain permalinks) is extended with `&`, and its own page id
+// is not said twice.
+sahaj_set_permalink_structure( '' );
+
+$sahaj_land_plain = sahaj_atlas_mount_url();
+
+sahaj_set_query_route( '/nl' );
+$_GET['page_id'] = (string) sahaj_atlas_page_id();
+sahaj_is( 'plain permalinks: the mount alone', $sahaj_land_plain, sahaj_atlas_landing_redirect_target() );
+
+$_GET['utm_source'] = 'newsletter';
+sahaj_is( 'and the host\'s arguments join it with an ampersand', $sahaj_land_plain . '&utm_source=newsletter', sahaj_atlas_landing_redirect_target() );
+
+sahaj_set_permalink_structure( '/%postname%/' );
+$_GET = array();
+
 // Another page is not touched at all.
 $sahaj_land_other = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'About landing', 'post_name' => 'about-landing' ) );
 $GLOBALS['wp_query'] = sahaj_query_page( $sahaj_land_other );
