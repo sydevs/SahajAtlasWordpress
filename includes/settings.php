@@ -282,7 +282,7 @@ function sahaj_atlas_settings_page() {
 						<p class="description">
 							<?php
 							echo esc_html__(
-								'Optional. To open your Atlas page at your country or city, find it on sahajatlas.com and paste the address from your browser here. Your Atlas page itself becomes the address of that place, and an old link spelling the place out redirects to it. Leave it empty to open at the default.',
+								'Optional. This sets the home view of your Atlas page, what the page shows when nobody has chosen a place. To open it at your country or city, find it on sahajatlas.com and paste the address from your browser here. Your Atlas page itself becomes the address of that place, and an old link spelling the place out redirects to it. Leave it empty to open at the default.',
 								'sahaj-atlas'
 							);
 							?>

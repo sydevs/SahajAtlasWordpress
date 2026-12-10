@@ -296,7 +296,7 @@ function sahaj_atlas_spelled_out_keys( $route ) {
 /**
  * Is this route the one the Atlas page opens on, so that the mount page is its address?
  *
- * ⚠ The owner's rule (2026-12-09): the landing route L is shown at the mount page with no rewrite,
+ * ⚠ The owner's rule (2026-12-09): the home view L is shown at the mount page with no rewrite,
  * and the spelled-out address of L 301s there. L is known two ways:
  *
  * - (a) the route is this site's start route. SahajCloud does not know it, so only we can say so.
@@ -308,12 +308,12 @@ function sahaj_atlas_spelled_out_keys( $route ) {
  * describes exactly the route asked: a bare view route (`/search`) is answered with the root
  * document, and a wrong "yes" would 301 a view away. With a start route (b) is off — L is the
  * start route and nothing else, whatever SahajCloud says of the home region. A failed or absent
- * answer is no answer: never a redirect. The world list is never a landing route.
+ * answer is no answer: never a redirect. The world list is never a home view.
  *
  * @param string $route A cleaned route.
  * @return bool
  */
-function sahaj_atlas_route_is_landing( $route ) {
+function sahaj_atlas_route_is_home( $route ) {
 	if ( '' === $route || '/' === $route || SAHAJ_ATLAS_WORLD_ROUTE === $route ) {
 		return false;
 	}
@@ -330,10 +330,10 @@ function sahaj_atlas_route_is_landing( $route ) {
 }
 
 /**
- * Where a request for the landing route's spelled-out address goes, or an empty string.
+ * Where a request for the home view's spelled-out address goes, or an empty string.
  *
  * The target is the bare mount page with the host's other query arguments kept. It carries no
- * route in either spelling, so the request it becomes is never a landing request: this cannot loop.
+ * route in either spelling, so the request it becomes is never a home-view request: this cannot loop.
  *
  * ⚠ The route has three spellings a request can carry — the path, `?atlas=`, and the public
  * `sahaj_atlas_route` query var that core fills from the query string on any page. All three are
@@ -341,12 +341,12 @@ function sahaj_atlas_route_is_landing( $route ) {
  * browsers keep a 301.
  *
  * ⚠ A query-routed value carrying the widget's own view state (`?atlas=/nl%3Fcenter=…`) is left
- * alone. Only the plain address is the old landing URL, and redirecting the other would throw the
+ * alone. Only the plain address is the old spelled-out URL, and redirecting the other would throw the
  * visitor's view away.
  *
  * @return string
  */
-function sahaj_atlas_landing_redirect_target() {
+function sahaj_atlas_home_redirect_target() {
 	if ( is_admin() || ! sahaj_atlas_is_atlas_page() ) {
 		return '';
 	}
@@ -356,7 +356,7 @@ function sahaj_atlas_landing_redirect_target() {
 
 	// The cheap refusals first: the last of them may ask SahajCloud. A page with no key shows no map,
 	// and browsers keep a 301 for good, so nothing is redirected until the page can work.
-	if ( '' === $route || ! in_array( $method, array( 'GET', 'HEAD' ), true ) || '' === sahaj_atlas_api_key() || ! sahaj_atlas_page_is_healthy() || ! sahaj_atlas_route_is_landing( $route ) ) {
+	if ( '' === $route || ! in_array( $method, array( 'GET', 'HEAD' ), true ) || '' === sahaj_atlas_api_key() || ! sahaj_atlas_page_is_healthy() || ! sahaj_atlas_route_is_home( $route ) ) {
 		return '';
 	}
 
@@ -381,13 +381,13 @@ function sahaj_atlas_landing_redirect_target() {
 }
 
 /**
- * 301 the landing route's spelled-out address to the mount page.
+ * 301 the home view's spelled-out address to the mount page.
  *
  * ⚠ Priority 5, ahead of core's `redirect_canonical()` and of `sahaj_atlas_seo_boot()`. Core's own
  * redirect is switched off for a path route, so nothing else would answer.
  */
-function sahaj_atlas_landing_redirect() {
-	$target = sahaj_atlas_landing_redirect_target();
+function sahaj_atlas_home_redirect() {
+	$target = sahaj_atlas_home_redirect_target();
 
 	if ( '' !== $target ) {
 		wp_safe_redirect( $target, 301, 'Sahaj Atlas' );

@@ -40,25 +40,25 @@ sahaj_ok( 'the fixture parses', is_array( $sahaj_contract ) && ! empty( $sahaj_c
 sahaj_is( 'and reserves the route the world list moves to', SAHAJ_ATLAS_WORLD_ROUTE, isset( $sahaj_contract['worldRoute'] ) ? $sahaj_contract['worldRoute'] : null );
 
 /**
- * The landing route of a case's target, or an empty string when it has none that counts.
+ * The home view of a case's target, or an empty string when it has none that counts.
  *
  * ⚠ Judged by the contract's own `slugPattern`, never by this plugin's own route sanitiser, which is
- * the code under test. A landing that is not an emittable path is ignored, as upstream ignores it.
+ * the code under test. A home that is not an emittable path is ignored, as upstream ignores it.
  *
  * @param array $case     The contract case.
  * @param array $contract The whole contract.
  * @return string
  */
-function sahaj_contract_landing( $case, $contract ) {
-	$landing = isset( $case['target']['landing'] ) ? (string) $case['target']['landing'] : '';
+function sahaj_contract_home( $case, $contract ) {
+	$home = isset( $case['target']['home'] ) ? (string) $case['target']['home'] : '';
 
-	return preg_match( '#' . $contract['slugPattern'] . '#u', $landing ) ? $landing : '';
+	return preg_match( '#' . $contract['slugPattern'] . '#u', $home ) ? $home : '';
 }
 
 /**
  * The route a request for this case's URL carries, which is not always its `webPath`.
  *
- * ⚠ Contract v3. A target with a landing route opens on it: the landing's own URL is the mount
+ * ⚠ Contract v3. A target with a home view opens on it: the home view's own URL is the mount
  * page, which carries no route at all, and the world list (`webPath` `/`) moves to the reserved
  * `worldRoute`.
  *
@@ -67,14 +67,14 @@ function sahaj_contract_landing( $case, $contract ) {
  * @return string The route the plugin must read back from the published URL.
  */
 function sahaj_contract_served_route( $case, $contract ) {
-	$landing = sahaj_contract_landing( $case, $contract );
+	$home = sahaj_contract_home( $case, $contract );
 	$path    = (string) $case['webPath'];
 
-	if ( '' === $landing ) {
+	if ( '' === $home ) {
 		return rtrim( $path, '/' );
 	}
 
-	if ( $path === $landing ) {
+	if ( $path === $home ) {
 		return '';
 	}
 
@@ -167,21 +167,21 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 		rtrim( (string) sahaj_route_for( trim( $path, '/' ) ), '/' )
 	);
 
-	// The landing route's old spelled-out address is not published any more, and 301s to the page.
-	if ( '' !== sahaj_contract_landing( $case, $sahaj_contract ) && $case['webPath'] === $target['landing'] ) {
+	// The home view's old spelled-out address is not published any more, and 301s to the page.
+	if ( '' !== sahaj_contract_home( $case, $sahaj_contract ) && $case['webPath'] === $target['home'] ) {
 		++$sahaj_landed;
 
 		sahaj_is(
 			"still claims the spelled-out address, to redirect it — $name",
-			$target['landing'],
-			sahaj_route_for( $slug . $target['landing'] )
+			$target['home'],
+			sahaj_route_for( $slug . $target['home'] )
 		);
 	}
 }
 
 sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 4 );
 sahaj_ok( 'and the ones it refuses', $sahaj_refused >= 1 );
-sahaj_ok( 'and the landing routes, which are the mount page', $sahaj_landed >= 2 );
+sahaj_ok( 'and the home views, which are the mount page', $sahaj_landed >= 2 );
 
 // ---------------------------------------------------------------------------------------------
 

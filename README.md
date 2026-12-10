@@ -50,7 +50,7 @@ That is all. Visit the page to see the map. You can rename the page freely — t
 
 ## 3. Choose where the atlas opens (optional)
 
-By default the Atlas page opens at your country when the Sahaj Atlas maintainers have set one for your site, and on the world list otherwise. To open it at **your country or city**:
+By default the Atlas page's home view is your country when the Sahaj Atlas maintainers have set one for your site, and on the world list otherwise. To open it at **your country or city**:
 
 1. Go to [sahajatlas.com](https://sahajatlas.com), and click through to your country (or city).
 2. Copy the address from your browser's address bar. For example:
@@ -58,7 +58,7 @@ By default the Atlas page opens at your country when the Sahaj Atlas maintainers
 3. In WordPress, go to **Settings → Sahaj Atlas**, paste it into **Atlas page opens at**, and
    press **Save Changes**.
 
-The plugin checks the address when you save. If it is not a place in the atlas, it tells you, and
+The setting chooses the home view: what the bare Atlas page shows. The plugin checks the address when you save. If it is not a place in the atlas, it tells you, and
 nothing changes. To go back to the default, empty the field and save.
 
 Visitors can still move anywhere in the atlas, and links to other places keep working. Only the
@@ -83,16 +83,16 @@ shortcode is the way in for every other builder.
 | What you want to show | Type this |
 | --- | --- |
 | The map | `[sahaj_atlas]` |
-| The map, opened at your country | `[sahaj_atlas atlas="https://sahajatlas.com/gb"]` |
-| The classes in your city, as a list without a map | `[sahaj_atlas map="false" atlas="https://sahajatlas.com/gb/london"]` |
-| One class | `[sahaj_atlas map="false" atlas="https://sahajatlas.com/gb/london/1234"]` |
-| One class's sign-up form | `[sahaj_atlas map="false" atlas="https://sahajatlas.com/gb/london/1234/register"]` |
+| The map, opened at your country | `[sahaj_atlas home="https://sahajatlas.com/gb"]` |
+| The classes in your city, as a list without a map | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london"]` |
+| One class | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london/1234"]` |
+| One class's sign-up form | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london/1234/register"]` |
 
 **`atlas`** is where it opens. Find the place or class on [sahajatlas.com](https://sahajatlas.com),
 copy the address from your browser, and paste it between the quotes. The number at the end of a
 class address (`1234` above) is only an example — use your own class's address, and add
-`/register` to the end for its sign-up form. The short form works too: `atlas="/gb"` is the same
-as `atlas="https://sahajatlas.com/gb"`.
+`/register` to the end for its sign-up form. The short form works too: `home="/gb"` is the same
+as `home="https://sahajatlas.com/gb"`.
 
 **`map="false"`** shows a list, without the map. Leave it out to show the map.
 
@@ -114,7 +114,7 @@ Good to know:
 
 In the block editor, add the **Sahaj Atlas** block. In the block's settings panel on the right:
 
-- **Open at** is the same as `atlas` above. Paste an address from sahajatlas.com.
+- **Open at** is the same as `home` above. Paste an address from sahajatlas.com.
 - **Show the map** is on unless you turn it off, the same as leaving out `map="false"`.
 
 ### Beaver Builder

@@ -20,8 +20,11 @@
 		edit: function ( props ) {
 			var attributes = props.attributes;
 
-			var instructions = attributes.atlas
-				? __( 'Opens at: ', 'sahaj-atlas' ) + attributes.atlas
+			// `atlas` is the deprecated spelling of `home`; a block saved with it still reads.
+			var home = attributes.home || attributes.atlas || '';
+
+			var instructions = home
+				? __( 'Opens at: ', 'sahaj-atlas' ) + home
 				: attributes.map
 					? __( 'Shows the map of classes.', 'sahaj-atlas' )
 					: __( 'Shows the list of classes. Set a place to open a country, a city or one class instead.', 'sahaj-atlas' );
@@ -38,9 +41,9 @@
 						el( components.TextControl, {
 							label: __( 'Open at (optional)', 'sahaj-atlas' ),
 							help: __( 'A country or city such as /gb or /gb/london, one class such as /gb/london/1234, or /gb/london/1234/register for its sign-up form. You can also paste its address from sahajatlas.com.', 'sahaj-atlas' ),
-							value: attributes.atlas || '',
+							value: home,
 							onChange: function ( value ) {
-								props.setAttributes( { atlas: value } );
+								props.setAttributes( { home: value, atlas: '' } );
 							}
 						} ),
 						el( components.ToggleControl, {

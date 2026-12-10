@@ -159,7 +159,7 @@ function sahaj_atlas_sitemap_xml( $urls ) {
 /**
  * The atlas URLs to publish.
  *
- * ⚠ The landing route is folded on every read, never before the cache. The fold depends on the
+ * ⚠ The home view is folded on every read, never before the cache. The fold depends on the
  * start route and the Atlas page's address, which a volunteer changes without the endpoint knowing,
  * and nothing flushes the cache when they do.
  *
@@ -167,7 +167,7 @@ function sahaj_atlas_sitemap_xml( $urls ) {
  * @return array<int, array{loc:string, lastmod:string}>
  */
 function sahaj_atlas_sitemap_urls( $force = false ) {
-	return sahaj_atlas_sitemap_fold_landing( sahaj_atlas_sitemap_fetch( $force ) );
+	return sahaj_atlas_sitemap_fold_home( sahaj_atlas_sitemap_fetch( $force ) );
 }
 
 /**
@@ -260,14 +260,14 @@ function sahaj_atlas_sitemap_rows( $body ) {
  * itself may be listed too. A crawler must be handed neither a URL that redirects nor the same page
  * twice, so the spelled-out rows fold into one mount row, in the place of the first of them: its
  * address is the one SahajCloud already listed, else the Atlas page's own permalink, which is what
- * `sahaj_atlas_seo_landing_answer()` canonicalises the page to. A client whose home region is the
+ * `sahaj_atlas_seo_home_answer()` canonicalises the page to. A client whose home region is the
  * start route is already listed as the mount page, and only the duplicates are dropped. With no
  * start route this changes nothing.
  *
  * @param array<int, array{loc:string, lastmod:string}> $urls Rows that survived the host check.
  * @return array<int, array{loc:string, lastmod:string}>
  */
-function sahaj_atlas_sitemap_fold_landing( $urls ) {
+function sahaj_atlas_sitemap_fold_home( $urls ) {
 	$start = sahaj_atlas_start_route();
 
 	if ( '' === $start ) {

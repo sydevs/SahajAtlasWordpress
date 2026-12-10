@@ -104,14 +104,14 @@ sahaj_group( 'The script URL is the whole configuration surface' );
 
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'test-key-123' );
 
-$url = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$url = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok( 'points at auto.js on the widget origin', 0 === strpos( $url, SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js?' ) );
 sahaj_ok( 'carries the key', false !== strpos( $url, 'key=test-key-123' ) );
 sahaj_ok( 'never sends map=true — absent means on', false === strpos( $url, 'map=true' ) );
 sahaj_ok( 'sends the site language', false !== strpos( $url, 'locale=en-US' ) );
 
-$sahaj_page = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
+$sahaj_page = array( 'map' => true, 'home' => '', 'source' => 'page' );
 
 // What a multilingual plugin does per request: the URL follows the locale it switched to.
 sahaj_ok(
@@ -123,17 +123,17 @@ sahaj_ok(
 	false === strpos( sahaj_with_filter( 'determine_locale', 'default', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=' )
 );
 
-$off = sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '/gb/london', 'source' => 'shortcode' ) );
+$off = sahaj_atlas_script_url( array( 'map' => false, 'home' => '/gb/london', 'source' => 'shortcode' ) );
 
 sahaj_ok( 'sends map=false when the map is off', false !== strpos( $off, 'map=false' ) );
-sahaj_ok( 'sends the route', false !== strpos( $off, 'atlas=' ) );
+sahaj_ok( 'sends the route as home', false !== strpos( $off, 'home=' ) );
 sahaj_ok( 'never claims path routing for an in-content embed', false === strpos( $off, 'routing=path' ) );
 
 // A key is sanitized on save, but the URL builder is its own sink too. This test checks the
 // escaping, not the sanitizer. Removing either one makes this test fail.
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'a"b<c>&d' );
 
-$nasty = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$nasty = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok(
 	'a key with markup characters cannot break out of the URL: ' . $nasty,
@@ -164,7 +164,7 @@ foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
 
 sahaj_group( 'The element markup escapes everything that reaches it' );
 
-$GLOBALS['sahaj_atlas_active']  = array( 'map' => false, 'atlas' => '/gb/london', 'source' => 'shortcode' );
+$GLOBALS['sahaj_atlas_active']  = array( 'map' => false, 'home' => '/gb/london', 'source' => 'shortcode' );
 $GLOBALS['sahaj_atlas_printed'] = false;
 
 $markup = sahaj_atlas_element_markup( $GLOBALS['sahaj_atlas_active'] );
@@ -178,7 +178,7 @@ sahaj_ok( 'an in-content embed carries no inline style', false === strpos( $mark
 sahaj_is( 'and never a second one for the same request', '', sahaj_atlas_element_markup( $GLOBALS['sahaj_atlas_active'] ) );
 
 $GLOBALS['sahaj_atlas_printed'] = false;
-$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' );
+$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'home' => '', 'source' => 'shortcode' );
 
 // A page still carrying `ratio="16:9"` from before its removal (owner, 2026-12-02) renders the same
 // element as one without it.
@@ -194,11 +194,11 @@ sahaj_ok( 'and map="false" still asks for the list alone', false === sahaj_atlas
 // for gestures, and an in-content map is the one case that ever sent the parameter.
 sahaj_ok(
 	'an in-content map sends no gestures parameter',
-	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=' )
+	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'shortcode' ) ), 'gestures=' )
 );
 
 $GLOBALS['sahaj_atlas_printed'] = false;
-$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
+$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'home' => '', 'source' => 'page' );
 
 sahaj_is( 'the Atlas page element carries no inline style either', '<sahaj-atlas data-sahaj-atlas-render="template"></sahaj-atlas>', sahaj_atlas_page_element_markup( 'template' ) );
 
@@ -452,13 +452,13 @@ update_option( 'permalink_structure', '' );
 sahaj_ok( 'not viable with plain permalinks', ! sahaj_atlas_path_routing_viable() );
 sahaj_is( 'and no route is claimed', null, sahaj_route_for( "$base/gb/london" ) );
 
-$plain = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$plain = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok( 'so the widget is never told to use a mode this site cannot serve', false === strpos( $plain, 'routing=path' ) );
 
 update_option( 'permalink_structure', '/%postname%/' );
 
-$pretty = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$pretty = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok( 'and is told once it can', false !== strpos( $pretty, 'routing=path' ) );
 
@@ -525,7 +525,7 @@ $sahaj_print_query   = isset( $GLOBALS['wp_query'] ) ? $GLOBALS['wp_query'] : nu
 $GLOBALS['wp_query'] = sahaj_query_page();
 $GLOBALS['wp_query']->the_post();
 
-$GLOBALS['sahaj_atlas_active'] = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
+$GLOBALS['sahaj_atlas_active'] = array( 'map' => true, 'home' => '', 'source' => 'page' );
 
 // A page builder's canvas template, or the theme's own `page.php`, renders the content area. The
 // element belongs there, above the footer the theme is about to print.
@@ -612,7 +612,7 @@ sahaj_group( 'An in-content embed no scan found claims the page as it renders' )
  * @param string   $shortcode The shortcode to render.
  * @return string What the shortcode rendered.
  */
-function sahaj_claim_render( $query, $reached = '', $shortcode = '[sahaj_atlas atlas="/gb"]' ) {
+function sahaj_claim_render( $query, $reached = '', $shortcode = '[sahaj_atlas home="/gb"]' ) {
 	$GLOBALS['wp_query']                = $query;
 	$GLOBALS['wp_actions']['wp_head']   = in_array( $reached, array( 'wp_head', 'wp_footer' ), true ) ? 1 : 0;
 	$GLOBALS['wp_actions']['wp_footer'] = 'wp_footer' === $reached ? 1 : 0;
@@ -647,7 +647,7 @@ wp_set_current_user( 1 );
 $sahaj_claimed = sahaj_claim_render( sahaj_query_page( $sahaj_plain_page ) );
 
 sahaj_ok( 'a shortcode no scan found still prints the element', 1 === substr_count( $sahaj_claimed, '<sahaj-atlas' ) );
-sahaj_ok( 'and enqueues the widget it asked for', false !== strpos( sahaj_claim_modules(), 'atlas=%2Fgb' ) );
+sahaj_ok( 'and enqueues the widget it asked for', false !== strpos( sahaj_claim_modules(), 'home=%2Fgb' ) );
 
 $sahaj_second = do_shortcode( '[sahaj_atlas]' );
 
@@ -740,7 +740,7 @@ require __DIR__ . '/domains.php';
 require __DIR__ . '/seo.php';
 require __DIR__ . '/i18n.php';
 require __DIR__ . '/start.php';
-require __DIR__ . '/landing.php';
+require __DIR__ . '/home.php';
 require __DIR__ . '/diagnostics.php';
 
 // ---------------------------------------------------------------------------------------------

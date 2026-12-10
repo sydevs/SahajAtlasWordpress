@@ -138,7 +138,7 @@ function sahaj_atlas_seo_host_describes_root() {
 /**
  * Is this answer the document of the Atlas page's own address?
  *
- * ⚠ That is the root document, and also — since the mount page opens on a landing route — a region
+ * ⚠ That is the root document, and also — since the mount page opens on a home view — a region
  * document whose canonical IS the mount page: SahajCloud answers `/` with the client's home region
  * when it has one. The page-description opt-out covers both, and so does every bare view route
  * answered with the same document. `type` alone no longer says which.
@@ -198,7 +198,7 @@ function sahaj_atlas_seo_route_document( $route ) {
 /**
  * The answer for the Atlas page's own address — the one a visitor sees there.
  *
- * ⚠ The mount page opens on a landing route when the site has a start route (owner, 2026-12-09), so
+ * ⚠ The mount page opens on a home view when the site has a start route (owner, 2026-12-09), so
  * its title, description and body are that route's, and not the root's. A site with none asks for
  * `/`, which SahajCloud answers with the client's home region when it has one. Diagnostics reads
  * the same answer, so the panel never describes a page no visitor gets.
@@ -207,7 +207,7 @@ function sahaj_atlas_seo_route_document( $route ) {
  */
 function sahaj_atlas_seo_mount_answer() {
 	$start  = sahaj_atlas_start_route();
-	$answer = '' !== $start ? sahaj_atlas_seo_landing_answer( $start ) : null;
+	$answer = '' !== $start ? sahaj_atlas_seo_home_answer( $start ) : null;
 
 	return is_array( $answer ) ? $answer : sahaj_atlas_seo_fetch( '/' );
 }
@@ -224,7 +224,7 @@ function sahaj_atlas_seo_mount_answer() {
  * @param string $start The start route.
  * @return array|null
  */
-function sahaj_atlas_seo_landing_answer( $start ) {
+function sahaj_atlas_seo_home_answer( $start ) {
 	$answer = sahaj_atlas_seo_route_document( $start );
 
 	if ( null === $answer ) {
