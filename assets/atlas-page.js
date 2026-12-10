@@ -21,10 +21,10 @@
 	 * The out-of-flow bar inside a header that measures nothing, or null.
 	 *
 	 * ⚠ A header element can stay in flow and take its bar out of it: Astra prints a fixed
-	 * `.main-header-bar` inside `header#masthead`, which then has no height (sahajayoga.nl). The
-	 * first descendant with a height decides, as the first header does in `coveredTo()`, so an
-	 * absolute submenu further down never stands in for a bar. A hidden mobile header has no
-	 * descendant with a height, and still yields null.
+	 * `.main-header-bar` inside `header#masthead`, which then has no height (sahajayoga.nl). Only
+	 * the first visible box inside can be that bar, so an absolute submenu further down never
+	 * stands in for one. Where that box is in flow, or there is none, as in a hidden mobile header,
+	 * the answer is null and `coveredTo()` skips the header.
 	 *
 	 * @param {Element} header A header candidate whose own box has no height.
 	 * @return {Element|null}
@@ -32,10 +32,15 @@
 	function barInside( header ) {
 		var descendants = header.querySelectorAll( '*' )
 		var position
+		var rect
 		var i
 
 		for ( i = 0; i < descendants.length; i++ ) {
-			if ( descendants[ i ].getBoundingClientRect().height === 0 ) {
+			rect = descendants[ i ].getBoundingClientRect()
+
+			// ⚠ 1px, not 0: a `.screen-reader-text` skip link or label is an absolute 1px box
+			// that would otherwise be read as the bar.
+			if ( rect.height <= 1 || rect.width <= 1 ) {
 				continue
 			}
 
@@ -52,9 +57,9 @@
 	 *
 	 * ⚠ This guesses which element is the header, deliberately narrowly: the first `header`,
 	 * `#masthead`, `.site-header` or Elementor theme-builder header above the atlas, and only when
-	 * that one, or the bar inside it (`barInside()`), is out of flow. Elementor needs its own selector: a theme-builder header renders in
-	 * a plain `div`, so none of the other three reach it, and a transparent Elementor header is one
-	 * of the cases #40 reports.
+	 * that one, or the bar inside it (`barInside()`), is out of flow. Elementor needs its own
+	 * selector: a theme-builder header renders in a plain `div`, so none of the other three reach
+	 * it, and a transparent Elementor header is one of the cases #40 reports.
 	 *
 	 * Everything else above the atlas — an in-flow header, the admin bar, a notice, a breadcrumb
 	 * strip — pushes the element down, so the element's own box already measures it. An
