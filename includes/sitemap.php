@@ -157,60 +157,50 @@ function sahaj_atlas_sitemap_xml( $urls ) {
 }
 
 /**
- * The atlas URLs to publish.
- *
- * ⚠ The home view is folded on every read, never before the cache. The fold depends on the
- * start route and the Atlas page's address, which a volunteer changes without the endpoint knowing,
- * and nothing flushes the cache when they do.
+ * The atlas URLs to publish: the ones SahajCloud lists for this client, cached as it lists them,
+ * with the home view folded in.
  *
  * @param bool $force Skip the cache.
  * @return array<int, array{loc:string, lastmod:string}>
  */
 function sahaj_atlas_sitemap_urls( $force = false ) {
-	return sahaj_atlas_sitemap_fold_home( sahaj_atlas_sitemap_fetch( $force ) );
-}
-
-/**
- * The URLs SahajCloud lists for this client, as it lists them, cached.
- *
- * @param bool $force Skip the cache.
- * @return array<int, array{loc:string, lastmod:string}>
- */
-function sahaj_atlas_sitemap_fetch( $force = false ) {
 	$cached = $force ? false : get_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT );
 
 	if ( is_array( $cached ) ) {
-		return $cached;
+		$urls = $cached;
+	} else {
+		$response = wp_remote_get(
+			SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap',
+			array(
+				'timeout' => 15,
+				'headers' => array(
+					'Authorization' => 'clients API-Key ' . sahaj_atlas_api_key(),
+					'Accept'        => 'application/json',
+				),
+			)
+		);
+
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			/*
+			 * ⚠ Cache the failure briefly, never for the full window. Crawlers fetch a sitemap and
+			 * retry it. With no caching, every request here becomes a new request to a flapping
+			 * upstream. With the full window instead, one bad minute leaves the sitemap dead for six
+			 * hours after the fix.
+			 */
+			set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, array(), 5 * MINUTE_IN_SECONDS );
+
+			$urls = array();
+		} else {
+			$urls = sahaj_atlas_sitemap_rows( json_decode( (string) wp_remote_retrieve_body( $response ), true ) );
+
+			set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, $urls, SAHAJ_ATLAS_SITEMAP_TTL );
+		}
 	}
 
-	$response = wp_remote_get(
-		SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap',
-		array(
-			'timeout' => 15,
-			'headers' => array(
-				'Authorization' => 'clients API-Key ' . sahaj_atlas_api_key(),
-				'Accept'        => 'application/json',
-			),
-		)
-	);
-
-	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-		/*
-		 * ⚠ Cache the failure briefly, never for the full window. Crawlers fetch a sitemap and
-		 * retry it. With no caching, every request here becomes a new request to a flapping
-		 * upstream. With the full window instead, one bad minute leaves the sitemap dead for six
-		 * hours after the fix.
-		 */
-		set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, array(), 5 * MINUTE_IN_SECONDS );
-
-		return array();
-	}
-
-	$urls = sahaj_atlas_sitemap_rows( json_decode( (string) wp_remote_retrieve_body( $response ), true ) );
-
-	set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, $urls, SAHAJ_ATLAS_SITEMAP_TTL );
-
-	return $urls;
+	// ⚠ The home view is folded on every read, never before the cache. The fold depends on the
+	// start route and the Atlas page's address, which a volunteer changes without the endpoint
+	// knowing, and nothing flushes the cache when they do.
+	return sahaj_atlas_sitemap_fold_home( $urls );
 }
 
 /**
