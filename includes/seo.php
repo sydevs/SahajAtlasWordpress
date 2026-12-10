@@ -250,14 +250,7 @@ function sahaj_atlas_seo_world_answer( $answer ) {
 		return $answer;
 	}
 
-	$mount = sahaj_atlas_mount_url();
-
-	return sahaj_atlas_seo_retarget(
-		$answer,
-		sahaj_atlas_path_routing_viable()
-			? untrailingslashit( $mount ) . SAHAJ_ATLAS_WORLD_ROUTE
-			: add_query_arg( SAHAJ_ATLAS_ROUTE_PARAM, SAHAJ_ATLAS_WORLD_ROUTE, $mount )
-	);
+	return sahaj_atlas_seo_retarget( $answer, sahaj_atlas_spelled_out_url( SAHAJ_ATLAS_WORLD_ROUTE ) );
 }
 
 /**

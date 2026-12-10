@@ -347,25 +347,51 @@ function sahaj_atlas_is_mount_url( $url ) {
 }
 
 /**
- * The `sahaj_atlas_url_key()`s of the two addresses a route is spelled out at on this site:
- * `{mount}{route}` under path routing and `{mount}?atlas={route}` under query routing.
+ * The address a route is spelled out at on this site: `{mount}{route}` in path routing,
+ * `{mount}?atlas={route}` in query routing.
+ *
+ * ⚠ A mount that carries a query (`/?page_id=7`) cannot be extended by a path, whatever the
+ * permalink structure allows, so it spells both shapes the query way.
+ *
+ * @param string      $route   A route, with its leading slash.
+ * @param string|null $routing `path` or `query` to ask for one shape, null for the one this site
+ *                             serves.
+ * @return string An absolute URL, or an empty string with no Atlas page.
+ */
+function sahaj_atlas_spelled_out_url( $route, $routing = null ) {
+	$mount = sahaj_atlas_mount_url();
+
+	if ( '' === $mount ) {
+		return '';
+	}
+
+	$path = null === $routing ? sahaj_atlas_path_routing_viable() : 'path' === $routing;
+
+	return ( $path && false === strpos( $mount, '?' ) )
+		? untrailingslashit( $mount ) . $route
+		: add_query_arg( SAHAJ_ATLAS_ROUTE_PARAM, $route, $mount );
+}
+
+/**
+ * The `sahaj_atlas_url_key()`s of both addresses a route is spelled out at on this site.
+ *
+ * ⚠ Both shapes, never only the one this site serves. SahajCloud composes a canonical from its own
+ * routing probe's verdict (`src/lib/atlas/canonicalUrl.ts`), which can say `path` where
+ * `sahaj_atlas_path_routing_viable()` refuses it — a front-page atlas above all.
  *
  * @param string $route A route, with its leading slash.
  * @return string[]
  */
 function sahaj_atlas_spelled_out_keys( $route ) {
-	$mount = sahaj_atlas_mount_url();
-
-	if ( '' === $mount ) {
-		return array();
-	}
-
-	$urls = array( add_query_arg( SAHAJ_ATLAS_ROUTE_PARAM, $route, $mount ) );
-
-	// A mount that carries a query (`/?page_id=7`) cannot be extended by a path.
-	if ( false === strpos( $mount, '?' ) ) {
-		$urls[] = untrailingslashit( $mount ) . $route;
-	}
+	$urls = array_filter(
+		array_unique(
+			array(
+				sahaj_atlas_spelled_out_url( $route, 'query' ),
+				sahaj_atlas_spelled_out_url( $route, 'path' ),
+			)
+		),
+		'strlen'
+	);
 
 	return array_map( 'sahaj_atlas_url_key', $urls );
 }
