@@ -4,7 +4,7 @@ Tags: meditation, map, events, classes
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,15 @@ Settings → Sahaj Atlas names where the map rendered. If that row is red, send 
 maintainers.
 
 == Changelog ==
+
+= 0.4.1 =
+* Fixed: on a theme whose menu bar stays fixed at the top of the screen, such as some Astra sites,
+  the Atlas page now starts below that bar. The bar covered the atlas's heading, and sometimes the
+  buttons above the map, so the page looked as if it were already scrolled down.
+* Fixed: the status panel under Settings → Sahaj Atlas no longer reports a problem with your
+  domain when your site is registered as "example.org" and opens at "www.example.org", or the
+  other way round. The map already worked there. An address pasted into "Atlas page opens at"
+  with either spelling is now kept too.
 
 = 0.4.0 =
 * Changed: the atlas now sizes itself. On the Atlas page and in your own pages it is as tall as
