@@ -192,8 +192,8 @@ $sahaj_bb_settings = sahaj_bb_find(
 			'',
 			0,
 			array(
-				'atlas' => 'https://sahajatlas.com/gb/london',
-				'map'   => '0',
+				'home' => 'https://sahajatlas.com/gb/london',
+				'map'  => '0',
 			)
 		),
 	)
@@ -205,6 +205,12 @@ sahaj_ok( 'the select\'s "0" asks for the list alone', false === $sahaj_bb_setti
 sahaj_ok(
 	'a module with no map setting shows the map',
 	true === sahaj_bb_find( array( 'module' => sahaj_bb_module( '' ) ) )['map']
+);
+
+sahaj_is(
+	'a module saved before the rename still opens where it did',
+	'/fr',
+	sahaj_bb_find( array( 'module' => sahaj_bb_module( '', 0, array( 'atlas' => '/fr' ) ) ) )['home']
 );
 
 // ---------------------------------------------------------------------------------------------
