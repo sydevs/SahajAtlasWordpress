@@ -518,9 +518,10 @@ function measure(band) {
   const headers = [...document.querySelectorAll('header, #page-top, #masthead, .site-header, [data-elementor-type="header"], #wpadminbar')]
     .filter((node) => !element.contains(node))
     // ⚠ A header whose bar is fixed occupies nothing: Fluida's desktop `<header id="masthead">`
-    // measures 0px, with its menu in a fixed child. Measure the children then, or the masthead
-    // reads as gone.
-    .flatMap((node) => (node.getBoundingClientRect().height > 0 ? [node] : [...node.children]))
+    // measures 0px, with its menu in a fixed child, and Astra's `.main-header-bar` sits a level
+    // deeper again. Measure every descendant then, or the masthead reads as gone and the header
+    // assertions pass with nothing to judge.
+    .flatMap((node) => (node.getBoundingClientRect().height > 0 ? [node] : [...node.querySelectorAll('*')]))
     .map((node) => node.getBoundingClientRect())
     .filter((box) => box.height > 0 && box.top < rect.top + 1)
   const headerBottom = headers.length ? Math.max(...headers.map((box) => box.bottom)) : null
