@@ -68,7 +68,9 @@ function ok(label, condition, detail = '') {
  * viewport pixels — so a scrolled scene leaves those alone. `hidden` gives it the empty box a
  * responsive theme's out-of-breakpoint header reports, `inside` puts the header within the atlas
  * element as the widget's own markup, `wraps` puts the atlas inside the header, and `after` puts
- * the header below the atlas in document order.
+ * the header below the atlas in document order. `boxes` are the header's descendants in document
+ * order, 1000px wide unless a box says: Astra's fixed `.main-header-bar` inside an in-flow
+ * `header#masthead` of no height is one. A `hidden` header's boxes report no size either.
  *
  * The element's top follows one rule: `base + max(parentMargin, offset)`, where `base` is
  * `inflowTop` less the parent margin. A `parentMargin` therefore models the margin collapsing that
@@ -80,7 +82,7 @@ function ok(label, condition, detail = '') {
  * @param {number} [scene.scrollY]
  * @param {number} [scene.innerHeight] The viewport height. 720 unless a scene cares.
  * @param {boolean} [scene.inFooter] Where the script is loaded. The shipped position unless a scene says.
- * @param {Array<{position: string, top: number, height: number, hidden?: boolean, inside?: boolean, wraps?: boolean, after?: boolean}>} [scene.headers]
+ * @param {Array<{position: string, top: number, height: number, hidden?: boolean, inside?: boolean, wraps?: boolean, after?: boolean, boxes?: Array<{position: string, top: number, height: number, width?: number}>}>} [scene.headers]
  * @param {() => void} [mutate] Changes the scene once it has settled, to settle it again.
  */
 function run(scene, mutate) {
@@ -105,8 +107,21 @@ function run(scene, mutate) {
     getBoundingClientRect: () => ({ top: elementTop() - scrollY }),
   }
 
+  /** A box's rect in viewport pixels: a `fixed` one ignores the scroll, as a browser's does. */
+  const rectOf = (box, hidden) => {
+    if (hidden) return { top: 0, bottom: 0, height: 0, width: 0 }
+    const shift = box.position === 'fixed' ? 0 : scrollY
+    const top = box.top - shift
+    return { top, bottom: top + box.height, height: box.height, width: box.width ?? 1000 }
+  }
+
   const nodes = headers.map((header) => ({
     position: header.position,
+    querySelectorAll: () =>
+      (header.boxes ?? []).map((box) => ({
+        position: box.position,
+        getBoundingClientRect: () => rectOf(box, header.hidden),
+      })),
     contains: () => header.wraps === true,
     // What a browser answers for "where is the atlas, relative to this header": 4 is FOLLOWING,
     // 2 is PRECEDING, 8 is CONTAINS, 16 is CONTAINED_BY.
@@ -115,11 +130,7 @@ function run(scene, mutate) {
       if (header.wraps) return 4 | 16
       return header.after ? 2 : 4
     },
-    getBoundingClientRect: () => {
-      if (header.hidden) return { top: 0, bottom: 0, height: 0 }
-      const shift = header.position === 'fixed' ? 0 : scrollY
-      return { top: header.top - shift, bottom: header.top + header.height - shift, height: header.height }
-    },
+    getBoundingClientRect: () => rectOf(header, header.hidden),
   }))
 
   const context = createContext({
@@ -263,6 +274,50 @@ scene(
   { offset: '100px' }
 )
 
+// sahajayoga.nl on Astra: `header#masthead` and the `.main-header-bar-wrap` in it stay in flow
+// with no height, and the `.main-header-bar` inside that is fixed.
+const ASTRA_BAR = { position: 'fixed', top: 0, height: 85 }
+const NO_HEIGHT = { position: 'relative', top: 0, height: 0 }
+
+scene(
+  'a fixed bar inside a header of no height is cleared',
+  { inflowTop: 0, headers: [{ ...NO_HEIGHT, boxes: [NO_HEIGHT, ASTRA_BAR] }] },
+  { offset: '85px' }
+)
+
+scene(
+  'an absolute bar inside a header of no height is read in document pixels',
+  {
+    inflowTop: 0,
+    scrollY: 500,
+    headers: [{ ...NO_HEIGHT, boxes: [{ position: 'absolute', top: 0, height: 85 }] }],
+  },
+  { offset: '85px' }
+)
+
+scene(
+  'a visually hidden 1px box before the bar is not read as the bar',
+  {
+    inflowTop: 0,
+    headers: [
+      { ...NO_HEIGHT, boxes: [{ position: 'absolute', top: 0, height: 1, width: 1 }, ASTRA_BAR] },
+    ],
+  },
+  { offset: '85px' }
+)
+
+scene(
+  'a fixed bar inside a hidden mobile header does not decide for the visible header below it',
+  {
+    inflowTop: 0,
+    headers: [
+      { ...NO_HEIGHT, hidden: true, boxes: [{ position: 'fixed', top: 0, height: 60 }] },
+      { position: 'fixed', top: 0, height: 100 },
+    ],
+  },
+  { offset: '100px' }
+)
+
 scene(
   'a header reaching exactly half the screen is still cleared',
   { inflowTop: 50, innerHeight: 720, headers: [{ position: 'fixed', top: 0, height: 360 }] },
@@ -284,6 +339,15 @@ scene(
 )
 
 scene('a page with no header at all', { inflowTop: 0 }, { offset: '0px' })
+
+scene(
+  'an in-flow box first inside a header of no height leaves the bar after it unread',
+  {
+    inflowTop: 0,
+    headers: [{ ...NO_HEIGHT, boxes: [{ position: 'static', top: 0, height: 85 }, ASTRA_BAR] }],
+  },
+  { offset: '0px' }
+)
 
 scene(
   'a fixed bar pinned to the bottom of the viewport is not a header',
