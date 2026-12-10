@@ -375,7 +375,7 @@ function sahaj_atlas_check_allowed_domains( $client ) {
  * volunteer sees their own description replaced, and the plugin that replaced it says nothing. So
  * this check names the side that owns it, either way, and shows the title a visitor would get.
  *
- * ⚠ The read is `sahaj_atlas_seo_fetch()`, the same call the front end makes, so a failure here is
+ * ⚠ The read is `sahaj_atlas_seo_mount_answer()`, the same call the front end makes, so a failure here is
  * the failure a visitor gets rather than a second opinion about it. It asks in the admin's own
  * language, which is not always the site's — the panel is for the person reading it, and the cache
  * slot is keyed per locale, so this warms the admin's own slot rather than the visitor's.
@@ -401,7 +401,7 @@ function sahaj_atlas_check_page_description( $client ) {
 		return sahaj_atlas_check_idle( $label );
 	}
 
-	$answer = sahaj_atlas_seo_fetch( '/' );
+	$answer = sahaj_atlas_seo_mount_answer();
 	$title  = is_array( $answer ) ? sahaj_atlas_seo_get( $answer, 'title' ) : '';
 
 	if ( '' === $title ) {
@@ -426,7 +426,7 @@ function sahaj_atlas_check_page_description( $client ) {
 	 * to describe — and the one person who could report the misconfiguration would never see it. A
 	 * warning, not a failure: the host's own description is still there, exactly as before.
 	 */
-	if ( sahaj_atlas_seo_root_points_elsewhere( $answer ) ) {
+	if ( sahaj_atlas_seo_root_points_elsewhere( $answer, '/' ) ) {
 		return array(
 			'status' => 'warn',
 			'label'  => $label,
@@ -779,7 +779,7 @@ function sahaj_atlas_page_probe() {
 	}
 
 	$response = wp_remote_get(
-		(string) get_permalink( sahaj_atlas_page_id() ),
+		sahaj_atlas_mount_url(),
 		array(
 			'timeout'     => 10,
 			'redirection' => 3,

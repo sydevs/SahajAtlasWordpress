@@ -159,10 +159,24 @@ function sahaj_atlas_sitemap_xml( $urls ) {
 /**
  * The atlas URLs to publish.
  *
+ * ⚠ The landing route is folded on every read, never before the cache. The fold depends on the
+ * start route and the Atlas page's address, which a volunteer changes without the endpoint knowing,
+ * and nothing flushes the cache when they do.
+ *
  * @param bool $force Skip the cache.
  * @return array<int, array{loc:string, lastmod:string}>
  */
 function sahaj_atlas_sitemap_urls( $force = false ) {
+	return sahaj_atlas_sitemap_fold_landing( sahaj_atlas_sitemap_fetch( $force ) );
+}
+
+/**
+ * The URLs SahajCloud lists for this client, as it lists them, cached.
+ *
+ * @param bool $force Skip the cache.
+ * @return array<int, array{loc:string, lastmod:string}>
+ */
+function sahaj_atlas_sitemap_fetch( $force = false ) {
 	$cached = $force ? false : get_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT );
 
 	if ( is_array( $cached ) ) {
@@ -234,7 +248,7 @@ function sahaj_atlas_sitemap_rows( $body ) {
 		);
 	}
 
-	return sahaj_atlas_sitemap_fold_landing( $urls );
+	return $urls;
 }
 
 /**
@@ -244,60 +258,60 @@ function sahaj_atlas_sitemap_rows( $body ) {
  * `{mount}?atlas={start}` — names the same view as the mount page and 301s there. SahajCloud does
  * not know the start route and lists the route under its spelled-out address, and the mount page
  * itself may be listed too. A crawler must be handed neither a URL that redirects nor the same page
- * twice, so the spelled-out rows fold into one mount row: the one SahajCloud already listed, else
- * the Atlas page's own permalink. That is the address `sahaj_atlas_seo_landing_answer()` canonicalises
- * the page to. A client whose home region is the start route is already listed as the mount page,
- * and only the duplicates are dropped. With no start route this changes nothing.
+ * twice, so the spelled-out rows fold into one mount row, in the place of the first of them: its
+ * address is the one SahajCloud already listed, else the Atlas page's own permalink, which is what
+ * `sahaj_atlas_seo_landing_answer()` canonicalises the page to. A client whose home region is the
+ * start route is already listed as the mount page, and only the duplicates are dropped. With no
+ * start route this changes nothing.
  *
  * @param array<int, array{loc:string, lastmod:string}> $urls Rows that survived the host check.
  * @return array<int, array{loc:string, lastmod:string}>
  */
 function sahaj_atlas_sitemap_fold_landing( $urls ) {
 	$start = sahaj_atlas_start_route();
-	$mount = sahaj_atlas_mount_url();
 
-	if ( '' === $start || '' === $mount ) {
+	if ( '' === $start ) {
 		return $urls;
 	}
 
+	$mount     = sahaj_atlas_mount_url();
 	$mount_key = sahaj_atlas_url_key( $mount );
-	$spelled   = array_map( 'sahaj_atlas_url_key', sahaj_atlas_spelled_out_urls( $start ) );
-	$kept      = null;
-	$listed    = false;
-	$out       = array();
+
+	if ( '' === $mount_key ) {
+		return $urls;
+	}
+
+	$names = array_merge( array( $mount_key ), sahaj_atlas_spelled_out_keys( $start ) );
+	$page  = array();
+	$loc   = '';
+	$out   = array();
 
 	foreach ( $urls as $url ) {
 		$key = sahaj_atlas_url_key( $url['loc'] );
 
-		if ( $key !== $mount_key && ! in_array( $key, $spelled, true ) ) {
+		if ( ! in_array( $key, $names, true ) ) {
 			$out[] = $url;
 
 			continue;
 		}
 
-		// The first row for this page stays, in its own spelling when it is already the mount's.
-		if ( null === $kept ) {
-			$kept   = count( $out );
-			$listed = $key === $mount_key;
-			$out[]  = array(
-				'loc'     => $key === $mount_key ? $url['loc'] : sahaj_atlas_encode_url( $mount ),
-				'lastmod' => $url['lastmod'],
-			);
+		$page[]      = $url;
+		$out['page'] = null; // Holds the place of the first row naming the page.
 
-			continue;
-		}
-
-		if ( ! $listed && $key === $mount_key ) {
-			$out[ $kept ]['loc'] = $url['loc'];
-			$listed              = true;
-		}
-
-		if ( $url['lastmod'] > $out[ $kept ]['lastmod'] ) {
-			$out[ $kept ]['lastmod'] = $url['lastmod'];
+		// SahajCloud's own spelling of the mount page wins, wherever it lists it.
+		if ( '' === $loc && $key === $mount_key ) {
+			$loc = $url['loc'];
 		}
 	}
 
-	return $out;
+	if ( $page ) {
+		$out['page'] = array(
+			'loc'     => '' !== $loc ? $loc : sahaj_atlas_encode_url( $mount ),
+			'lastmod' => sahaj_atlas_latest_lastmod( $page ),
+		);
+	}
+
+	return array_values( $out );
 }
 
 /**

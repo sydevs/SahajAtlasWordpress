@@ -75,6 +75,18 @@ define( 'SAHAJ_ATLAS_ROUTE_VAR', 'sahaj_atlas_route' );
  */
 define( 'SAHAJ_ATLAS_ROUTE_PARAM', 'atlas' );
 
+/**
+ * The reserved route of the world list.
+ *
+ * ⚠ This is `worldRoute` in the shared URL contract, which `tests/contract.php` pins it to. When the
+ * Atlas page opens on a landing route (the start route, else the client's home region), that route
+ * is the mount page and the world list lives here: `{mount}/world` under path routing,
+ * `?atlas=/world` under query routing. It is an ordinary atlas route to this plugin —
+ * `sahaj_atlas_parse_request()` claims it like any other — and never a landing route, so nothing
+ * redirects it.
+ */
+define( 'SAHAJ_ATLAS_WORLD_ROUTE', '/world' );
+
 require_once SAHAJ_ATLAS_DIR . 'includes/embed.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/page.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/routing.php';

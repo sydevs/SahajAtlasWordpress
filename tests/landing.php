@@ -21,7 +21,10 @@ function sahaj_landing_seed( $route, $answer ) {
 }
 
 /**
- * A region answer, as SahajCloud writes one.
+ * A region answer, as SahajCloud writes one: the fixture's own, with what differs by route.
+ *
+ * ⚠ The locale rows join with `&` once the canonical carries a query, as SahajCloud's
+ * `hreflangAlternates()` does, so the query-routed shape is the one a real answer has.
  *
  * @param string $route     The route it describes.
  * @param string $canonical Its canonical.
@@ -29,22 +32,23 @@ function sahaj_landing_seed( $route, $answer ) {
  * @return array
  */
 function sahaj_landing_region( $route, $canonical, $name = 'Netherlands' ) {
-	return array(
-		'type'        => 'region',
-		'id'          => 7,
-		'route'       => $route,
-		'locale'      => 'en',
-		'title'       => "Free meditation classes in $name",
-		'description' => "Classes in $name.",
-		'canonical'   => $canonical,
-		'alternates'  => array(
-			array( 'hreflang' => 'en', 'href' => $canonical ),
-			array( 'hreflang' => 'nl', 'href' => $canonical . '?locale=nl' ),
-		),
-		'openGraph'   => array( 'og:url' => $canonical, 'og:title' => $name ),
-		'jsonLd'      => wp_json_encode( array( '@type' => 'Place', 'url' => $canonical, 'sub' => $canonical . '/amsterdam' ) ),
-		'breadcrumbs' => array(),
-		'content'     => array( 'name' => $name, 'subtitle' => null, 'level' => 'country', 'events' => array(), 'eventCount' => 0 ),
+	$join = false === strpos( $canonical, '?' ) ? '?' : '&';
+
+	return array_replace(
+		$GLOBALS['sahaj_land_region'],
+		array(
+			'route'       => $route,
+			'title'       => "Free meditation classes in $name",
+			'description' => "Classes in $name.",
+			'canonical'   => $canonical,
+			'alternates'  => array(
+				array( 'hreflang' => 'nl', 'href' => $canonical . $join . 'locale=nl' ),
+				array( 'hreflang' => 'x-default', 'href' => $canonical ),
+			),
+			'openGraph'   => array( 'og:url' => $canonical, 'og:title' => $name ),
+			'jsonLd'      => wp_json_encode( array( '@type' => 'Place', 'url' => $canonical, 'sub' => $canonical . '/amsterdam' ) ),
+			'content'     => array( 'name' => $name, 'subtitle' => null, 'level' => 'country', 'events' => array(), 'eventCount' => 0 ),
+		)
 	);
 }
 
@@ -80,6 +84,8 @@ $GLOBALS['wp_query'] = sahaj_query_page();
 
 $sahaj_land_mount = home_url( '/find-a-class/' );
 $sahaj_land_root  = $sahaj_seo_fixture['root'];
+
+$GLOBALS['sahaj_land_region'] = $sahaj_seo_fixture['answer'];
 
 // ---------------------------------------------------------------------------------------------
 
@@ -196,7 +202,6 @@ sahaj_landing_seed( '/nl', sahaj_landing_region( '/nl', $sahaj_land_mount ) );
 sahaj_is( 'an answer is a landing when it describes the route and names the mount', $sahaj_land_mount, sahaj_atlas_landing_redirect_target() );
 
 update_option( SAHAJ_ATLAS_OPTION_KEY, '' );
-delete_transient( sahaj_atlas_seo_slot( '/nl' ) );
 sahaj_is( 'with no key there is nothing to ask, and no redirect', '', sahaj_atlas_landing_redirect_target() );
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'test-key-123' );
 
@@ -216,14 +221,16 @@ foreach ( array( 'path' => $sahaj_land_path_form, 'query' => $sahaj_land_query_f
 
 	$sahaj_land_seo = $GLOBALS['sahaj_atlas_seo'];
 
-	sahaj_is( "owned, $shape: the page takes the start route's document", 'Free meditation classes in Netherlands', isset( $sahaj_land_seo['title'] ) ? $sahaj_land_seo['title'] : null );
+	sahaj_is( "owned, $sahaj_land_shape: the page takes the start route's document", 'Free meditation classes in Netherlands', isset( $sahaj_land_seo['title'] ) ? $sahaj_land_seo['title'] : null );
 	sahaj_is( 'and its canonical is the mount page', $sahaj_land_mount, isset( $sahaj_land_seo['canonical'] ) ? $sahaj_land_seo['canonical'] : null );
 
 	$sahaj_land_head = sahaj_seo_head();
 
 	sahaj_ok( 'which is the one canonical printed', 1 === substr_count( $sahaj_land_head, 'rel="canonical"' ) && false !== strpos( $sahaj_land_head, 'rel="canonical" href="' . esc_url( $sahaj_land_mount ) . '"' ) );
 	sahaj_ok( 'og:url follows', false !== strpos( $sahaj_land_head, 'content="' . esc_attr( $sahaj_land_mount ) . '"' ) && false === strpos( $sahaj_land_head, $sahaj_land_spelled . '"' ) );
-	sahaj_ok( 'and an hreflang row keeps its own query', false !== strpos( $sahaj_land_head, 'hreflang="nl" href="' . esc_url( $sahaj_land_mount . '?locale=nl' ) . '"' ) );
+	sahaj_ok( 'and an hreflang row keeps its locale, joined to the mount', false !== strpos( $sahaj_land_head, 'hreflang="nl" href="' . esc_url( $sahaj_land_mount . '?locale=nl' ) . '"' ) );
+	sahaj_ok( 'and x-default is the mount', false !== strpos( $sahaj_land_head, 'hreflang="x-default" href="' . esc_url( $sahaj_land_mount ) . '"' ) );
+
 	$sahaj_land_ld = $sahaj_land_seo['jsonLd'];
 
 	sahaj_ok(
@@ -307,29 +314,79 @@ sahaj_is( 'the world list is described by the root document', $sahaj_land_root['
 
 // ---------------------------------------------------------------------------------------------
 
+sahaj_group( 'The status panel describes what the mount page shows' );
+
+$sahaj_land_client = array( 'name' => 'Test client' );
+
+sahaj_landing_reset();
+sahaj_landing_seed( '/', sahaj_landing_region( '/nl', $sahaj_land_mount ) );
+$sahaj_land_check = sahaj_atlas_check_page_description( $sahaj_land_client );
+
+sahaj_is( 'a home region answered at `/` is described', 'ok', $sahaj_land_check['status'] );
+sahaj_ok( 'by the title a visitor gets', false !== strpos( $sahaj_land_check['detail'], 'Free meditation classes in Netherlands' ) );
+
+// ⚠ The panel reports the refusal the front end makes, for a region document at `/` as for a root.
+sahaj_landing_seed( '/', sahaj_landing_region( '/nl', 'https://elsewhere.example.org/nl' ) );
+$sahaj_land_check = sahaj_atlas_check_page_description( $sahaj_land_client );
+
+sahaj_is( 'a region document at `/` naming another domain is a warning, as on the page (trap 15)', 'warn', $sahaj_land_check['status'] );
+sahaj_ok( 'and says another website owns it', false !== strpos( $sahaj_land_check['detail'], 'another website' ) );
+
+sahaj_landing_reset();
+sahaj_landing_start( '/nl' );
+sahaj_landing_seed( '/nl', sahaj_landing_region( '/nl', $sahaj_land_path_form ) );
+sahaj_landing_seed( '/', $sahaj_land_root );
+$sahaj_land_check = sahaj_atlas_check_page_description( $sahaj_land_client );
+
+sahaj_ok(
+	'with a start route, the title of the start route, not the root',
+	false !== strpos( $sahaj_land_check['detail'], 'Free meditation classes in Netherlands' ) && false === strpos( $sahaj_land_check['detail'], $sahaj_land_root['title'] )
+);
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'An address is the mount page by its key, not its spelling' );
+
+sahaj_ok( 'a missing trailing slash is the same page', sahaj_atlas_is_mount_url( untrailingslashit( $sahaj_land_mount ) ) );
+sahaj_ok( 'and so is the other scheme', sahaj_atlas_is_mount_url( set_url_scheme( $sahaj_land_mount, 'https' ) ) );
+sahaj_ok( 'a query makes it another address', ! sahaj_atlas_is_mount_url( $sahaj_land_mount . '?atlas=/nl' ) );
+sahaj_ok( 'a deeper path is another page', ! sahaj_atlas_is_mount_url( untrailingslashit( $sahaj_land_mount ) . '/nl' ) );
+sahaj_ok( 'the www twin is another host, as it is to the trap 15 guard', ! sahaj_atlas_is_mount_url( preg_replace( '#^(https?://)#', '$1www.', $sahaj_land_mount ) ) );
+sahaj_ok( 'a value that is no URL is no page', ! sahaj_atlas_is_mount_url( '' ) && ! sahaj_atlas_is_mount_url( '/find-a-class/' ) );
+sahaj_is( 'raw and encoded letters are one key', sahaj_atlas_url_key( 'https://h.example/bg/%D1%81' ), sahaj_atlas_url_key( 'https://h.example/bg/с' ) );
+sahaj_is( 'an encoded slash is no path separator, so it names no page', '', sahaj_atlas_url_key( 'https://h.example/a%2Fb' ) );
+sahaj_is( 'the order of the query is not part of the key', sahaj_atlas_url_key( 'https://h.example/p?a=1&b=2' ), sahaj_atlas_url_key( 'https://h.example/p?b=2&a=1' ) );
+
+// ---------------------------------------------------------------------------------------------
+
 sahaj_group( 'The sitemap lists the landing route once, as the mount page' );
 
-$sahaj_land_host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-$sahaj_land_base = "https://$sahaj_land_host/find-a-class";
-$sahaj_land_rows = function ( $locs ) use ( $sahaj_land_host ) {
-	return array(
-		'urls' => array_map(
-			function ( $loc ) {
-				return array( 'loc' => $loc[0], 'lastmod' => $loc[1] );
-			},
-			$locs
-		),
-	);
-};
-$sahaj_land_locs = function ( $rows ) {
-	return array_column( $rows, 'loc' );
-};
+$sahaj_land_base = 'https://' . wp_parse_url( home_url(), PHP_URL_HOST ) . '/find-a-class';
 
-update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, '' );
+/**
+ * Cache these rows as SahajCloud listed them, then read what the sitemap would publish.
+ *
+ * @param array $pairs Rows as `array( loc, lastmod )`.
+ * @return array<int, array{loc:string, lastmod:string}>
+ */
+function sahaj_landing_sitemap( $pairs ) {
+	$rows = array_map(
+		function ( $pair ) {
+			return array( 'loc' => $pair[0], 'lastmod' => $pair[1] );
+		},
+		$pairs
+	);
+
+	set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, $rows, HOUR_IN_SECONDS );
+
+	return sahaj_atlas_sitemap_urls();
+}
+
+sahaj_landing_reset();
 sahaj_is(
 	'with no start route nothing is folded',
 	array( "$sahaj_land_base/nl", "$sahaj_land_base/nl/amsterdam" ),
-	$sahaj_land_locs( sahaj_atlas_sitemap_rows( $sahaj_land_rows( array( array( "$sahaj_land_base/nl", '' ), array( "$sahaj_land_base/nl/amsterdam", '' ) ) ) ) )
+	array_column( sahaj_landing_sitemap( array( array( "$sahaj_land_base/nl", '' ), array( "$sahaj_land_base/nl/amsterdam", '' ) ) ), 'loc' )
 );
 
 sahaj_landing_start( '/nl' );
@@ -337,26 +394,34 @@ sahaj_landing_start( '/nl' );
 sahaj_is(
 	'path form: the start route becomes the mount page, in place, and its descendants stay',
 	array( $sahaj_land_mount, "$sahaj_land_base/nl/amsterdam", "$sahaj_land_base/de" ),
-	$sahaj_land_locs( sahaj_atlas_sitemap_rows( $sahaj_land_rows( array( array( "$sahaj_land_base/nl", '2026-01-01' ), array( "$sahaj_land_base/nl/amsterdam", '' ), array( "$sahaj_land_base/de", '' ) ) ) ) )
+	array_column( sahaj_landing_sitemap( array( array( "$sahaj_land_base/nl", '2026-01-01' ), array( "$sahaj_land_base/nl/amsterdam", '' ), array( "$sahaj_land_base/de", '' ) ) ), 'loc' )
 );
 
 sahaj_is(
 	'query form too',
 	array( $sahaj_land_mount ),
-	$sahaj_land_locs( sahaj_atlas_sitemap_rows( $sahaj_land_rows( array( array( "$sahaj_land_base/?atlas=/nl", '' ) ) ) ) )
+	array_column( sahaj_landing_sitemap( array( array( "$sahaj_land_base/?atlas=/nl", '' ) ) ), 'loc' )
 );
 
-$sahaj_land_both = sahaj_atlas_sitemap_rows( $sahaj_land_rows( array( array( "$sahaj_land_base/nl", '2026-02-01' ), array( $sahaj_land_base, '2026-01-01' ), array( "$sahaj_land_base/?atlas=/nl", '2026-03-01' ) ) ) );
+$sahaj_land_both = sahaj_landing_sitemap( array( array( "$sahaj_land_base/nl", '2026-02-01' ), array( $sahaj_land_base, '2026-01-01' ), array( "$sahaj_land_base/?atlas=/nl", '2026-03-01' ) ) );
 
-sahaj_is( 'a mount row SahajCloud already lists absorbs the spelled-out ones, in its own spelling', array( $sahaj_land_base ), $sahaj_land_locs( $sahaj_land_both ) );
+sahaj_is( 'a mount row SahajCloud already lists absorbs the spelled-out ones, in its own spelling', array( $sahaj_land_base ), array_column( $sahaj_land_both, 'loc' ) );
 sahaj_is( 'and keeps the newest lastmod', '2026-03-01', $sahaj_land_both[0]['lastmod'] );
 
 sahaj_is(
 	'a home region that is the start route is listed once',
 	array( $sahaj_land_base, "$sahaj_land_base/nl/amsterdam" ),
-	$sahaj_land_locs( sahaj_atlas_sitemap_rows( $sahaj_land_rows( array( array( $sahaj_land_base, '' ), array( "$sahaj_land_base/nl/amsterdam", '' ), array( $sahaj_land_base, '' ) ) ) ) )
+	array_column( sahaj_landing_sitemap( array( array( $sahaj_land_base, '' ), array( "$sahaj_land_base/nl/amsterdam", '' ), array( $sahaj_land_base, '' ) ) ), 'loc' )
 );
 
+// ⚠ The fold is read-time, so a start route saved after the rows were cached shows at once: nothing
+// flushes the cache when a volunteer saves the setting.
+sahaj_landing_sitemap( array( array( "$sahaj_land_base/nl", '' ) ) );
 update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, '' );
+sahaj_is( 'changing the start route re-folds the cached rows: cleared', array( "$sahaj_land_base/nl" ), array_column( sahaj_atlas_sitemap_urls(), 'loc' ) );
+
+sahaj_landing_start( '/nl' );
+sahaj_is( 'and set again', array( $sahaj_land_mount ), array_column( sahaj_atlas_sitemap_urls(), 'loc' ) );
+
+sahaj_atlas_flush_sitemap_cache();
 sahaj_landing_reset();
-$_GET = array();

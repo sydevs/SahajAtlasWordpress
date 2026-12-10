@@ -211,65 +211,75 @@ function sahaj_atlas_suppress_canonical_redirect( $redirect ) {
 }
 
 /**
- * The reserved route of the world list.
- *
- * ⚠ Read from the shared URL contract's `worldRoute`. When the Atlas page opens on a landing route
- * (the start route, else the client's home region), the mount page is that route and the world
- * list lives here: `{mount}/world` under path routing, `?atlas=/world` under query routing. It is
- * an ordinary atlas route to this plugin — `sahaj_atlas_parse_request()` claims it like any other,
- * and it is never a landing route, so nothing redirects it.
- */
-define( 'SAHAJ_ATLAS_WORLD_ROUTE', '/world' );
-
-/**
  * The Atlas page's own address, which is also the address of the route it opens on.
  *
  * @return string An absolute URL, or an empty string with no Atlas page.
  */
 function sahaj_atlas_mount_url() {
-	$id  = sahaj_atlas_page_id();
-	$url = $id ? get_permalink( $id ) : false;
+	$id = sahaj_atlas_page_id();
 
-	return is_string( $url ) ? $url : '';
+	return $id ? (string) get_permalink( $id ) : '';
 }
 
 /**
- * A URL reduced to what makes it the same page: host without `www.`, decoded path with no trailing
- * slash, and the query's arguments in a fixed order. The scheme is ignored.
+ * A URL reduced to what makes it the same page: the host as written, the decoded path with no
+ * trailing slash, and the query's arguments in a fixed order. The scheme is ignored.
  *
  * ⚠ Both sides of a compare go through this. A canonical arrives with whatever spelling SahajCloud
  * composed — a mount with or without its trailing slash, raw or percent-encoded letters — while
- * `get_permalink()` spells its own, so a byte compare misses with nothing to show for it (trap 29).
+ * `get_permalink()` spells its own, so a byte compare misses with nothing to show for it. The path
+ * is decoded through `sahaj_atlas_decode_route_path()` like every other (trap 29), and one it
+ * refuses names no page of ours.
+ *
+ * ⚠ The host is never folded with its www twin. `sahaj_atlas_is_local_url()` does not either, and
+ * an address this plugin would call foreign must not be called the mount page by a second rule.
  *
  * @param string $url An absolute URL.
- * @return string The key, or an empty string for a value with no host.
+ * @return string The key, or an empty string for a value naming no page.
  */
 function sahaj_atlas_url_key( $url ) {
 	$parts = wp_parse_url( (string) $url );
-	$host  = is_array( $parts ) && isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
 
-	if ( '' === $host ) {
+	if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
 		return '';
 	}
 
-	$path = isset( $parts['path'] ) ? rawurldecode( rtrim( (string) $parts['path'], '/' ) ) : '';
+	$raw  = isset( $parts['path'] ) ? untrailingslashit( (string) $parts['path'] ) : '';
+	$path = '' === $raw ? '' : sahaj_atlas_decode_route_path( $raw );
+
+	if ( '' !== $raw && '' === $path ) {
+		return '';
+	}
 
 	parse_str( isset( $parts['query'] ) ? (string) $parts['query'] : '', $args );
 	ksort( $args );
 
-	return preg_replace( '#^www\.#', '', $host ) . $path . '?' . http_build_query( $args );
+	return strtolower( (string) $parts['host'] ) . $path . '?' . http_build_query( $args );
 }
 
 /**
- * The two spellings a route has on this site, both of which name the same page.
+ * Is this address the Atlas page itself?
+ *
+ * @param string $url An absolute URL, such as a canonical.
+ * @return bool
+ */
+function sahaj_atlas_is_mount_url( $url ) {
+	$mount = sahaj_atlas_url_key( sahaj_atlas_mount_url() );
+
+	return '' !== $mount && sahaj_atlas_url_key( $url ) === $mount;
+}
+
+/**
+ * The `sahaj_atlas_url_key()`s of the two addresses a route is spelled out at on this site:
+ * `{mount}{route}` under path routing and `{mount}?atlas={route}` under query routing.
  *
  * @param string $route A route, with its leading slash.
- * @return string[] URLs: `{mount}{route}`, and `{mount}?atlas={route}`.
+ * @return string[]
  */
-function sahaj_atlas_spelled_out_urls( $route ) {
+function sahaj_atlas_spelled_out_keys( $route ) {
 	$mount = sahaj_atlas_mount_url();
 
-	if ( '' === $mount || '' === $route ) {
+	if ( '' === $mount ) {
 		return array();
 	}
 
@@ -280,7 +290,7 @@ function sahaj_atlas_spelled_out_urls( $route ) {
 		$urls[] = untrailingslashit( $mount ) . $route;
 	}
 
-	return $urls;
+	return array_map( 'sahaj_atlas_url_key', $urls );
 }
 
 /**
@@ -294,12 +304,11 @@ function sahaj_atlas_spelled_out_urls( $route ) {
  *   page. That is the client's home region. It is the cached answer `sahaj_atlas_seo_boot()` reads
  *   for the same route a moment later, so it costs no second request.
  *
- * ⚠ (b) is gated three ways, because a wrong "yes" 301s a view away. A root answer is never a
- * landing: a bare view route (`/search`) is answered with the root document. The answer must also
- * describe exactly the route asked, which is how `/search` is told from a region (`route` comes
- * back normalised, view segments dropped). And with a start route, (b) is off — L is the start
- * route and nothing else, whatever SahajCloud says of the home region. A failed or absent answer
- * is no answer: never a redirect.
+ * ⚠ (b) takes only `sahaj_atlas_seo_route_document()`, which is never a root document and always
+ * describes exactly the route asked: a bare view route (`/search`) is answered with the root
+ * document, and a wrong "yes" would 301 a view away. With a start route (b) is off — L is the
+ * start route and nothing else, whatever SahajCloud says of the home region. A failed or absent
+ * answer is no answer: never a redirect. The world list is never a landing route.
  *
  * @param string $route A cleaned route.
  * @return bool
@@ -315,14 +324,9 @@ function sahaj_atlas_route_is_landing( $route ) {
 		return $start === $route;
 	}
 
-	$answer = sahaj_atlas_seo_fetch( $route );
-	$mount  = sahaj_atlas_url_key( sahaj_atlas_mount_url() );
+	$answer = sahaj_atlas_seo_route_document( $route );
 
-	return is_array( $answer )
-		&& 'root' !== sahaj_atlas_seo_get( $answer, 'type' )
-		&& sahaj_atlas_seo_get( $answer, 'route' ) === $route
-		&& '' !== $mount
-		&& sahaj_atlas_url_key( sahaj_atlas_seo_get( $answer, 'canonical' ) ) === $mount;
+	return null !== $answer && sahaj_atlas_is_mount_url( sahaj_atlas_seo_get( $answer, 'canonical' ) );
 }
 
 /**
@@ -338,35 +342,29 @@ function sahaj_atlas_route_is_landing( $route ) {
  * @return string
  */
 function sahaj_atlas_landing_redirect_target() {
-	if ( is_admin() || ! sahaj_atlas_is_atlas_page() || ! sahaj_atlas_page_is_healthy() ) {
+	if ( is_admin() || ! sahaj_atlas_is_atlas_page() ) {
 		return '';
 	}
 
+	$route  = sahaj_atlas_current_route();
 	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared against two constants.
 
-	if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) {
+	// The cheap refusals first: the last of them may ask SahajCloud.
+	if ( '' === $route || ! in_array( $method, array( 'GET', 'HEAD' ), true ) || ! sahaj_atlas_page_is_healthy() || ! sahaj_atlas_route_is_landing( $route ) ) {
 		return '';
 	}
 
-	$route = sahaj_atlas_current_route();
 	$mount = sahaj_atlas_mount_url();
-
-	if ( '' === $mount || ! sahaj_atlas_route_is_landing( $route ) ) {
-		return '';
-	}
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request arguments, passed on through add_query_arg(), which escapes them.
 	$args = wp_unslash( $_GET );
 
-	if ( '' === sahaj_atlas_path_route() ) {
-		$raw = isset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) && is_string( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) ? $args[ SAHAJ_ATLAS_ROUTE_PARAM ] : '';
-
-		if ( strlen( $raw ) !== strcspn( $raw, '?#' ) ) {
-			return '';
-		}
-
-		unset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
+	// A query route is the plain address only when its value IS the route, with nothing nested in it.
+	if ( '' === sahaj_atlas_path_route() && ( ! isset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) || $args[ SAHAJ_ATLAS_ROUTE_PARAM ] !== $route ) ) {
+		return '';
 	}
+
+	unset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
 
 	// Core would strip these on the way to the pretty permalink; carrying them makes a second hop.
 	if ( false === strpos( $mount, '?' ) ) {

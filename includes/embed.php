@@ -295,7 +295,7 @@ function sahaj_atlas_route_from_input( $value ) {
 			return sahaj_atlas_clean_route( sahaj_atlas_decode_route_path( $path ) );
 		}
 
-		$page = sahaj_atlas_page_id() ? get_permalink( sahaj_atlas_page_id() ) : '';
+		$page = sahaj_atlas_mount_url();
 
 		// ⚠ Both sides are decoded before they are compared, as `sahaj_atlas_parse_request()`
 		// does. `$page` spells a non-ASCII slug in the hex `utf8_uri_encode()` chose, while a
