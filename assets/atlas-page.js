@@ -18,11 +18,41 @@
 	var observing = false
 
 	/**
+	 * The out-of-flow bar inside a header that measures nothing, or null.
+	 *
+	 * ⚠ A header element can stay in flow and take its bar out of it: Astra prints a fixed
+	 * `.main-header-bar` inside `header#masthead`, which then has no height (sahajayoga.nl). The
+	 * first descendant with a height decides, as the first header does in `coveredTo()`, so an
+	 * absolute submenu further down never stands in for a bar. A hidden mobile header has no
+	 * descendant with a height, and still yields null.
+	 *
+	 * @param {Element} header A header candidate whose own box has no height.
+	 * @return {Element|null}
+	 */
+	function barInside( header ) {
+		var descendants = header.querySelectorAll( '*' )
+		var position
+		var i
+
+		for ( i = 0; i < descendants.length; i++ ) {
+			if ( descendants[ i ].getBoundingClientRect().height === 0 ) {
+				continue
+			}
+
+			position = window.getComputedStyle( descendants[ i ] ).position
+
+			return position === 'fixed' || position === 'absolute' ? descendants[ i ] : null
+		}
+
+		return null
+	}
+
+	/**
 	 * How far down the page an out-of-flow site header reaches, in document pixels.
 	 *
 	 * ⚠ This guesses which element is the header, deliberately narrowly: the first `header`,
 	 * `#masthead`, `.site-header` or Elementor theme-builder header above the atlas, and only when
-	 * that one is out of flow. Elementor needs its own selector: a theme-builder header renders in
+	 * that one, or the bar inside it (`barInside()`), is out of flow. Elementor needs its own selector: a theme-builder header renders in
 	 * a plain `div`, so none of the other three reach it, and a transparent Elementor header is one
 	 * of the cases #40 reports.
 	 *
@@ -61,7 +91,13 @@
 			// hides it above its breakpoint, so the first candidate is routinely a box with no
 			// height — and deciding from that one leaves the visible header below it unmeasured.
 			if ( rect.height === 0 ) {
-				continue
+				candidate = barInside( candidate )
+
+				if ( ! candidate ) {
+					continue
+				}
+
+				rect = candidate.getBoundingClientRect()
 			}
 
 			position = window.getComputedStyle( candidate ).position
