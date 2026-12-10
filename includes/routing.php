@@ -349,8 +349,9 @@ function sahaj_atlas_landing_redirect_target() {
 	$route  = sahaj_atlas_current_route();
 	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared against two constants.
 
-	// The cheap refusals first: the last of them may ask SahajCloud.
-	if ( '' === $route || ! in_array( $method, array( 'GET', 'HEAD' ), true ) || ! sahaj_atlas_page_is_healthy() || ! sahaj_atlas_route_is_landing( $route ) ) {
+	// The cheap refusals first: the last of them may ask SahajCloud. A page with no key shows no map,
+	// and browsers keep a 301 for good, so nothing is redirected until the page can work.
+	if ( '' === $route || ! in_array( $method, array( 'GET', 'HEAD' ), true ) || '' === sahaj_atlas_api_key() || ! sahaj_atlas_page_is_healthy() || ! sahaj_atlas_route_is_landing( $route ) ) {
 		return '';
 	}
 

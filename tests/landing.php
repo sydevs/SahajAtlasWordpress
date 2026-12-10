@@ -125,6 +125,11 @@ $_SERVER['REQUEST_METHOD'] = 'POST';
 set_query_var( SAHAJ_ATLAS_ROUTE_VAR, '/nl' );
 sahaj_is( 'a POST is left alone', '', sahaj_atlas_landing_redirect_target() );
 $_SERVER['REQUEST_METHOD'] = 'GET';
+
+// A 301 is kept by browsers for good, so a page that cannot show its map yet redirects nothing.
+update_option( SAHAJ_ATLAS_OPTION_KEY, '' );
+sahaj_is( 'with no key nothing is redirected, whichever way the route is known', '', sahaj_atlas_landing_redirect_target() );
+update_option( SAHAJ_ATLAS_OPTION_KEY, 'test-key-123' );
 set_query_var( SAHAJ_ATLAS_ROUTE_VAR, '' );
 
 // Query routing.
@@ -342,7 +347,7 @@ sahaj_landing_seed( '/world', array_replace( $sahaj_land_root, array( 'canonical
 sahaj_set_query_route( '/world' );
 sahaj_atlas_seo_boot();
 
-sahaj_is( 'with plain permalinks it is the query-routed address', add_query_arg( 'atlas', '/world', $sahaj_land_plain ), $GLOBALS['sahaj_atlas_seo']['canonical'] );
+sahaj_is( 'with plain permalinks it is the query-routed address, spelled as SahajCloud spells it', $sahaj_land_plain . '&atlas=/world', $GLOBALS['sahaj_atlas_seo']['canonical'] );
 
 sahaj_set_permalink_structure( '/%postname%/' );
 
