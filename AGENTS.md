@@ -175,8 +175,10 @@ story. Name the function, never a line number: a line number moves with every ed
     fires for a margin it wrote, and the body observer is not guaranteed to be attached. Two bounds
     are load-bearing. The offset is clamped, or a theme that refuses the margin spins the
     measurement loop forever. And a header reaching past half the screen is refused outright: a
-    `position: fixed; bottom: 0` toolbar is not a bar across the top. See `assets/atlas-page.css`,
-    and `coveredTo()` and `measure()` in `assets/atlas-page.js`.
+    `position: fixed; bottom: 0` toolbar is not a bar across the top. A header element with no
+    height of its own is read through the out-of-flow bar inside it, as Astra prints one. See
+    `assets/atlas-page.css`, and `coveredTo()`, `barInside()` and `measure()` in
+    `assets/atlas-page.js`.
 23. Owning `<title>` takes a priority *and* a printer. Yoast registers
     `pre_get_document_title` at 15, with a callback that takes no argument and so discards
     whatever ran before it — any priority below the highest vendor's loses. It also removes core's
