@@ -21,6 +21,19 @@ function sahaj_landing_seed( $route, $answer ) {
 }
 
 /**
+ * A URL as SahajCloud writes it inside `jsonLd`: slashes bare, and `&` spelled as an escape.
+ *
+ * ⚠ Written out here, never through `sahaj_atlas_seo_json_string()`: a test that builds its input
+ * with the code it tests agrees with it whatever the producer does.
+ *
+ * @param string $url A URL.
+ * @return string
+ */
+function sahaj_landing_ld_url( $url ) {
+	return str_replace( '&', '\u0026', $url );
+}
+
+/**
  * A region answer, as SahajCloud writes one: the fixture's own, with what differs by route.
  *
  * ⚠ The locale rows join with `&` once the canonical carries a query, as SahajCloud's
@@ -46,7 +59,7 @@ function sahaj_landing_region( $route, $canonical, $name = 'Netherlands' ) {
 				array( 'hreflang' => 'x-default', 'href' => $canonical ),
 			),
 			'openGraph'   => array( 'og:url' => $canonical, 'og:title' => $name ),
-			'jsonLd'      => wp_json_encode( array( '@type' => 'Place', 'url' => $canonical, 'sub' => $canonical . '/amsterdam' ) ),
+			'jsonLd'      => '{"@type":"Place","url":"' . sahaj_landing_ld_url( $canonical ) . '","sub":"' . sahaj_landing_ld_url( $canonical . '/amsterdam' ) . '"}',
 			'content'     => array( 'name' => $name, 'subtitle' => null, 'level' => 'country', 'events' => array(), 'eventCount' => 0 ),
 		)
 	);
@@ -275,10 +288,11 @@ foreach ( array( 'path' => $sahaj_land_path_form, 'query' => $sahaj_land_query_f
 
 	sahaj_ok(
 		'the structured data names the mount, and leaves a deeper route alone',
-		false !== strpos( $sahaj_land_ld, wp_json_encode( $sahaj_land_mount ) )
-			&& false === strpos( $sahaj_land_ld, wp_json_encode( $sahaj_land_spelled ) )
-			&& false !== strpos( $sahaj_land_ld, trim( wp_json_encode( $sahaj_land_spelled . '/amsterdam' ), '"' ) )
+		false !== strpos( $sahaj_land_ld, '"url":"' . sahaj_landing_ld_url( $sahaj_land_mount ) . '"' )
+			&& false === strpos( $sahaj_land_ld, '"url":"' . sahaj_landing_ld_url( $sahaj_land_spelled ) . '"' )
+			&& false !== strpos( $sahaj_land_ld, '"sub":"' . sahaj_landing_ld_url( $sahaj_land_spelled . '/amsterdam' ) . '"' )
 	);
+	sahaj_is( 'and is still the document it was', $sahaj_land_mount, (string) json_decode( $sahaj_land_ld, true )['url'] );
 	sahaj_ok( 'and the body is the start route\'s', false !== strpos( sahaj_atlas_seo_children( '' ), '<h1>Netherlands</h1>' ) );
 }
 
@@ -316,6 +330,38 @@ sahaj_landing_seed( '/nl', sahaj_landing_region( '/nl', $sahaj_land_path_form ) 
 sahaj_atlas_seo_boot();
 
 sahaj_seo_untouched( 'the page-description opt-out still hands the mount page back' );
+
+// A mount that carries a query (plain permalinks) spells the route after an `&`, which the producer
+// writes into `jsonLd` as an escape.
+sahaj_set_permalink_structure( '' );
+sahaj_landing_reset();
+sahaj_landing_start( '/nl' );
+
+$sahaj_land_plain = sahaj_atlas_mount_url();
+
+sahaj_landing_seed( '/nl', sahaj_landing_region( '/nl', $sahaj_land_plain . '&atlas=/nl' ) );
+sahaj_atlas_seo_boot();
+
+$sahaj_land_ld = $GLOBALS['sahaj_atlas_seo']['jsonLd'];
+
+sahaj_is( 'plain permalinks: the canonical is the mount page', $sahaj_land_plain, $GLOBALS['sahaj_atlas_seo']['canonical'] );
+sahaj_ok(
+	'and the structured data follows, though its ampersand is an escape there',
+	false !== strpos( $sahaj_land_ld, '"url":"' . $sahaj_land_plain . '"' )
+		&& false === strpos( $sahaj_land_ld, '"url":"' . sahaj_landing_ld_url( $sahaj_land_plain . '&atlas=/nl' ) . '"' )
+		&& false !== strpos( $sahaj_land_ld, '"sub":"' . sahaj_landing_ld_url( $sahaj_land_plain . '&atlas=/nl/amsterdam' ) . '"' )
+);
+
+sahaj_set_permalink_structure( '/%postname%/' );
+
+sahaj_group( 'An address inside `jsonLd` is written as the producer writes it' );
+
+$sahaj_land_hostile = 'https://h.example/</script><!--"x\\';
+
+sahaj_is( 'slashes stay bare and an ampersand is an escape', '"https://h.example/a/b?x=1\u0026y=2"', sahaj_atlas_seo_json_string( 'https://h.example/a/b?x=1&y=2' ) );
+sahaj_is( 'nothing in it can end the script element', '"https://h.example/\u003c/script\u003e\u003c!--\"x\\\\"', sahaj_atlas_seo_json_string( $sahaj_land_hostile ) );
+sahaj_is( 'and it still reads back as what it was', $sahaj_land_hostile, json_decode( sahaj_atlas_seo_json_string( $sahaj_land_hostile ) ) );
+sahaj_is( 'letters are left as they are', '"https://h.example/bg/софия"', sahaj_atlas_seo_json_string( 'https://h.example/bg/софия' ) );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -402,6 +448,16 @@ sahaj_set_query_route( '/world' );
 sahaj_atlas_seo_boot();
 
 sahaj_is( 'an answer that already has an address of its own is left alone', $sahaj_land_world, $GLOBALS['sahaj_atlas_seo']['canonical'] );
+
+// SahajCloud's answer for a client owning a home region: the world root, at `/world`, whatever the
+// plugin's start route is.
+sahaj_landing_reset();
+sahaj_landing_seed( '/world', array_replace( $sahaj_land_root, array( 'route' => '/world', 'canonical' => $sahaj_land_world ) ) );
+sahaj_set_query_route( '/world' );
+sahaj_atlas_seo_boot();
+
+sahaj_ok( 'an owner\'s world list prints its own address', false !== strpos( sahaj_seo_head(), 'rel="canonical" href="' . esc_url( $sahaj_land_world ) . '"' ) );
+sahaj_ok( 'and the root\'s body', false !== strpos( sahaj_atlas_seo_children( '' ), '<h1>' . esc_html( $sahaj_land_root['title'] ) . '</h1>' ) );
 
 // ---------------------------------------------------------------------------------------------
 

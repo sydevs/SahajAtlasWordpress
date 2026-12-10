@@ -273,11 +273,10 @@ function sahaj_atlas_seo_world_answer( $answer ) {
 /**
  * Point every address an answer gives for itself at another one.
  *
- * Covers the canonical, `og:url`, each hreflang row, and the JSON-LD's `url`, in both spellings a
- * JSON string can hold a slash in. A locale rides after the address on `?`, or on `&` when the
- * address carries a query already (SahajCloud's `hreflangAlternates()`), and the tail is re-joined
- * to the new address either way, so `…/nl?locale=de` and `…?atlas=/nl&locale=de` both become
- * `…/mount?locale=de`.
+ * Covers the canonical, `og:url`, each hreflang row, and the JSON-LD's `url`. A locale rides after
+ * the address on `?`, or on `&` when the address carries a query already (SahajCloud's
+ * `hreflangAlternates()`), and the tail is re-joined to the new address either way, so
+ * `…/nl?locale=de` and `…?atlas=/nl&locale=de` both become `…/mount?locale=de`.
  *
  * @param array  $answer An `AtlasSeoResponse`.
  * @param string $to     The address to name instead of its canonical.
@@ -313,15 +312,31 @@ function sahaj_atlas_seo_retarget( $answer, $to ) {
 	}
 
 	if ( ! empty( $answer['jsonLd'] ) && is_string( $answer['jsonLd'] ) ) {
-		$quoted = function ( $url ) {
-			return array( '"' . str_replace( '/', '\\/', $url ) . '"', '"' . $url . '"' );
-		};
-
 		// Whole quoted values only: `…/nl` must not eat the front of `…/nl/amsterdam`.
-		$answer['jsonLd'] = str_replace( $quoted( $from ), $quoted( $to ), $answer['jsonLd'] );
+		$answer['jsonLd'] = str_replace( sahaj_atlas_seo_json_string( $from ), sahaj_atlas_seo_json_string( $to ), $answer['jsonLd'] );
 	}
 
 	return $answer;
+}
+
+/**
+ * A string as the producer writes it into `jsonLd`, quotes included.
+ *
+ * ⚠ `jsonLd` is echoed raw, so what this swaps in must be as safe as what it swaps out. SahajCloud's
+ * `jsonLdEscape()` is `JSON.stringify()` with `<`, `>` and `&` spelled as escapes, so the block can
+ * never end its `<script>` element. Slashes and letters are left as they are, which is why a needle
+ * must be built here and not by `wp_json_encode()` alone: its default escapes every slash, and its
+ * `JSON_HEX_*` flags spell the hex in capitals.
+ *
+ * @param string $value A URL.
+ * @return string
+ */
+function sahaj_atlas_seo_json_string( $value ) {
+	return str_replace(
+		array( '<', '>', '&' ),
+		array( '\u003c', '\u003e', '\u0026' ),
+		(string) wp_json_encode( (string) $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE )
+	);
 }
 
 /**
