@@ -574,9 +574,10 @@ function sahaj_atlas_seo_fetch( $route ) {
  * The transient name holding one route's answer.
  *
  * The key is part of it: two sites sharing a database must not share an answer, and a key change is
- * a different client record. So is the locale, since the answer is written in it, the page
- * asking, since each translation is a page SahajCloud answers for on its own, and the start route
- * it sends as `home`, which a volunteer changes without the endpoint knowing.
+ * a different client record. So is the locale, since the answer is written in it.
+ *
+ * ⚠ Everything else the request carries comes from `sahaj_atlas_client_args()`, spelled once. A
+ * second list here would go on serving a cached answer the day an argument is added there.
  *
  * ⚠ The locale is computed here, never passed in. A caller free to name a different one writes a
  * transient nothing ever reads, and that failure surfaces as a request timing out against the live
@@ -586,7 +587,7 @@ function sahaj_atlas_seo_fetch( $route ) {
  * @return string
  */
 function sahaj_atlas_seo_slot( $route ) {
-	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key() . '|' . sahaj_atlas_page_url() . '|' . sahaj_atlas_start_route();
+	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key() . '|' . build_query( sahaj_atlas_client_args() );
 
 	return 'sahaj_atlas_seo_' . substr( md5( $parts ), 0, 20 );
 }
