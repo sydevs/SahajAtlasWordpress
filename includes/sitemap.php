@@ -167,37 +167,35 @@ function sahaj_atlas_sitemap_urls( $force = false ) {
 	$cached = $force ? false : get_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT );
 
 	if ( is_array( $cached ) ) {
-		$urls = $cached;
-	} else {
-		$args = sahaj_atlas_client_args();
-
-		$response = wp_remote_get(
-			add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap' ),
-			array(
-				'timeout' => 15,
-				'headers' => array(
-					'Authorization' => 'clients API-Key ' . sahaj_atlas_api_key(),
-					'Accept'        => 'application/json',
-				),
-			)
-		);
-
-		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-			/*
-			 * ⚠ Cache the failure briefly, never for the full window. Crawlers fetch a sitemap and
-			 * retry it. With no caching, every request here becomes a new request to a flapping
-			 * upstream. With the full window instead, one bad minute leaves the sitemap dead for six
-			 * hours after the fix.
-			 */
-			set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, array(), 5 * MINUTE_IN_SECONDS );
-
-			$urls = array();
-		} else {
-			$urls = sahaj_atlas_sitemap_rows( json_decode( (string) wp_remote_retrieve_body( $response ), true ) );
-
-			set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, $urls, SAHAJ_ATLAS_SITEMAP_TTL );
-		}
+		return $cached;
 	}
+
+	$response = wp_remote_get(
+		add_query_arg( rawurlencode_deep( sahaj_atlas_client_args() ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap' ),
+		array(
+			'timeout' => 15,
+			'headers' => array(
+				'Authorization' => 'clients API-Key ' . sahaj_atlas_api_key(),
+				'Accept'        => 'application/json',
+			),
+		)
+	);
+
+	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		/*
+		 * ⚠ Cache the failure briefly, never for the full window. Crawlers fetch a sitemap and
+		 * retry it. With no caching, every request here becomes a new request to a flapping
+		 * upstream. With the full window instead, one bad minute leaves the sitemap dead for six
+		 * hours after the fix.
+		 */
+		set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, array(), 5 * MINUTE_IN_SECONDS );
+
+		return array();
+	}
+
+	$urls = sahaj_atlas_sitemap_rows( json_decode( (string) wp_remote_retrieve_body( $response ), true ) );
+
+	set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, $urls, SAHAJ_ATLAS_SITEMAP_TTL );
 
 	return $urls;
 }
