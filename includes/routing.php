@@ -474,10 +474,14 @@ function sahaj_atlas_path_routing_viable() {
  * diagnostics panel explains why. A silent fallback here would leave every canonical URL that
  * SahajCloud publishes pointing at a 404.
  *
+ * ⚠ It asks about every atlas page, not the Atlas page alone. Polylang filters `page_on_front` to
+ * the current language, so on a `/fr/` request that option is the French translation's id, and a
+ * compare against one id would pass a site whose atlas genuinely is the front page — claiming every
+ * `/fr/` URL nothing else answers.
+ *
  * @return bool
  */
 function sahaj_atlas_page_is_front_page() {
-	$id = sahaj_atlas_page_id();
-
-	return $id > 0 && 'page' === get_option( 'show_on_front' ) && $id === (int) get_option( 'page_on_front' );
+	return 'page' === get_option( 'show_on_front' )
+		&& in_array( (int) get_option( 'page_on_front' ), sahaj_atlas_page_ids(), true );
 }

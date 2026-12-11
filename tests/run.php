@@ -571,6 +571,25 @@ sahaj_is( 'the SEO request names the translation', untrailingslashit( (string) g
 
 $GLOBALS['wp_query'] = $sahaj_fr_query;
 
+/*
+ * ⚠ Polylang filters `page_on_front` to the current language, so a French request reports the French
+ * id. The refusal has to ask about every atlas page, or path routing stays on for a site whose atlas
+ * is its front page and claims the whole language folder (trap 12).
+ */
+$sahaj_fr_show  = (string) get_option( 'show_on_front' );
+$sahaj_fr_front = (int) get_option( 'page_on_front' );
+
+update_option( 'show_on_front', 'page' );
+update_option( 'page_on_front', $sahaj_fr );
+clean_post_cache( $sahaj_fr );
+
+sahaj_ok( 'a translation on the front page refuses path routing', ! sahaj_atlas_path_routing_viable() );
+sahaj_is( 'and claims no route under it', null, sahaj_route_for( 'trouver-un-cours/gb/london' ) );
+
+update_option( 'show_on_front', $sahaj_fr_show );
+update_option( 'page_on_front', $sahaj_fr_front );
+clean_post_cache( $sahaj_fr );
+
 remove_filter( 'wpml_element_trid', $sahaj_wpml_trid, 10 );
 remove_filter( 'wpml_get_element_translations', $sahaj_wpml_set, 10 );
 wp_delete_post( $sahaj_fr, true );
