@@ -298,7 +298,7 @@ sahaj_ok( 'and the height that banner reserves', ! in_array( _CRYOUT_THEME_NAME 
 
 sahaj_group( 'Path routing matches the subtree and nothing else' );
 
-update_option( 'permalink_structure', '/%postname%/' );
+sahaj_set_permalink_structure( '/%postname%/' );
 
 $base = get_page_uri( sahaj_atlas_page_id() );
 
@@ -468,7 +468,7 @@ sahaj_group( 'Path routing needs pretty permalinks, and says so rather than half
 
 sahaj_ok( 'viable with pretty permalinks', sahaj_atlas_path_routing_viable() );
 
-update_option( 'permalink_structure', '' );
+sahaj_set_permalink_structure( '' );
 
 sahaj_ok( 'not viable with plain permalinks', ! sahaj_atlas_path_routing_viable() );
 sahaj_is( 'and no route is claimed', null, sahaj_route_for( "$base/gb/london" ) );
@@ -477,7 +477,7 @@ $plain = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' =>
 
 sahaj_ok( 'so the widget is never told to use a mode this site cannot serve', false === strpos( $plain, 'routing=path' ) );
 
-update_option( 'permalink_structure', '/%postname%/' );
+sahaj_set_permalink_structure( '/%postname%/' );
 
 $pretty = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
@@ -503,9 +503,7 @@ sahaj_ok( 'on a site path routing works on', sahaj_atlas_path_routing_viable() )
 
 $sahaj_base = sahaj_atlas_page_base();
 
-sahaj_ok( 'base is a path, with no scheme', 0 === strpos( $sahaj_base, '/' ) && false === strpos( $sahaj_base, '://' ) );
-sahaj_ok( 'has no trailing slash', '/' !== substr( $sahaj_base, -1 ) );
-sahaj_ok( 'and ends in the page path', '/' . trim( (string) get_page_uri( sahaj_atlas_page_id() ), '/' ) === substr( $sahaj_base, -strlen( '/' . trim( (string) get_page_uri( sahaj_atlas_page_id() ), '/' ) ) ) );
+sahaj_is( 'base is the page path', '/' . get_page_uri( sahaj_atlas_page_id() ), $sahaj_base );
 
 $sahaj_page_script = sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) );
 parse_str( (string) wp_parse_url( $sahaj_page_script, PHP_URL_QUERY ), $sahaj_page_args );

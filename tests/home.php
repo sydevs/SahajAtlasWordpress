@@ -17,6 +17,10 @@
  * @param array|null $answer The body, or null for an answer the endpoint refused.
  */
 function sahaj_home_seed( $route, $answer ) {
+	if ( ! in_array( $route, $GLOBALS['sahaj_seo_slots'], true ) ) {
+		$GLOBALS['sahaj_seo_slots'][] = $route;
+	}
+
 	set_transient( sahaj_atlas_seo_slot( $route ), null === $answer ? array( 'miss' => true ) : $answer, MINUTE_IN_SECONDS );
 }
 
@@ -58,14 +62,15 @@ function sahaj_home_start( $route ) {
 }
 
 /**
- * Forget every answer this file seeded, and every request argument it set.
+ * Forget every answer this file seeded, and every request argument it set. The routes are the ones
+ * `sahaj_home_seed()` recorded, beside `tests/seo.php`'s own.
  *
  * ⚠ The start route is part of a slot, so the answers seeded under it are forgotten before it is
  * cleared, and those seeded with none after.
  */
 function sahaj_home_reset() {
 	$forget = function () {
-		foreach ( array( '/', '/nl', '/de', '/world', '/search', '/nl/amsterdam' ) as $route ) {
+		foreach ( $GLOBALS['sahaj_seo_slots'] as $route ) {
 			delete_transient( sahaj_atlas_seo_slot( $route ) );
 		}
 	};
@@ -181,8 +186,10 @@ sahaj_home_seed( '/de', sahaj_home_region( '/de', $sahaj_land_mount, 'Germany' )
 sahaj_set_query_route( '/de' );
 sahaj_is( 'with a start route, a canonical naming the mount does not make another home view', '', sahaj_atlas_home_redirect_target() );
 
-// ⚠ The route's third spelling: core fills the public `sahaj_atlas_route` query var from any query
-// string. Left in the target it would 301 to its own address, and browsers keep a 301 for good.
+// ⚠ The route's query var is not public, so core never fills it from a query string on any page.
+// An address still carrying it loses it too: left in the target it would 301 to its own address.
+sahaj_ok( 'the route\'s query var is not one core fills from a query string', ! in_array( SAHAJ_ATLAS_ROUTE_VAR, apply_filters( 'query_vars', $GLOBALS['wp']->public_query_vars ), true ) );
+
 $_GET = array( SAHAJ_ATLAS_ROUTE_VAR => '/nl', 'utm_source' => 'newsletter' );
 set_query_var( SAHAJ_ATLAS_ROUTE_VAR, '/nl' );
 sahaj_is( 'the route\'s query-var spelling is dropped too, so the target cannot ask for it again', $sahaj_land_mount . '?utm_source=newsletter', sahaj_atlas_home_redirect_target() );
@@ -267,14 +274,19 @@ sahaj_group( 'SahajCloud is told the start route, and its answer is printed as i
 
 sahaj_home_reset();
 $sahaj_land_page = sahaj_atlas_page_url();
-$sahaj_land_sent = sahaj_home_sent( wp_json_encode( $sahaj_land_root ), 'sahaj_atlas_seo_mount_answer' );
+$sahaj_land_ask  = function () {
+	sahaj_atlas_seo_fetch( '/' );
+};
+$sahaj_land_sent = sahaj_home_sent( wp_json_encode( $sahaj_land_root ), $sahaj_land_ask );
 
-sahaj_ok( 'with no start route the request sends no `home`', ! isset( $sahaj_land_sent['home'] ) );
+// ⚠ Empty, not absent (owner, 2026-12-11): SahajCloud reads an empty `home` as "this page names
+// none", and an absent one as "use what you last verified".
+sahaj_is( 'with no start route the request sends `home` empty', '', isset( $sahaj_land_sent['home'] ) ? $sahaj_land_sent['home'] : null );
 sahaj_is( 'and names the page', $sahaj_land_page, isset( $sahaj_land_sent['page'] ) ? $sahaj_land_sent['page'] : null );
 
 sahaj_home_reset();
 sahaj_home_start( '/nl' );
-$sahaj_land_sent = sahaj_home_sent( wp_json_encode( $sahaj_land_root ), 'sahaj_atlas_seo_mount_answer' );
+$sahaj_land_sent = sahaj_home_sent( wp_json_encode( $sahaj_land_root ), $sahaj_land_ask );
 
 sahaj_is( 'with one, the request sends it as `home`', '/nl', isset( $sahaj_land_sent['home'] ) ? $sahaj_land_sent['home'] : null );
 sahaj_is( 'beside the page', $sahaj_land_page, isset( $sahaj_land_sent['page'] ) ? $sahaj_land_sent['page'] : null );
@@ -396,7 +408,7 @@ sahaj_atlas_flush_sitemap_cache();
 $sahaj_land_sent = sahaj_home_sent( '{"urls":[]}', 'sahaj_atlas_sitemap_urls' );
 
 sahaj_is( 'it names the page', $sahaj_land_page, isset( $sahaj_land_sent['page'] ) ? $sahaj_land_sent['page'] : null );
-sahaj_ok( 'and with no start route, no `home`', ! isset( $sahaj_land_sent['home'] ) );
+sahaj_is( 'and with no start route, `home` empty', '', isset( $sahaj_land_sent['home'] ) ? $sahaj_land_sent['home'] : null );
 
 set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, array( array( 'loc' => $sahaj_land_mount, 'lastmod' => '' ) ), HOUR_IN_SECONDS );
 sahaj_home_start( '/nl' );

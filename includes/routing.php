@@ -16,20 +16,6 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Let `get_query_var()` see our route.
- */
-function sahaj_atlas_register_route_var() {
-	add_filter(
-		'query_vars',
-		function ( $vars ) {
-			$vars[] = SAHAJ_ATLAS_ROUTE_VAR;
-
-			return $vars;
-		}
-	);
-}
-
-/**
  * Route `/{atlas page}/anything/below` to the Atlas page.
  *
  * ⚠ This deliberately avoids `add_rewrite_rule()`. A rewrite rule bakes the page's slug into a
@@ -280,8 +266,8 @@ function sahaj_atlas_page_base() {
 }
 
 /**
- * The page's own bare address, as the SEO request names it (`page`): the origin and `base` under
- * path routing, the page's address under query routing. Never a route.
+ * The page's own bare address, as the SEO request names it (`page`): the page's address with no
+ * trailing slash, which SahajCloud compares however that slash is spelled. Never a route.
  *
  * SahajCloud reads which of its pages is asking from it, and so which view this page's bare address
  * shows (sydevs/SahajAtlasWeb#667, 3A).
@@ -289,13 +275,7 @@ function sahaj_atlas_page_base() {
  * @return string An absolute URL, or an empty string with no Atlas page.
  */
 function sahaj_atlas_page_url() {
-	$mount = sahaj_atlas_mount_url();
-
-	if ( '' === $mount || ! sahaj_atlas_path_routing_viable() ) {
-		return $mount;
-	}
-
-	return sahaj_atlas_encode_url( untrailingslashit( $mount ) );
+	return sahaj_atlas_encode_url( untrailingslashit( sahaj_atlas_mount_url() ) );
 }
 
 /**
@@ -345,10 +325,10 @@ function sahaj_atlas_route_is_home( $route ) {
  * The target is the bare mount page with the host's other query arguments kept. It carries no
  * route in either spelling, so the request it becomes is never a home-view request: this cannot loop.
  *
- * ⚠ The route has three spellings a request can carry — the path, `?atlas=`, and the public
- * `sahaj_atlas_route` query var that core fills from the query string on any page. All three are
- * dropped. Leaving the last in would send `?sahaj_atlas_route=/nl` back to itself for good, and
- * browsers keep a 301.
+ * ⚠ The route has two spellings a request can carry — the path and `?atlas=` — and both are dropped.
+ * `sahaj_atlas_route` is dropped too. It is not a public query var, so core never fills it from a
+ * query string, but an address that still carries one would otherwise keep it, and browsers keep a
+ * 301 for good.
  *
  * ⚠ A query-routed value carrying the widget's own view state (`?atlas=/nl%3Fcenter=…`) is left
  * alone. Only the plain address is the old spelled-out URL, and redirecting the other would throw the

@@ -80,9 +80,9 @@ function sahaj_atlas_seo_boot() {
 	 * ⚠ A bare view route — `/search`, `/calendar`, `/filters`, `/online`, `/share` — is a view of
 	 * the root, and the endpoint answers it with the root document. This reads the answer rather
 	 * than keeping a copy of that segment list, which would drift the day a view is added there:
-	 * `type` says it is the root, and a canonical naming this page says it is the home region the
-	 * endpoint answers the root with. The same reason `sahaj_atlas_locale()` keeps no copy of the
-	 * locale list.
+	 * `type` says it is the root, and a `route` that is the home view (`sahaj_atlas_route_is_home()`)
+	 * says it is the home view's document the endpoint answers the root with. The same reason
+	 * `sahaj_atlas_locale()` keeps no copy of the locale list.
 	 *
 	 * ⚠ Both halves are the page-description opt-out's business. Since the mount page opens on a
 	 * home view, the home view's own document is the document of this page's own address, so `type`
@@ -90,7 +90,7 @@ function sahaj_atlas_seo_boot() {
 	 */
 	if ( $their_seo
 		&& ( 'root' === sahaj_atlas_seo_get( $answer, 'type' )
-			|| sahaj_atlas_seo_get( $answer, 'route' ) === sahaj_atlas_home_route() ) ) {
+			|| sahaj_atlas_route_is_home( sahaj_atlas_seo_get( $answer, 'route' ) ) ) ) {
 		return;
 	}
 
@@ -158,17 +158,6 @@ function sahaj_atlas_seo_host_describes_root() {
 function sahaj_atlas_seo_root_points_elsewhere( $answer, $route ) {
 	return ( 'root' === sahaj_atlas_seo_get( $answer, 'type' ) || '/' === $route )
 		&& ! sahaj_atlas_is_local_url( sahaj_atlas_seo_get( $answer, 'canonical' ) );
-}
-
-/**
- * The answer for the Atlas page's own address — the one a visitor sees there. SahajCloud answers `/`
- * with the page's home view, the start route it is sent as `home`, and names the page as its
- * canonical. Diagnostics reads the same answer, so the panel never describes a page no visitor gets.
- *
- * @return array|null An `AtlasSeoResponse`, or null when nothing answered.
- */
-function sahaj_atlas_seo_mount_answer() {
-	return sahaj_atlas_seo_fetch( '/' );
 }
 
 /**
@@ -603,17 +592,21 @@ function sahaj_atlas_seo_slot( $route ) {
 }
 
 /**
- * The `home` both endpoints take: the start route, the view the page's script names (owner,
- * 2026-12-10). SahajCloud then answers that route as the page itself — its canonical, its
- * hreflang rows, its sitemap row and the world list at `/world` — so nothing here rewrites an
- * answer (sydevs/SahajAtlasWordpress#117). With no start route SahajCloud keeps its own.
+ * What both endpoints are told about the page asking. `page` is its own bare address, so
+ * SahajCloud knows which of this site's pages asks — every translation is a page of its own, with
+ * an answer of its own (sydevs/SahajAtlasWeb#667). `home` is the start route, the view the page's
+ * script names (owner, 2026-12-10): SahajCloud answers that route as the page itself — its
+ * canonical, its hreflang rows, its sitemap row and the world list at `/world` — so nothing here
+ * rewrites an answer (#117).
+ *
+ * ⚠ `home` is always sent, and empty with no start route (owner, 2026-12-11). An empty `home` tells
+ * SahajCloud the page names no home view, so a start route the volunteer clears stops answering at
+ * once; an absent one would leave SahajCloud on the one it last verified, for up to a night.
  *
  * @return array<string, string>
  */
-function sahaj_atlas_home_args() {
-	$start = sahaj_atlas_start_route();
-
-	return '' === $start ? array() : array( 'home' => $start );
+function sahaj_atlas_client_args() {
+	return array_filter( array( 'page' => sahaj_atlas_page_url() ), 'strlen' ) + array( 'home' => sahaj_atlas_start_route() );
 }
 
 /**
@@ -624,17 +617,7 @@ function sahaj_atlas_home_args() {
  * @return array{status:int, body:array|null}
  */
 function sahaj_atlas_seo_request( $route, $locale ) {
-	$args = array( 'route' => $route );
-
-	// ⚠ The page's own bare address, so SahajCloud knows which of this site's pages asks
-	// (sydevs/SahajAtlasWeb#667). Every translation is a page of its own, with an answer of its own.
-	$page = sahaj_atlas_page_url();
-
-	if ( '' !== $page ) {
-		$args['page'] = $page;
-	}
-
-	$args += sahaj_atlas_home_args();
+	$args = array( 'route' => $route ) + sahaj_atlas_client_args();
 
 	if ( '' !== $locale ) {
 		$args['locale'] = $locale;

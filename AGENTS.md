@@ -156,7 +156,7 @@ story. Name the function, never a line number: a line number moves with every ed
 18. A bare view route, such as `/search` or `/calendar`, is a view of the atlas root, and the
     endpoint answers it with the root document — or, for a client with a home region, with that
     region's document, whose canonical is the Atlas page itself. Decide that from the answer: `type`
-    is `root`, or its canonical names the mount page. Never keep a copy of that segment list here; it
+    is `root`, or its `route` is the home view (`sahaj_atlas_route_is_home()`). Never keep a copy of that segment list here; it
     drifts the day a view is added upstream, the same reason `sahaj_atlas_locale()` keeps no copy of
     the locale list. See `sahaj_atlas_seo_boot()` in `includes/seo.php`.
 19. An empty route on the Atlas page is the root view, not "no route". That includes a `?atlas=`
@@ -239,10 +239,12 @@ story. Name the function, never a line number: a line number moves with every ed
     sitemap row are the page's, and the spelled-out address (`{mount}{L}`, `?atlas={L}`) 301s to the
     bare mount. The world list is the reserved route `/world`. Both SahajCloud requests send the
     start route as `home`, so SahajCloud composes the page's canonical, hreflang, sitemap row and
-    `/world` itself, and nothing here rewrites an answer (#117). The 301 reads L as the start route,
-    or with none as the route of SahajCloud's answer for `/` — never a root document, a failed
-    answer or another site's canonical. See `sahaj_atlas_home_route()` and
-    `sahaj_atlas_home_redirect_target()` in `includes/routing.php`, `sahaj_atlas_home_args()` in
+    `/world` itself, and nothing here rewrites an answer (#117). `home` is sent empty with no start
+    route (owner, 2026-12-11), which tells SahajCloud the page names none — leaving it out would
+    keep a cleared start route answering until SahajCloud next verifies the page. The 301 reads L as
+    the start route, or with none as the route of SahajCloud's answer for `/` — never a root
+    document, a failed answer or another site's canonical. See `sahaj_atlas_home_route()` and
+    `sahaj_atlas_home_redirect_target()` in `includes/routing.php`, `sahaj_atlas_client_args()` in
     `includes/seo.php`, and `tests/home.php`.
 31. The page says where its routes start. With `routing=path` the script always carries `base`, the
     page's own path (decoded, no trailing slash), and the widget reads the prefix from nowhere else —

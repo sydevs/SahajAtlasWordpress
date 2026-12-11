@@ -169,7 +169,7 @@ function sahaj_atlas_sitemap_urls( $force = false ) {
 	if ( is_array( $cached ) ) {
 		$urls = $cached;
 	} else {
-		$args = array_filter( array( 'page' => sahaj_atlas_page_url() ), 'strlen' ) + sahaj_atlas_home_args();
+		$args = sahaj_atlas_client_args();
 
 		$response = wp_remote_get(
 			add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap' ),

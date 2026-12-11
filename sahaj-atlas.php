@@ -60,7 +60,13 @@ define( 'SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT', 'sahaj_atlas_seo_root_opt_out' );
  */
 define( 'SAHAJ_ATLAS_OPTION_START_ROUTE', 'sahaj_atlas_start_route' );
 
-/** The query var the path router hands to the widget's page. */
+/**
+ * The query var the path router hands to the widget's page.
+ *
+ * ⚠ Never registered through `query_vars`. `sahaj_atlas_parse_request()` writes it into the request
+ * itself, and `get_query_var()` reads it from there; a public var would also be filled from any
+ * query string on any page, so `?sahaj_atlas_route=/gb` would make an ordinary page an atlas route.
+ */
 define( 'SAHAJ_ATLAS_ROUTE_VAR', 'sahaj_atlas_route' );
 
 /**
@@ -70,8 +76,8 @@ define( 'SAHAJ_ATLAS_ROUTE_VAR', 'sahaj_atlas_route' );
  * composes canonical URLs with it, and the widget reads it back. `tests/contract.php` pins the two
  * together.
  *
- * ⚠ A parameter, not a query var — unlike `SAHAJ_ATLAS_ROUTE_VAR` above, this one is deliberately
- * never registered with WordPress. See `sahaj_atlas_query_route()` for the three reasons.
+ * ⚠ A request parameter, read from `$_GET`, and never registered with WordPress as a query var. See
+ * `sahaj_atlas_query_route()` for the three reasons.
  */
 define( 'SAHAJ_ATLAS_ROUTE_PARAM', 'atlas' );
 
@@ -110,7 +116,6 @@ function sahaj_atlas_init() {
 	sahaj_atlas_load_bb_module();
 	sahaj_atlas_register_settings();
 	sahaj_atlas_register_page_template();
-	sahaj_atlas_register_route_var();
 	sahaj_atlas_register_sitemap();
 	sahaj_atlas_register_updates();
 }

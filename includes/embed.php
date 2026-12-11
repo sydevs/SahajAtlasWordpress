@@ -307,7 +307,7 @@ function sahaj_atlas_route_from_input( $value ) {
 		// does. `$page` spells a non-ASCII slug in the hex `utf8_uri_encode()` chose, while a
 		// pasted address may carry it raw or in the other hex case, and a byte-wise `strpos()`
 		// then misses — silently storing no route for an Atlas page at `/карта`.
-		$base    = $page ? sahaj_atlas_decode_route_path( untrailingslashit( (string) wp_parse_url( $page, PHP_URL_PATH ) ) ) : '';
+		$base    = sahaj_atlas_page_base();
 		$decoded = sahaj_atlas_decode_route_path( $path );
 
 		// ⚠ The host is matched against its www-or-bare twin pair, not byte for byte. A volunteer
@@ -340,7 +340,7 @@ function sahaj_atlas_route_from_input( $value ) {
  * It is a default and never an override. And it follows the home region's rule: the route is shown at the Atlas page's own address with no rewrite, so the page's metadata and
  * sitemap row are the start route's, with the page as canonical, and the route's spelled-out
  * address 301s to the page. SahajCloud composes all of that once it is sent as `home` (see
- * `sahaj_atlas_home_args()`); this plugin only redirects (`sahaj_atlas_home_redirect_target()`).
+ * `sahaj_atlas_client_args()`); this plugin only redirects (`sahaj_atlas_home_redirect_target()`).
  * The world list is then `/world`.
  *
  * @return string
