@@ -255,7 +255,7 @@ story. Name the function, never a line number: a line number moves with every ed
     own address, sends its own `base` and `page`, and is no stray. Its hreflang rows are
     SahajCloud's, each language's own page — never a `?locale=` copy of this one. See
     `sahaj_atlas_page_ids()` and `sahaj_atlas_current_page_id()` in `includes/page.php`,
-    `sahaj_atlas_request_bases()`, `sahaj_atlas_page_base()` and `sahaj_atlas_page_url()` in
+    `sahaj_atlas_request_base()`, `sahaj_atlas_page_base()` and `sahaj_atlas_page_url()` in
     `includes/routing.php`, and the translation group in `tests/run.php`.
 
 ## Sitemaps

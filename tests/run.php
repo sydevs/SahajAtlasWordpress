@@ -560,6 +560,21 @@ sahaj_is( 'for the translation itself', (int) $sahaj_fr, (int) $sahaj_fr_wp->que
 sahaj_is( 'keeping the translation plugin\'s language', 'fr', $sahaj_fr_wp->query_vars['lang'] );
 sahaj_is( 'while the Atlas page keeps its own subtree', '/gb/london', sahaj_route_for( "$base/gb/london" ) );
 
+/*
+ * ⚠ A language folder in the translation's permalink, which its `get_page_uri()` does not carry.
+ * The permalink's path is the only base, because it is also the `base` the page declares to the
+ * widget: claiming the folderless address too would route it against a prefix it does not have.
+ */
+$sahaj_fr_folder = function ( $link, $post_id ) use ( $sahaj_fr ) {
+	return (int) $post_id === (int) $sahaj_fr ? home_url( '/fr/trouver-un-cours/' ) : $link;
+};
+add_filter( 'page_link', $sahaj_fr_folder, 10, 2 );
+
+sahaj_is( 'the folder the permalink carries is the subtree', '/gb/london', sahaj_route_for( 'fr/trouver-un-cours/gb/london' ) );
+sahaj_is( 'and the page path without it claims nothing', null, sahaj_route_for( 'trouver-un-cours/gb/london' ) );
+
+remove_filter( 'page_link', $sahaj_fr_folder, 10 );
+
 $sahaj_fr_query      = isset( $GLOBALS['wp_query'] ) ? $GLOBALS['wp_query'] : null;
 $GLOBALS['wp_query'] = sahaj_query_page( $sahaj_fr );
 

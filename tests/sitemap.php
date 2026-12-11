@@ -288,8 +288,9 @@ sahaj_group( 'Clean URLs are not what breaks on an index.php site' );
 
 /*
  * ⚠ The row reporting `ok` here looks like the wrong claim and is not. Path routing genuinely
- * works on this shape: `get_page_uri()` has no index file in it and `WP::parse_request()` strips
- * the one in the request, so the two agree. Reaching for `using_mod_rewrite_permalinks()` in this
+ * works on this shape: `WP::parse_request()` strips the index file from the request, and
+ * `sahaj_atlas_request_base()` strips it from the page's address. Reaching for
+ * `using_mod_rewrite_permalinks()` in this
  * row, or in `sahaj_atlas_path_routing_viable()`, would switch a working feature off and send a
  * volunteer to a settings screen they have no reason to visit.
  */
