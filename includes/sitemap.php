@@ -157,7 +157,8 @@ function sahaj_atlas_sitemap_xml( $urls ) {
 }
 
 /**
- * The atlas URLs to publish.
+ * The atlas URLs to publish: the ones SahajCloud lists for this client, cached as it lists them.
+ * The request carries the start route, so SahajCloud lists it once, as the mount page.
  *
  * @param bool $force Skip the cache.
  * @return array<int, array{loc:string, lastmod:string}>
@@ -170,7 +171,7 @@ function sahaj_atlas_sitemap_urls( $force = false ) {
 	}
 
 	$response = wp_remote_get(
-		SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap',
+		add_query_arg( rawurlencode_deep( sahaj_atlas_client_args() ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap' ),
 		array(
 			'timeout' => 15,
 			'headers' => array(
@@ -254,7 +255,7 @@ function sahaj_atlas_is_local_url( $url ) {
 }
 
 /**
- * Forget the cached URLs — the settings screen calls this, and so does a key change.
+ * Forget the cached URLs. A start route change does: the list was asked for with the old one.
  */
 function sahaj_atlas_flush_sitemap_cache() {
 	delete_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT );

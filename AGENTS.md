@@ -37,7 +37,7 @@ drives the whole design:
    responsibilities, listed in the implementation plan — question an eighth.
 4. Treat configuration as a cost. The plugin allows three site settings (the API key, the
    Atlas page's description opt-out, and where the Atlas page opens) and two per-embed attributes
-   (`map`, `atlas`). Add a setting only for a use case someone actually hit — #16 is the shape
+   (`map`, `home`). Add a setting only for a use case someone actually hit — #16 is the shape
    that qualifies, and the national sites asking to open at their own country is the third. The
    bar does not move because a fourth one would be convenient.
 5. Fail loudly to the admin, never to the visitor.
@@ -141,7 +141,8 @@ story. Name the function, never a line number: a line number moves with every ed
     a foreign one. The same guard decides whether the root view may take the Atlas page over at
     all: a root answer whose canonical names another domain is a failed fetch, not a tag to drop,
     because `rel_canonical` is gone by the time the tag is printed. A region may canonicalise
-    elsewhere. The root may not. See `sahaj_atlas_sitemap_rows()` in `includes/sitemap.php`,
+    elsewhere. The root may not, and `/` answered with the home region's document is still the root
+    (trap 30). See `sahaj_atlas_sitemap_rows()` in `includes/sitemap.php`,
     `sahaj_atlas_seo_boot()` and `sahaj_atlas_seo_root_points_elsewhere()` in `includes/seo.php`,
     and `tests/sitemap.php`.
 16. Suppress the host's SEO plugin only after a successful fetch. Suppressing first, then finding
@@ -153,10 +154,11 @@ story. Name the function, never a line number: a line number moves with every ed
     one anyone can append to any URL on the site, and an ungated read would let an arbitrary page
     claim an atlas route's canonical. See `sahaj_atlas_query_route()` in `includes/routing.php`.
 18. A bare view route, such as `/search` or `/calendar`, is a view of the atlas root, and the
-    endpoint answers it with the root document. Decide that from `type` in the
-    answer. Never keep a copy of that segment list here; it drifts the day a view is added
-    upstream, the same reason `sahaj_atlas_locale()` keeps no copy of the locale list. See
-    `sahaj_atlas_seo_boot()` in `includes/seo.php`.
+    endpoint answers it with the root document — or, for a client with a home region, with that
+    region's document, whose canonical is the Atlas page itself. Decide that from the answer: `type`
+    is `root`, or its `route` is the home view (`sahaj_atlas_route_is_home()`). Never keep a copy of that segment list here; it
+    drifts the day a view is added upstream, the same reason `sahaj_atlas_locale()` keeps no copy of
+    the locale list. See `sahaj_atlas_seo_boot()` in `includes/seo.php`.
 19. An empty route on the Atlas page is the root view, not "no route". That includes a `?atlas=`
     the sanitiser refused, which falls back to the root rather than to nothing — the page is the
     root view either way, and the refused value must reach neither the endpoint nor the canonical.
@@ -231,6 +233,30 @@ story. Name the function, never a line number: a line number moves with every ed
     `esc_url()` publishes bytes ≥ 0x80 untouched. See `sahaj_atlas_parse_request()` and
     `sahaj_atlas_encode_url()` in `includes/routing.php`, `sahaj_atlas_route_from_input()` in
     `includes/embed.php`, and `tests/start.php`.
+30. The Atlas page shows a home view L (owner, 2026-12-09): the start route, else the
+    client's home region. The script is sent `home=`, never `atlas=` (its deprecated alias); the
+    shortcode's `atlas` attribute is kept as an alias, and `home` wins. L is shown at the mount page with no rewrite, its SEO, canonical and
+    sitemap row are the page's, and the spelled-out address (`{mount}{L}`, `?atlas={L}`) 301s to the
+    bare mount. The world list is the reserved route `/world`. Both SahajCloud requests send the
+    start route as `home`, so SahajCloud composes the page's canonical, hreflang, sitemap row and
+    `/world` itself, and nothing here rewrites an answer (#117). `home` is sent empty with no start
+    route (owner, 2026-12-11), which tells SahajCloud the page names none — leaving it out would
+    keep a cleared start route answering until SahajCloud next verifies the page. The 301 reads L as
+    the start route, or with none as the route of SahajCloud's answer for `/` — never a root
+    document, a failed answer or another site's canonical. See `sahaj_atlas_route_is_home()` and
+    `sahaj_atlas_home_redirect_target()` in `includes/routing.php`, `sahaj_atlas_client_args()` in
+    `includes/seo.php`, and `tests/home.php`.
+31. The page says where its routes start. With `routing=path` the script always carries `base`, the
+    page's own path (decoded, no trailing slash), and the widget reads the prefix from nowhere else —
+    it no longer comes from the client record's `canonical.embed` (sydevs/SahajAtlasWeb#667). Every
+    SEO request names the page asking as `page`, its bare address, which is how SahajCloud knows
+    which view that page's bare address shows; the answer is cached per page. A Polylang or WPML
+    translation of the Atlas page is the atlas in its language, not a duplicate: it routes under its
+    own address, sends its own `base` and `page`, and is no stray. Its hreflang rows are
+    SahajCloud's, each language's own page — never a `?locale=` copy of this one. See
+    `sahaj_atlas_page_ids()` and `sahaj_atlas_current_page_id()` in `includes/page.php`,
+    `sahaj_atlas_request_base()`, `sahaj_atlas_page_base()` and `sahaj_atlas_page_url()` in
+    `includes/routing.php`, and the translation group in `tests/run.php`.
 
 ## Sitemaps
 

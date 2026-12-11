@@ -53,11 +53,20 @@ define( 'SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT', 'sahaj_atlas_seo_root_opt_out' );
 /**
  * ⚠ The third site setting, and the whole permitted surface: where the Atlas page opens, such as a
  * national site's own country. Volunteers asked to choose it themselves, rather than ask the
- * maintainers to set the client record's home region. See `sahaj_atlas_start_route()`.
+ * maintainers to set the client record's home region — and it follows that home region's rule
+ * (owner, 2026-12-09): the route is shown at the Atlas page's own address with no rewrite, its
+ * metadata and sitemap row are the page's, and its spelled-out address 301s there. The world list
+ * moves to `/world`. See `sahaj_atlas_start_route()` and `sahaj_atlas_home_redirect()`.
  */
 define( 'SAHAJ_ATLAS_OPTION_START_ROUTE', 'sahaj_atlas_start_route' );
 
-/** The query var the path router hands to the widget's page. */
+/**
+ * The query var the path router hands to the widget's page.
+ *
+ * ⚠ Never registered through `query_vars`. `sahaj_atlas_parse_request()` writes it into the request
+ * itself, and `get_query_var()` reads it from there; a public var would also be filled from any
+ * query string on any page, so `?sahaj_atlas_route=/gb` would make an ordinary page an atlas route.
+ */
 define( 'SAHAJ_ATLAS_ROUTE_VAR', 'sahaj_atlas_route' );
 
 /**
@@ -67,10 +76,22 @@ define( 'SAHAJ_ATLAS_ROUTE_VAR', 'sahaj_atlas_route' );
  * composes canonical URLs with it, and the widget reads it back. `tests/contract.php` pins the two
  * together.
  *
- * ⚠ A parameter, not a query var — unlike `SAHAJ_ATLAS_ROUTE_VAR` above, this one is deliberately
- * never registered with WordPress. See `sahaj_atlas_query_route()` for the three reasons.
+ * ⚠ A request parameter, read from `$_GET`, and never registered with WordPress as a query var. See
+ * `sahaj_atlas_query_route()` for the three reasons.
  */
 define( 'SAHAJ_ATLAS_ROUTE_PARAM', 'atlas' );
+
+/**
+ * The reserved route of the world list.
+ *
+ * ⚠ This is `worldRoute` in the shared URL contract, which `tests/contract.php` pins it to. When the
+ * Atlas page opens on a home view (the start route, else the client's home region), that route
+ * is the mount page and the world list lives here: `{mount}/world` under path routing,
+ * `?atlas=/world` under query routing. It is an ordinary atlas route to this plugin —
+ * `sahaj_atlas_parse_request()` claims it like any other — and never a home view, so nothing
+ * redirects it. SahajCloud gives it its own canonical once it is told the home view.
+ */
+define( 'SAHAJ_ATLAS_WORLD_ROUTE', '/world' );
 
 require_once SAHAJ_ATLAS_DIR . 'includes/embed.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/page.php';
@@ -95,7 +116,6 @@ function sahaj_atlas_init() {
 	sahaj_atlas_load_bb_module();
 	sahaj_atlas_register_settings();
 	sahaj_atlas_register_page_template();
-	sahaj_atlas_register_route_var();
 	sahaj_atlas_register_sitemap();
 	sahaj_atlas_register_updates();
 }
@@ -119,6 +139,7 @@ function sahaj_atlas_load_textdomain() {
 /** Hooks that must bind before `init` and produce no translated text. */
 add_action( 'parse_request', 'sahaj_atlas_parse_request' );
 add_filter( 'redirect_canonical', 'sahaj_atlas_suppress_canonical_redirect' );
+add_action( 'template_redirect', 'sahaj_atlas_home_redirect', 5 );
 add_action( 'template_redirect', 'sahaj_atlas_resolve_and_enqueue' );
 add_action( 'template_redirect', 'sahaj_atlas_quiet_theme_bands' );
 // ⚠ This hook runs at priority 11, after the embed resolves at priority 10. This means the SEO
@@ -139,3 +160,5 @@ add_action( 'save_post', 'sahaj_atlas_forget_page_probe' );
 add_action( 'admin_menu', 'sahaj_atlas_admin_menu' );
 add_action( 'admin_post_sahaj_atlas_create_page', 'sahaj_atlas_handle_create_page' );
 add_action( 'admin_notices', 'sahaj_atlas_admin_notices' );
+add_action( 'add_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE, 'sahaj_atlas_flush_sitemap_cache' );
+add_action( 'update_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE, 'sahaj_atlas_flush_sitemap_cache' );

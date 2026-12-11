@@ -21,10 +21,34 @@
  * @param string $slug Page slug, no slashes.
  */
 function sahaj_mount_atlas_page_at( $slug ) {
+	// A language page's address is nested (`fr/map`), and a page slug holds no slash: each
+	// segment above the last is a parent page.
+	$segments = explode( '/', $slug );
+	$name     = array_pop( $segments );
+	$parent   = 0;
+	$path     = '';
+
+	foreach ( $segments as $segment ) {
+		$path    .= ( '' === $path ? '' : '/' ) . $segment;
+		$existing = get_page_by_path( $path );
+		$parent   = $existing
+			? $existing->ID
+			: wp_insert_post(
+				array(
+					'post_type'   => 'page',
+					'post_status' => 'publish',
+					'post_title'  => $segment,
+					'post_name'   => $segment,
+					'post_parent' => $parent,
+				)
+			);
+	}
+
 	wp_update_post(
 		array(
-			'ID'        => sahaj_atlas_page_id(),
-			'post_name' => $slug,
+			'ID'          => sahaj_atlas_page_id(),
+			'post_name'   => $name,
+			'post_parent' => $parent,
 		)
 	);
 
@@ -37,11 +61,56 @@ $sahaj_contract      = json_decode( (string) file_get_contents( $sahaj_contract_
 sahaj_group( 'The shared URL contract' );
 
 sahaj_ok( 'the fixture parses', is_array( $sahaj_contract ) && ! empty( $sahaj_contract['cases'] ) );
-sahaj_is( 'and is the version this suite was written against', 2, isset( $sahaj_contract['version'] ) ? $sahaj_contract['version'] : null );
+sahaj_is( 'and reserves the route the world list moves to', SAHAJ_ATLAS_WORLD_ROUTE, isset( $sahaj_contract['worldRoute'] ) ? $sahaj_contract['worldRoute'] : null );
+
+/**
+ * The home view of a case's target, or an empty string when it has none that counts.
+ *
+ * ⚠ Judged by the contract's own `slugPattern`, never by this plugin's own route sanitiser, which is
+ * the code under test. A home that is not an emittable path is ignored, as upstream ignores it.
+ *
+ * @param array $case     The contract case.
+ * @param array $contract The whole contract.
+ * @return string
+ */
+function sahaj_contract_home( $case, $contract ) {
+	$home = isset( $case['target']['home'] ) ? (string) $case['target']['home'] : '';
+
+	return preg_match( '#' . $contract['slugPattern'] . '#u', $home ) ? $home : '';
+}
+
+/**
+ * The route a request for this case's URL carries, which is not always its `webPath`.
+ *
+ * ⚠ Contract v3. A target with a home view opens on it: the home view's own URL is the mount
+ * page, which carries no route at all, and the world list (`webPath` `/`) moves to the reserved
+ * `worldRoute`.
+ *
+ * @param array $case     The contract case.
+ * @param array $contract The whole contract.
+ * @return string The route the plugin must read back from the published URL.
+ */
+function sahaj_contract_served_route( $case, $contract ) {
+	$home = sahaj_contract_home( $case, $contract );
+	$path    = (string) $case['webPath'];
+
+	if ( '' === $home ) {
+		return rtrim( $path, '/' );
+	}
+
+	if ( $path === $home ) {
+		return '';
+	}
+
+	return '/' === $path ? (string) $contract['worldRoute'] : rtrim( $path, '/' );
+}
+
+sahaj_is( 'and is the version this suite was written against', 3, isset( $sahaj_contract['version'] ) ? $sahaj_contract['version'] : null );
 
 update_option( 'permalink_structure', '/%postname%/' );
 
 $sahaj_replayed = 0;
+$sahaj_landed   = 0;
 $sahaj_refused  = 0;
 
 foreach ( $sahaj_contract['cases'] as $case ) {
@@ -65,6 +134,12 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	// An off-site or query-shaped mount is not this site at all.
 	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) ) {
+		continue;
+	}
+
+	// A page address WordPress cannot spell — a slug is lowercased, so We Meditate's `/pt-BR/map` —
+	// is a URL no WordPress site serves.
+	if ( strtolower( $slug ) !== $slug ) {
 		continue;
 	}
 
@@ -118,13 +193,25 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	sahaj_is(
 		"serves the published canonical — $name",
-		rtrim( (string) $case['webPath'], '/' ),
+		sahaj_contract_served_route( $case, $sahaj_contract ),
 		rtrim( (string) sahaj_route_for( trim( $path, '/' ) ), '/' )
 	);
+
+	// The home view's old spelled-out address is not published any more, and 301s to the page.
+	if ( '' !== sahaj_contract_home( $case, $sahaj_contract ) && $case['webPath'] === $target['home'] ) {
+		++$sahaj_landed;
+
+		sahaj_is(
+			"still claims the spelled-out address, to redirect it — $name",
+			$target['home'],
+			sahaj_route_for( $slug . $target['home'] )
+		);
+	}
 }
 
 sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 4 );
 sahaj_ok( 'and the ones it refuses', $sahaj_refused >= 1 );
+sahaj_ok( 'and the home views, which are the mount page', $sahaj_landed >= 2 );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -211,7 +298,7 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	sahaj_is(
 		'reads the published route — ' . ( isset( $case['name'] ) ? (string) $case['name'] : '(unnamed)' ),
-		(string) $case['webPath'],
+		sahaj_contract_served_route( $case, $sahaj_contract ),
 		sahaj_atlas_current_route()
 	);
 }

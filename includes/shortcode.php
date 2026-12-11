@@ -18,7 +18,7 @@ function sahaj_atlas_register_shortcode() {
 }
 
 /**
- * Render `[sahaj_atlas]`, or `[sahaj_atlas atlas="/gb/london" map="false"]`.
+ * Render `[sahaj_atlas]`, or `[sahaj_atlas home="/gb/london" map="false"]`.
  *
  * @param array|string $atts Shortcode attributes.
  * @return string
@@ -27,6 +27,7 @@ function sahaj_atlas_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
 			'map'   => 'true',
+			'home'  => '',
 			'atlas' => '',
 		),
 		is_array( $atts ) ? $atts : array(),
@@ -96,8 +97,8 @@ function sahaj_atlas_render_embed( $embed ) {
  * @return string
  */
 function sahaj_atlas_editor_placeholder( $embed ) {
-	if ( '' !== $embed['atlas'] ) {
-		$instructions = __( 'Opens at: ', 'sahaj-atlas' ) . $embed['atlas'];
+	if ( '' !== $embed['home'] ) {
+		$instructions = __( 'Opens at: ', 'sahaj-atlas' ) . $embed['home'];
 	} elseif ( $embed['map'] ) {
 		$instructions = __( 'Shows the map of classes.', 'sahaj-atlas' );
 	} else {

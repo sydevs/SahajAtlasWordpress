@@ -16,20 +16,6 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Let `get_query_var()` see our route.
- */
-function sahaj_atlas_register_route_var() {
-	add_filter(
-		'query_vars',
-		function ( $vars ) {
-			$vars[] = SAHAJ_ATLAS_ROUTE_VAR;
-
-			return $vars;
-		}
-	);
-}
-
-/**
  * Route `/{atlas page}/anything/below` to the Atlas page.
  *
  * ⚠ This deliberately avoids `add_rewrite_rule()`. A rewrite rule bakes the page's slug into a
@@ -71,49 +57,95 @@ function sahaj_atlas_parse_request( $wp ) {
 		return;
 	}
 
-	$page_id = sahaj_atlas_page_id();
-	$base    = get_page_uri( $page_id );
-
-	if ( ! is_string( $base ) || '' === $base ) {
-		return;
-	}
-
-	$path = trim( (string) $wp->request, '/' );
-	$base = trim( $base, '/' );
-
-	/*
-	 * ⚠ `$wp->request` is the percent-encoded path, exactly as the browser sent it, while a slug
-	 * keeps its native letters (`/bg/софия`, not `/bg/%D1%81...`). Both sides go through the same
-	 * helper, so a page whose own slug is non-ASCII, and a client that writes its hex in the other
-	 * case, still match — and what a segment may hold is spelled once. `get_page_by_path()` below
-	 * takes the path as received, since core decodes and re-encodes it itself.
-	 *
-	 * ⚠ A refusal here is a 404, never a pass-through: an empty segment (`/nl//amsterdam`),
-	 * invalid UTF-8, or a `%2F`, `%3F`, `%23`, `%5C` or control byte that would turn into path
-	 * syntax once decoded. The shared URL contract never publishes such a URL — a blank region slug
-	 * is a known data defect upstream. Claiming one would serve the atlas at an address nothing
-	 * points at, under a route the widget cannot resolve, and the rest of the system already
-	 * assumes the 404.
-	 */
+	$path         = trim( (string) $wp->request, '/' );
 	$decoded_path = sahaj_atlas_decode_route_path( $path );
-	$decoded_base = sahaj_atlas_decode_route_path( $base );
 
-	// WordPress serves the page itself as usual. Only what is below it belongs to this plugin.
-	if ( '' === $decoded_path || '' === $decoded_base || 0 !== strpos( $decoded_path, $decoded_base . '/' ) ) {
+	if ( '' === $decoded_path ) {
 		return;
 	}
 
-	// A real page beneath the Atlas page belongs to whoever made it, not to us.
-	if ( get_page_by_path( $path ) ) {
+	// ⚠ Each translation of the page routes under its own address (`sahaj_atlas_page_ids()`), which
+	// carries its language's folder (`fr/trouver-un-cours`). The base is the address the page
+	// declares to the widget, so only an address under that same prefix is claimed here.
+	foreach ( sahaj_atlas_page_ids() as $page_id ) {
+		$base = sahaj_atlas_request_base( $page_id );
+
+		/*
+		 * ⚠ `$wp->request` is the percent-encoded path, exactly as the browser sent it, while a slug
+		 * keeps its native letters (`/bg/софия`, not `/bg/%D1%81...`). Both sides go through the
+		 * same helper, so a page whose own slug is non-ASCII, and a client that writes its hex in the
+		 * other case, still match — and what a segment may hold is spelled once.
+		 * `get_page_by_path()` below takes the path as received, since core decodes and re-encodes it
+		 * itself.
+		 *
+		 * ⚠ A refusal here is a 404, never a pass-through: an empty segment (`/nl//amsterdam`),
+		 * invalid UTF-8, or a `%2F`, `%3F`, `%23`, `%5C` or control byte that would turn into path
+		 * syntax once decoded. The shared URL contract never publishes such a URL — a blank region
+		 * slug is a known data defect upstream. Claiming one would serve the atlas at an address
+		 * nothing points at, under a route the widget cannot resolve, and the rest of the system
+		 * already assumes the 404.
+		 */
+		$decoded_base = sahaj_atlas_decode_route_path( $base );
+
+		// WordPress serves the page itself as usual. Only what is below it belongs to this plugin.
+		if ( '' === $decoded_base || 0 !== strpos( $decoded_path, $decoded_base . '/' ) ) {
+			continue;
+		}
+
+		// A real page beneath the Atlas page belongs to whoever made it, not to us.
+		if ( get_page_by_path( $path ) ) {
+			return;
+		}
+
+		$route = (string) substr( $decoded_path, strlen( $decoded_base ) );
+
+		// The translation plugin's own language var stays, so the page renders in its language.
+		$vars = array(
+			'page_id'             => $page_id,
+			SAHAJ_ATLAS_ROUTE_VAR => $route,
+		);
+
+		if ( isset( $wp->query_vars['lang'] ) ) {
+			$vars['lang'] = $wp->query_vars['lang'];
+		}
+
+		$wp->query_vars = $vars;
+
 		return;
 	}
+}
 
-	$route = (string) substr( $decoded_path, strlen( $decoded_base ) );
+/**
+ * The one spelling of an atlas page's address that `$wp->request` carries: its permalink's path,
+ * below the site's own path and below the prefix an `index.php` structure adds.
+ *
+ * ⚠ `get_page_uri()` is not a second spelling to try. It drops a translation's language folder, so
+ * accepting it would serve `/find-a-class/gb` as the French page whose declared `base` is
+ * `/fr/trouver-un-cours` — a prefix that address does not carry, and one the widget cannot route
+ * under.
+ *
+ * @param int $page_id An atlas page.
+ * @return string A path with no leading or trailing slash, or an empty string.
+ */
+function sahaj_atlas_request_base( $page_id ) {
+	global $wp_rewrite;
 
-	$wp->query_vars = array(
-		'page_id'             => $page_id,
-		SAHAJ_ATLAS_ROUTE_VAR => $route,
+	$permalink = trim( (string) wp_parse_url( (string) get_permalink( $page_id ), PHP_URL_PATH ), '/' );
+
+	// Both prefixes sit above what `$wp->request` carries. `index.php` is core's own spelling, kept
+	// in `$wp_rewrite->root`, and a second spelling of it here would be free to disagree (trap 25).
+	$prefixes = array(
+		trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' ),
+		untrailingslashit( $wp_rewrite->root ),
 	);
+
+	foreach ( $prefixes as $prefix ) {
+		if ( '' !== $prefix && 0 === strpos( $permalink . '/', $prefix . '/' ) ) {
+			$permalink = trim( (string) substr( $permalink, strlen( $prefix ) ), '/' );
+		}
+	}
+
+	return $permalink;
 }
 
 /**
@@ -211,6 +243,146 @@ function sahaj_atlas_suppress_canonical_redirect( $redirect ) {
 }
 
 /**
+ * The atlas page's own address, which is also the address of the route it opens on: the
+ * translation this request is on, else the Atlas page (`sahaj_atlas_current_page_id()`).
+ *
+ * @return string An absolute URL, or an empty string with no Atlas page.
+ */
+function sahaj_atlas_mount_url() {
+	$id = sahaj_atlas_current_page_id();
+
+	return $id ? (string) get_permalink( $id ) : '';
+}
+
+/**
+ * The script's `base`: the path the widget's routes sit under on this page — the page's own
+ * address, with no trailing slash, decoded to the letters a route is spelled in.
+ *
+ * ⚠ It is the host's declaration, and the widget reads no other (sydevs/SahajAtlasWeb#667). The
+ * widget used to take the prefix from the client record's one page, which named no translation
+ * and no staging copy, and fell back to query routing everywhere else.
+ *
+ * @return string The path, or an empty string when the page has none to route under.
+ */
+function sahaj_atlas_page_base() {
+	$path = untrailingslashit( (string) wp_parse_url( sahaj_atlas_mount_url(), PHP_URL_PATH ) );
+
+	return '' === $path ? '' : sahaj_atlas_decode_route_path( $path );
+}
+
+/**
+ * The page's own bare address, as the SEO request names it (`page`): the page's address with no
+ * trailing slash, which SahajCloud compares however that slash is spelled. Never a route.
+ *
+ * SahajCloud reads which of its pages is asking from it, and so which view this page's bare address
+ * shows (sydevs/SahajAtlasWeb#667, 3A).
+ *
+ * @return string An absolute URL, or an empty string with no Atlas page.
+ */
+function sahaj_atlas_page_url() {
+	return sahaj_atlas_encode_url( untrailingslashit( sahaj_atlas_mount_url() ) );
+}
+
+/**
+ * Is this route the one the Atlas page opens on?
+ *
+ * ⚠ The owner's rule (2026-12-09): the home view is shown at the mount page with no rewrite, and
+ * its spelled-out address 301s there. The world list is never a home view.
+ *
+ * ⚠ With no start route the home region is read off SahajCloud's answer for `/`, the one the mount
+ * page renders, so it costs no second request: `/` is answered with the home region's own document.
+ * A root document, a failed answer, or a canonical on another site is no home region (trap 15) —
+ * and so never a redirect.
+ *
+ * @param string $route A cleaned route.
+ * @return bool
+ */
+function sahaj_atlas_route_is_home( $route ) {
+	if ( '' === $route || '/' === $route || SAHAJ_ATLAS_WORLD_ROUTE === $route ) {
+		return false;
+	}
+
+	$start = sahaj_atlas_start_route();
+
+	if ( '' !== $start ) {
+		return $start === $route;
+	}
+
+	$answer = sahaj_atlas_seo_fetch( '/' );
+
+	return is_array( $answer )
+		&& 'root' !== sahaj_atlas_seo_get( $answer, 'type' )
+		&& sahaj_atlas_is_local_url( sahaj_atlas_seo_get( $answer, 'canonical' ) )
+		&& sahaj_atlas_seo_get( $answer, 'route' ) === $route;
+}
+
+/**
+ * Where a request for the home view's spelled-out address goes, or an empty string.
+ *
+ * The target is the bare mount page with the host's other query arguments kept. It carries no
+ * route in either spelling, so the request it becomes is never a home-view request: this cannot loop.
+ *
+ * ⚠ The route has two spellings a request can carry — the path and `?atlas=` — and both are dropped.
+ * `sahaj_atlas_route` is dropped too. It is not a public query var, so core never fills it from a
+ * query string, but an address that still carries one would otherwise keep it, and browsers keep a
+ * 301 for good.
+ *
+ * ⚠ A query-routed value carrying the widget's own view state (`?atlas=/nl%3Fcenter=…`) is left
+ * alone. Only the plain address is the old spelled-out URL, and redirecting the other would throw the
+ * visitor's view away.
+ *
+ * @return string
+ */
+function sahaj_atlas_home_redirect_target() {
+	if ( is_admin() || ! sahaj_atlas_is_atlas_page() ) {
+		return '';
+	}
+
+	$route  = sahaj_atlas_current_route();
+	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared against two constants.
+
+	// The cheap refusals first: the last of them may ask SahajCloud. A page with no key shows no map,
+	// and browsers keep a 301 for good, so nothing is redirected until the page can work.
+	if ( '' === $route || ! in_array( $method, array( 'GET', 'HEAD' ), true ) || '' === sahaj_atlas_api_key() || ! sahaj_atlas_page_is_healthy() || ! sahaj_atlas_route_is_home( $route ) ) {
+		return '';
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only request arguments, encoded again below.
+	$args = wp_unslash( $_GET );
+
+	// A query route is the plain address only when its value IS the route, with nothing nested in it.
+	if ( '' === sahaj_atlas_path_route() && ( ! isset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) || $args[ SAHAJ_ATLAS_ROUTE_PARAM ] !== $route ) ) {
+		return '';
+	}
+
+	// The mount's own address already says which page it is, so core's identifiers would only make a
+	// second hop, or repeat the `page_id` a plain permalink carries.
+	unset( $args[ SAHAJ_ATLAS_ROUTE_PARAM ], $args[ SAHAJ_ATLAS_ROUTE_VAR ], $args['p'], $args['page_id'], $args['pagename'] );
+
+	// ⚠ Keys are encoded as well as values. `add_query_arg()` encodes neither, so a key holding `&` or
+	// `=` would split into arguments the request never had, `atlas` among them.
+	$mount = sahaj_atlas_mount_url();
+	$query = http_build_query( $args, '', '&', PHP_QUERY_RFC3986 );
+
+	return '' === $query ? $mount : $mount . ( false === strpos( $mount, '?' ) ? '?' : '&' ) . $query;
+}
+
+/**
+ * 301 the home view's spelled-out address to the mount page.
+ *
+ * ⚠ Priority 5, ahead of core's `redirect_canonical()` and of `sahaj_atlas_seo_boot()`. Core's own
+ * redirect is switched off for a path route, so nothing else would answer.
+ */
+function sahaj_atlas_home_redirect() {
+	$target = sahaj_atlas_home_redirect_target();
+
+	if ( '' !== $target ) {
+		wp_safe_redirect( $target, 301, 'Sahaj Atlas' );
+		exit;
+	}
+}
+
+/**
  * The atlas route this request is for, whichever routing mode carried it, or an empty string.
  *
  * @return string
@@ -280,18 +452,11 @@ function sahaj_atlas_query_route() {
 /**
  * Should the widget use path routing?
  *
- * Two conditions must hold, and this plugin controls only the first:
- *
- * 1. The server serves the subtree. That is `sahaj_atlas_parse_request()` above, and it needs
- *    pretty permalinks to have a path to work with.
- * 2. The client record in SahajCloud names this page as its canonical embed. The prefix comes from
- *    there on purpose, since canonical URLs are composed from that same value — a second copy on a
- *    script tag could disagree with it.
- *
- * The widget checks the second condition itself, and defaults to query routing with a console
- * message when the condition fails. This function only asks whether path routing is worth
- * claiming. Sending `routing=path` from a site with plain permalinks would advertise a mode this
- * plugin cannot serve.
+ * The server must serve the subtree: that is `sahaj_atlas_parse_request()` above, and it needs
+ * pretty permalinks to have a path to work with. The page then says where its routes start, as the
+ * script's `base` (`sahaj_atlas_page_base()`), so nothing in SahajCloud's record decides it.
+ * Sending `routing=path` from a site with plain permalinks would advertise a mode this plugin cannot
+ * serve.
  *
  * @return bool
  */
@@ -314,10 +479,14 @@ function sahaj_atlas_path_routing_viable() {
  * diagnostics panel explains why. A silent fallback here would leave every canonical URL that
  * SahajCloud publishes pointing at a 404.
  *
+ * ⚠ It asks about every atlas page, not the Atlas page alone. Polylang filters `page_on_front` to
+ * the current language, so on a `/fr/` request that option is the French translation's id, and a
+ * compare against one id would pass a site whose atlas genuinely is the front page — claiming every
+ * `/fr/` URL nothing else answers.
+ *
  * @return bool
  */
 function sahaj_atlas_page_is_front_page() {
-	$id = sahaj_atlas_page_id();
-
-	return $id > 0 && 'page' === get_option( 'show_on_front' ) && $id === (int) get_option( 'page_on_front' );
+	return 'page' === get_option( 'show_on_front' )
+		&& in_array( (int) get_option( 'page_on_front' ), sahaj_atlas_page_ids(), true );
 }

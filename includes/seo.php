@@ -78,18 +78,26 @@ function sahaj_atlas_seo_boot() {
 
 	/*
 	 * ⚠ A bare view route — `/search`, `/calendar`, `/filters`, `/online`, `/share` — is a view of
-	 * the root, and the endpoint answers it with the root document. This reads `type` off the
-	 * answer rather than keeping a copy of that segment list, which would drift the day a view is
-	 * added there. The same reason `sahaj_atlas_locale()` keeps no copy of the locale list.
+	 * the root, and the endpoint answers it with the root document. This reads the answer rather
+	 * than keeping a copy of that segment list, which would drift the day a view is added there:
+	 * `type` says it is the root, and a `route` that is the home view (`sahaj_atlas_route_is_home()`)
+	 * says it is the home view's document the endpoint answers the root with. The same reason
+	 * `sahaj_atlas_locale()` keeps no copy of the locale list.
+	 *
+	 * ⚠ Both halves are the page-description opt-out's business. Since the mount page opens on a
+	 * home view, the home view's own document is the document of this page's own address, so `type`
+	 * alone no longer says which.
 	 */
-	if ( 'root' === sahaj_atlas_seo_get( $answer, 'type' ) && $their_seo ) {
+	if ( $their_seo
+		&& ( 'root' === sahaj_atlas_seo_get( $answer, 'type' )
+			|| sahaj_atlas_route_is_home( sahaj_atlas_seo_get( $answer, 'route' ) ) ) ) {
 		return;
 	}
 
 	// ⚠ Trap 15, on the tag that decides whether this page is indexed at all. A root answer naming
 	// another domain is treated as a failed fetch, so the host keeps its own metadata — trap 16's
 	// shape. Dropping only the tag would be worse: `rel_canonical` is already gone by then.
-	if ( sahaj_atlas_seo_root_points_elsewhere( $answer ) ) {
+	if ( sahaj_atlas_seo_root_points_elsewhere( $answer, $route ) ) {
 		return;
 	}
 
@@ -139,13 +147,16 @@ function sahaj_atlas_seo_host_describes_root() {
  * ⚠ The rule is the root view's alone. A region or an event may legitimately canonicalise to
  * another surface — that is a consolidation decision the endpoint owns. The root view is the page
  * this host links from its own nav, and a canonical naming another domain hands that page's
- * indexing away.
+ * indexing away. Asked for `/`, the endpoint may answer with the home region's document instead of
+ * the root's, and that is still the root view, so the route asked decides too, not `type` alone.
+ * `$route` has no default: a caller that forgets it would quietly narrow the rule.
  *
- * @param array $answer An `AtlasSeoResponse`.
+ * @param array  $answer An `AtlasSeoResponse`.
+ * @param string $route  The route the answer was fetched for.
  * @return bool
  */
-function sahaj_atlas_seo_root_points_elsewhere( $answer ) {
-	return 'root' === sahaj_atlas_seo_get( $answer, 'type' )
+function sahaj_atlas_seo_root_points_elsewhere( $answer, $route ) {
+	return ( 'root' === sahaj_atlas_seo_get( $answer, 'type' ) || '/' === $route )
 		&& ! sahaj_atlas_is_local_url( sahaj_atlas_seo_get( $answer, 'canonical' ) );
 }
 
@@ -523,13 +534,14 @@ function sahaj_atlas_seo_fetch( $route ) {
 		return null;
 	}
 
-	$locale = sahaj_atlas_locale();
 	$slot   = sahaj_atlas_seo_slot( $route );
 	$cached = get_transient( $slot );
 
 	if ( is_array( $cached ) ) {
 		return isset( $cached['miss'] ) ? null : $cached;
 	}
+
+	$locale = sahaj_atlas_locale();
 
 	// ⚠ A 400 means the locale was refused, not the route. SahajCloud validates `locale` against
 	// its own list, which holds `nl` but not `nl-NL`, and `pt-BR` but not `pt`. This plugin
@@ -564,6 +576,9 @@ function sahaj_atlas_seo_fetch( $route ) {
  * The key is part of it: two sites sharing a database must not share an answer, and a key change is
  * a different client record. So is the locale, since the answer is written in it.
  *
+ * ⚠ Everything else the request carries comes from `sahaj_atlas_client_args()`, spelled once. A
+ * second list here would go on serving a cached answer the day an argument is added there.
+ *
  * ⚠ The locale is computed here, never passed in. A caller free to name a different one writes a
  * transient nothing ever reads, and that failure surfaces as a request timing out against the live
  * endpoint rather than as a wrong key. The retry at a failed locale deliberately reuses this slot.
@@ -572,9 +587,27 @@ function sahaj_atlas_seo_fetch( $route ) {
  * @return string
  */
 function sahaj_atlas_seo_slot( $route ) {
-	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key();
+	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key() . '|' . build_query( sahaj_atlas_client_args() );
 
 	return 'sahaj_atlas_seo_' . substr( md5( $parts ), 0, 20 );
+}
+
+/**
+ * What both endpoints are told about the page asking. `page` is its own bare address, so
+ * SahajCloud knows which of this site's pages asks — every translation is a page of its own, with
+ * an answer of its own (sydevs/SahajAtlasWeb#667). `home` is the start route, the view the page's
+ * script names (owner, 2026-12-10): SahajCloud answers that route as the page itself — its
+ * canonical, its hreflang rows, its sitemap row and the world list at `/world` — so nothing here
+ * rewrites an answer (#117).
+ *
+ * ⚠ `home` is always sent, and empty with no start route (owner, 2026-12-11). An empty `home` tells
+ * SahajCloud the page names no home view, so a start route the volunteer clears stops answering at
+ * once; an absent one would leave SahajCloud on the one it last verified, for up to a night.
+ *
+ * @return array<string, string>
+ */
+function sahaj_atlas_client_args() {
+	return array_filter( array( 'page' => sahaj_atlas_page_url() ), 'strlen' ) + array( 'home' => sahaj_atlas_start_route() );
 }
 
 /**
@@ -585,7 +618,7 @@ function sahaj_atlas_seo_slot( $route ) {
  * @return array{status:int, body:array|null}
  */
 function sahaj_atlas_seo_request( $route, $locale ) {
-	$args = array( 'route' => $route );
+	$args = array( 'route' => $route ) + sahaj_atlas_client_args();
 
 	if ( '' !== $locale ) {
 		$args['locale'] = $locale;

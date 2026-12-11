@@ -106,7 +106,7 @@ sahaj_group( 'A Beaver Builder module is found wherever the builder nests it' );
 $sahaj_bb_found = sahaj_bb_find( sahaj_bb_nested_layout( array( 'module' => array( 'atlas' => '/gb/london' ) ) ) );
 
 sahaj_is( 'row → column-group → column → module is found', 'beaver-builder', $sahaj_bb_found['source'] );
-sahaj_is( 'and carries the module\'s route', '/gb/london', $sahaj_bb_found['atlas'] );
+sahaj_is( 'and carries the module\'s route', '/gb/london', $sahaj_bb_found['home'] );
 
 sahaj_is(
 	'a layout with no module of ours is no embed',
@@ -137,7 +137,7 @@ $sahaj_bb_two = array(
 	'row'    => sahaj_bb_node( 'row', '' ),
 );
 
-sahaj_is( 'the earlier of two modules wins', '/gb', sahaj_bb_find( $sahaj_bb_two )['atlas'] );
+sahaj_is( 'the earlier of two modules wins', '/gb', sahaj_bb_find( $sahaj_bb_two )['home'] );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -175,7 +175,7 @@ $sahaj_bb_after_hidden = array(
 	'shown'  => sahaj_bb_module( 'row', 1, array( 'atlas' => '/gb' ) ),
 );
 
-sahaj_is( 'the module after a hidden one still wins', '/gb', sahaj_bb_find( $sahaj_bb_after_hidden )['atlas'] );
+sahaj_is( 'the module after a hidden one still wins', '/gb', sahaj_bb_find( $sahaj_bb_after_hidden )['home'] );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -192,19 +192,25 @@ $sahaj_bb_settings = sahaj_bb_find(
 			'',
 			0,
 			array(
-				'atlas' => 'https://sahajatlas.com/gb/london',
-				'map'   => '0',
+				'home' => 'https://sahajatlas.com/gb/london',
+				'map'  => '0',
 			)
 		),
 	)
 );
 
-sahaj_is( 'a pasted sahajatlas.com address becomes a route', '/gb/london', $sahaj_bb_settings['atlas'] );
+sahaj_is( 'a pasted sahajatlas.com address becomes a route', '/gb/london', $sahaj_bb_settings['home'] );
 sahaj_ok( 'the select\'s "0" asks for the list alone', false === $sahaj_bb_settings['map'] );
 
 sahaj_ok(
 	'a module with no map setting shows the map',
 	true === sahaj_bb_find( array( 'module' => sahaj_bb_module( '' ) ) )['map']
+);
+
+sahaj_is(
+	'a module saved before the rename still opens where it did',
+	'/fr',
+	sahaj_bb_find( array( 'module' => sahaj_bb_module( '', 0, array( 'atlas' => '/fr' ) ) ) )['home']
 );
 
 // ---------------------------------------------------------------------------------------------
@@ -274,7 +280,7 @@ sahaj_ok(
 sahaj_ok(
 	'a route is escaped into the placeholder',
 	false === strpos(
-		sahaj_atlas_editor_placeholder( array( 'map' => true, 'atlas' => '/gb"><script>x</script>', 'source' => 'beaver-builder' ) ),
+		sahaj_atlas_editor_placeholder( array( 'map' => true, 'home' => '/gb"><script>x</script>', 'source' => 'beaver-builder' ) ),
 		'<script>'
 	)
 );

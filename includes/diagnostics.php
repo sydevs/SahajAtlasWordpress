@@ -7,8 +7,7 @@
  * WordPress error.
  *
  * - A rejected key renders an empty box.
- * - A mismatched canonical prefix silently degrades path routing to query routing, with a console
- *   message nobody reads.
+ * - Plain permalinks, or an atlas on the front page, leave the atlas on query routing for good.
  * - A non-empty `allowedDomains` list without this site's domain refuses the widget's requests.
  *   An empty list refuses nothing, the embed report included. Check 4 carries the server's rules.
  * - A template that is not this plugin's renders the Atlas page, and the element lands after the
@@ -105,7 +104,7 @@ function sahaj_atlas_checks() {
 	return array(
 		sahaj_atlas_check_key( $client ),
 		sahaj_atlas_check_page(),
-		sahaj_atlas_check_path_routing( $client ),
+		sahaj_atlas_check_path_routing(),
 		sahaj_atlas_check_allowed_domains( $client ),
 		sahaj_atlas_check_page_description( $client ),
 		sahaj_atlas_check_sitemap_discovery(),
@@ -228,14 +227,15 @@ function sahaj_atlas_check_page() {
 }
 
 /**
- * Check 3: is path routing live? Three conditions decide this, and the plugin controls only the
- * first two. The check reports each condition on its own, so a volunteer never just sees silence
- * after turning the setting on.
+ * Check 3: is path routing live? Two conditions decide this, both this site's: pretty permalinks,
+ * and an atlas on a page of its own. The page tells the widget where its routes start (`base`), so
+ * nothing on the Atlas server has to be registered first (sydevs/SahajAtlasWeb#667). The check
+ * reports each condition on its own, so a volunteer never just sees silence after turning the
+ * setting on.
  *
- * @param array|WP_Error|null $client Result of the client read.
  * @return array{status:string, label:string, detail:string}
  */
-function sahaj_atlas_check_path_routing( $client ) {
+function sahaj_atlas_check_path_routing() {
 	$label = __( 'Clean URLs', 'sahaj-atlas' );
 
 	if ( ! get_option( 'permalink_structure' ) ) {
@@ -257,34 +257,6 @@ function sahaj_atlas_check_path_routing( $client ) {
 			'detail' => esc_html__(
 				'Off, because your atlas is the site\'s front page. Clean URLs need the atlas on a page of its own — anything else would mean the atlas answering every address on the site, including the ones that should show "not found". Give it its own page under Settings → Reading, or leave clean URLs off.',
 				'sahaj-atlas'
-			),
-		);
-	}
-
-	$embed = sahaj_atlas_canonical_embed( $client );
-
-	if ( '' === $embed ) {
-		return array(
-			'status' => 'warn',
-			'label'  => $label,
-			'detail' => esc_html__(
-				'Off, because the Atlas server does not yet know which page holds your atlas. Send the address below to the Sahaj Atlas maintainers and they will register it.',
-				'sahaj-atlas'
-			) . ' <code>' . esc_html( sahaj_atlas_mount_key() ) . '</code>',
-		);
-	}
-
-	$ours = sahaj_atlas_mount_key();
-
-	if ( untrailingslashit( $embed ) !== untrailingslashit( $ours ) ) {
-		return array(
-			'status' => 'warn',
-			'label'  => $label,
-			'detail' => sprintf(
-				/* translators: 1: the address registered with the Atlas server. 2: this site's actual address. */
-				esc_html__( 'Off, because the Atlas server has %1$s registered but your atlas is at %2$s. Send the second address to the Sahaj Atlas maintainers.', 'sahaj-atlas' ),
-				'<code>' . esc_html( $embed ) . '</code>',
-				'<code>' . esc_html( $ours ) . '</code>'
 			),
 		);
 	}
@@ -375,7 +347,7 @@ function sahaj_atlas_check_allowed_domains( $client ) {
  * volunteer sees their own description replaced, and the plugin that replaced it says nothing. So
  * this check names the side that owns it, either way, and shows the title a visitor would get.
  *
- * ⚠ The read is `sahaj_atlas_seo_fetch()`, the same call the front end makes, so a failure here is
+ * ⚠ The read is `sahaj_atlas_seo_fetch( '/' )`, the answer the mount page renders, so a failure here is
  * the failure a visitor gets rather than a second opinion about it. It asks in the admin's own
  * language, which is not always the site's — the panel is for the person reading it, and the cache
  * slot is keyed per locale, so this warms the admin's own slot rather than the visitor's.
@@ -426,7 +398,7 @@ function sahaj_atlas_check_page_description( $client ) {
 	 * to describe — and the one person who could report the misconfiguration would never see it. A
 	 * warning, not a failure: the host's own description is still there, exactly as before.
 	 */
-	if ( sahaj_atlas_seo_root_points_elsewhere( $answer ) ) {
+	if ( sahaj_atlas_seo_root_points_elsewhere( $answer, '/' ) ) {
 		return array(
 			'status' => 'warn',
 			'label'  => $label,
@@ -779,7 +751,7 @@ function sahaj_atlas_page_probe() {
 	}
 
 	$response = wp_remote_get(
-		(string) get_permalink( sahaj_atlas_page_id() ),
+		sahaj_atlas_mount_url(),
 		array(
 			'timeout'     => 10,
 			'redirection' => 3,
@@ -1010,51 +982,6 @@ function sahaj_atlas_is_host_allowed( $host, $patterns ) {
 	}
 
 	return false;
-}
-
-/**
- * The mount key this site presents: scheme-less `host/path`, matching the widget's own
- * `mountPrefix()` — the value that goes in the client record's `canonical.embed`.
- *
- * @return string
- */
-function sahaj_atlas_mount_key() {
-	$permalink = sahaj_atlas_page_id() ? (string) get_permalink( sahaj_atlas_page_id() ) : home_url( '/' );
-	$parts     = wp_parse_url( $permalink );
-
-	if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
-		return '';
-	}
-
-	$host = strtolower( (string) $parts['host'] );
-
-	if ( ! empty( $parts['port'] ) ) {
-		$host .= ':' . (int) $parts['port'];
-	}
-
-	$path = isset( $parts['path'] ) ? untrailingslashit( (string) $parts['path'] ) : '';
-
-	return $host . $path;
-}
-
-/**
- * The `canonical.embed` the Atlas server has on file, or an empty string.
- *
- * @param array|WP_Error|null $client Result of the client read.
- * @return string
- */
-function sahaj_atlas_canonical_embed( $client ) {
-	if ( ! is_array( $client ) || empty( $client['canonical'] ) || ! is_array( $client['canonical'] ) ) {
-		return '';
-	}
-
-	$canonical = $client['canonical'];
-
-	if ( empty( $canonical['enabled'] ) || empty( $canonical['embed'] ) ) {
-		return '';
-	}
-
-	return strtolower( trim( (string) $canonical['embed'] ) );
 }
 
 /**
