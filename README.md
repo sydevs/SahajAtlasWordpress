@@ -50,7 +50,8 @@ That is all. Visit the page to see the map. You can rename the page freely — t
 
 ## 3. Choose where the atlas opens (optional)
 
-By default the Atlas page's home view is your country when the Sahaj Atlas maintainers have set one for your site, and on the world list otherwise. To open it at **your country or city**:
+By default the Atlas page opens at your country when the Sahaj Atlas maintainers have set one for
+your site, and on the world list otherwise. To open it at **your country or city**:
 
 1. Go to [sahajatlas.com](https://sahajatlas.com), and click through to your country (or city).
 2. Copy the address from your browser's address bar. For example:
