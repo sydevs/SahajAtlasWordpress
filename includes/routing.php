@@ -128,16 +128,21 @@ function sahaj_atlas_parse_request( $wp ) {
  * @return string A path with no leading or trailing slash, or an empty string.
  */
 function sahaj_atlas_request_base( $page_id ) {
-	$home      = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+	global $wp_rewrite;
+
 	$permalink = trim( (string) wp_parse_url( (string) get_permalink( $page_id ), PHP_URL_PATH ), '/' );
 
-	if ( '' !== $home && 0 === strpos( $permalink . '/', $home . '/' ) ) {
-		$permalink = trim( (string) substr( $permalink, strlen( $home ) ), '/' );
-	}
+	// Both prefixes sit above what `$wp->request` carries. `index.php` is core's own spelling, kept
+	// in `$wp_rewrite->root`, and a second spelling of it here would be free to disagree (trap 25).
+	$prefixes = array(
+		trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' ),
+		untrailingslashit( $wp_rewrite->root ),
+	);
 
-	// An `index.php` permalink structure spells it into the page's address; `$wp->request` does not.
-	if ( 0 === strpos( $permalink . '/', 'index.php/' ) ) {
-		$permalink = trim( (string) substr( $permalink, strlen( 'index.php' ) ), '/' );
+	foreach ( $prefixes as $prefix ) {
+		if ( '' !== $prefix && 0 === strpos( $permalink . '/', $prefix . '/' ) ) {
+			$permalink = trim( (string) substr( $permalink, strlen( $prefix ) ), '/' );
+		}
 	}
 
 	return $permalink;
