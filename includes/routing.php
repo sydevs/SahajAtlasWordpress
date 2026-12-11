@@ -299,121 +299,34 @@ function sahaj_atlas_page_url() {
 }
 
 /**
- * A URL reduced to what makes it the same page: the host as written, the decoded path with no
- * trailing slash, and the query's arguments in a fixed order. The scheme is ignored.
+ * The route the Atlas page opens on, so that the mount page is its address: the start route, else
+ * the client's home region. An empty string when it opens on the world list.
  *
- * ⚠ Both sides of a compare go through this. A canonical arrives with whatever spelling SahajCloud
- * composed — a mount with or without its trailing slash, raw or percent-encoded letters — while
- * `get_permalink()` spells its own, so a byte compare misses with nothing to show for it. The path
- * is decoded through `sahaj_atlas_decode_route_path()` like every other (trap 29), and one it
- * refuses names no page of ours.
+ * ⚠ The home region is read off SahajCloud's answer for `/`, the one the mount page renders, so it
+ * costs no second request: `/` is answered with the home region's own document. A root document, a
+ * failed answer, or a canonical on another site is no home region (trap 15) — and so never a redirect.
  *
- * ⚠ The host is never folded with its www twin. `sahaj_atlas_is_local_url()` does not either, and
- * an address this plugin would call foreign must not be called the mount page by a second rule.
- *
- * @param string $url An absolute URL.
- * @return string The key, or an empty string for a value naming no page.
+ * @return string
  */
-function sahaj_atlas_url_key( $url ) {
-	$parts = wp_parse_url( (string) $url );
+function sahaj_atlas_home_route() {
+	$start = sahaj_atlas_start_route();
 
-	if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
-		return '';
+	if ( '' !== $start ) {
+		return $start;
 	}
 
-	$raw  = isset( $parts['path'] ) ? untrailingslashit( (string) $parts['path'] ) : '';
-	$path = '' === $raw ? '' : sahaj_atlas_decode_route_path( $raw );
+	$answer = sahaj_atlas_seo_fetch( '/' );
 
-	if ( '' !== $raw && '' === $path ) {
-		return '';
-	}
-
-	parse_str( isset( $parts['query'] ) ? (string) $parts['query'] : '', $args );
-	ksort( $args );
-
-	return strtolower( (string) $parts['host'] ) . $path . '?' . http_build_query( $args );
+	return ( is_array( $answer ) && 'root' !== sahaj_atlas_seo_get( $answer, 'type' ) && sahaj_atlas_is_local_url( sahaj_atlas_seo_get( $answer, 'canonical' ) ) )
+		? sahaj_atlas_seo_get( $answer, 'route' )
+		: '';
 }
 
 /**
- * Is this address the Atlas page itself?
+ * Is this route the one the Atlas page opens on?
  *
- * @param string $url An absolute URL, such as a canonical.
- * @return bool
- */
-function sahaj_atlas_is_mount_url( $url ) {
-	$mount = sahaj_atlas_url_key( sahaj_atlas_mount_url() );
-
-	return '' !== $mount && sahaj_atlas_url_key( $url ) === $mount;
-}
-
-/**
- * The address a route is spelled out at on this site: `{mount}{route}` in path routing,
- * `{mount}?atlas={route}` in query routing.
- *
- * ⚠ A mount that carries a query (`/?page_id=7`) cannot be extended by a path, whatever the
- * permalink structure allows, so it spells both shapes the query way.
- *
- * @param string      $route   A route, with its leading slash.
- * @param string|null $routing `path` or `query` to ask for one shape, null for the one this site
- *                             serves.
- * @return string An absolute URL, or an empty string with no Atlas page.
- */
-function sahaj_atlas_spelled_out_url( $route, $routing = null ) {
-	$mount = sahaj_atlas_mount_url();
-
-	if ( '' === $mount ) {
-		return '';
-	}
-
-	$path = null === $routing ? sahaj_atlas_path_routing_viable() : 'path' === $routing;
-
-	return ( $path && false === strpos( $mount, '?' ) )
-		? untrailingslashit( $mount ) . $route
-		: add_query_arg( SAHAJ_ATLAS_ROUTE_PARAM, $route, $mount );
-}
-
-/**
- * The `sahaj_atlas_url_key()`s of both addresses a route is spelled out at on this site.
- *
- * ⚠ Both shapes, never only the one this site serves. SahajCloud composes a canonical from its own
- * routing probe's verdict (`src/lib/atlas/canonicalUrl.ts`), which can say `path` where
- * `sahaj_atlas_path_routing_viable()` refuses it — a front-page atlas above all.
- *
- * @param string $route A route, with its leading slash.
- * @return string[]
- */
-function sahaj_atlas_spelled_out_keys( $route ) {
-	$urls = array_filter(
-		array_unique(
-			array(
-				sahaj_atlas_spelled_out_url( $route, 'query' ),
-				sahaj_atlas_spelled_out_url( $route, 'path' ),
-			)
-		),
-		'strlen'
-	);
-
-	// ⚠ An empty key names no page, and must not stay in the list: a canonical this plugin cannot
-	// parse also keys to an empty string, and would then match as this page's own address.
-	return array_filter( array_map( 'sahaj_atlas_url_key', $urls ), 'strlen' );
-}
-
-/**
- * Is this route the one the Atlas page opens on, so that the mount page is its address?
- *
- * ⚠ The owner's rule (2026-12-09): the home view L is shown at the mount page with no rewrite,
- * and the spelled-out address of L 301s there. L is known two ways:
- *
- * - (a) the route is this site's start route. SahajCloud does not know it, so only we can say so.
- * - (b) with no start route, SahajCloud's answer for the route has `canonical` equal to the mount
- *   page. That is the client's home region. It is the cached answer `sahaj_atlas_seo_boot()` reads
- *   for the same route a moment later, so it costs no second request.
- *
- * ⚠ (b) takes only `sahaj_atlas_seo_route_document()`, which is never a root document and always
- * describes exactly the route asked: a bare view route (`/search`) is answered with the root
- * document, and a wrong "yes" would 301 a view away. With a start route (b) is off — L is the
- * start route and nothing else, whatever SahajCloud says of the home region. A failed or absent
- * answer is no answer: never a redirect. The world list is never a home view.
+ * ⚠ The owner's rule (2026-12-09): the home view is shown at the mount page with no rewrite, and
+ * its spelled-out address 301s there. The world list is never a home view.
  *
  * @param string $route A cleaned route.
  * @return bool
@@ -423,15 +336,7 @@ function sahaj_atlas_route_is_home( $route ) {
 		return false;
 	}
 
-	$start = sahaj_atlas_start_route();
-
-	if ( '' !== $start ) {
-		return $start === $route;
-	}
-
-	$answer = sahaj_atlas_seo_route_document( $route );
-
-	return null !== $answer && sahaj_atlas_is_mount_url( sahaj_atlas_seo_get( $answer, 'canonical' ) );
+	return sahaj_atlas_home_route() === $route;
 }
 
 /**

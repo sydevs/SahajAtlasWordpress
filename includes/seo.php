@@ -57,9 +57,7 @@ function sahaj_atlas_seo_boot() {
 	 * description are operator-written per locale on `sy-atlas-translations`, so nothing is
 	 * composed here and no English sentence lands in a Dutch site's `<head>`.
 	 */
-	$on_mount = '' === $route;
-
-	if ( $on_mount ) {
+	if ( '' === $route ) {
 		$route = '/';
 	}
 
@@ -72,14 +70,10 @@ function sahaj_atlas_seo_boot() {
 		return;
 	}
 
-	$answer = $on_mount ? sahaj_atlas_seo_mount_answer() : sahaj_atlas_seo_fetch( $route );
+	$answer = sahaj_atlas_seo_fetch( $route );
 
 	if ( ! is_array( $answer ) ) {
 		return;
-	}
-
-	if ( SAHAJ_ATLAS_WORLD_ROUTE === $route ) {
-		$answer = sahaj_atlas_seo_world_answer( $answer );
 	}
 
 	/*
@@ -91,12 +85,12 @@ function sahaj_atlas_seo_boot() {
 	 * locale list.
 	 *
 	 * ⚠ Both halves are the page-description opt-out's business. Since the mount page opens on a
-	 * home view, a region document whose canonical IS the mount page is the document of this page's
-	 * own address, so `type` alone no longer says which.
+	 * home view, the home view's own document is the document of this page's own address, so `type`
+	 * alone no longer says which.
 	 */
 	if ( $their_seo
 		&& ( 'root' === sahaj_atlas_seo_get( $answer, 'type' )
-			|| sahaj_atlas_is_mount_url( sahaj_atlas_seo_get( $answer, 'canonical' ) ) ) ) {
+			|| sahaj_atlas_seo_get( $answer, 'route' ) === sahaj_atlas_home_route() ) ) {
 		return;
 	}
 
@@ -167,143 +161,14 @@ function sahaj_atlas_seo_root_points_elsewhere( $answer, $route ) {
 }
 
 /**
- * The answer for a route, but only when it is that route's own document.
- *
- * ⚠ A bare view route — `/search` — is answered with the root document, and the answer says so
- * twice: `type` is `root`, and `route` comes back normalised with its view segments dropped. Both
- * are checked, because callers read a canonical off this to decide that a route IS the mount page,
- * and a wrong "yes" 301s a view away or describes one route as another.
- *
- * @param string $route The atlas route asked about.
- * @return array|null An `AtlasSeoResponse`, or null for a failed fetch or another route's document.
- */
-function sahaj_atlas_seo_route_document( $route ) {
-	$answer = sahaj_atlas_seo_fetch( $route );
-
-	return ( is_array( $answer ) && 'root' !== sahaj_atlas_seo_get( $answer, 'type' ) && sahaj_atlas_seo_get( $answer, 'route' ) === $route )
-		? $answer
-		: null;
-}
-
-/**
- * The answer for the Atlas page's own address — the one a visitor sees there.
- *
- * ⚠ The mount page opens on a home view when the site has a start route (owner, 2026-12-09), so
- * its title, description and body are that route's, and not the root's. A site with none asks for
- * `/`, which SahajCloud answers with the client's home region when it has one. Diagnostics reads
- * the same answer, so the panel never describes a page no visitor gets.
- *
- * ⚠ SahajCloud does not know the start route. It canonicalises that route to `{mount}{start}`, in
- * either routing shape, which is the one answer this claims as the page's own. Any other canonical
- * is somebody else's decision: the route may belong to another site, or the client's home region
- * may be the start route already (its canonical is then the mount page, and needs no rewrite). In
- * every such case the page falls back to the root view's metadata, as it did before.
+ * The answer for the Atlas page's own address — the one a visitor sees there. SahajCloud answers `/`
+ * with the page's home view, the start route it is sent as `home`, and names the page as its
+ * canonical. Diagnostics reads the same answer, so the panel never describes a page no visitor gets.
  *
  * @return array|null An `AtlasSeoResponse`, or null when nothing answered.
  */
 function sahaj_atlas_seo_mount_answer() {
-	$start  = sahaj_atlas_start_route();
-	$answer = '' !== $start ? sahaj_atlas_seo_route_document( $start ) : null;
-
-	if ( null !== $answer ) {
-		$canonical = sahaj_atlas_seo_get( $answer, 'canonical' );
-
-		if ( sahaj_atlas_is_mount_url( $canonical ) ) {
-			return $answer;
-		}
-
-		if ( in_array( sahaj_atlas_url_key( $canonical ), sahaj_atlas_spelled_out_keys( $start ), true ) ) {
-			return sahaj_atlas_seo_retarget( $answer, sahaj_atlas_mount_url() );
-		}
-	}
-
 	return sahaj_atlas_seo_fetch( '/' );
-}
-
-/**
- * The world list's document, with an address of its own when the mount page shows a start route.
- *
- * ⚠ SahajCloud gives the world list its own canonical (`{mount}/world`) only to a client that owns a
- * home region. For any other caller `/world` is today's root answer, whose canonical is the mount
- * page — which, with a start route, now shows another view. Left alone, the world list would
- * canonicalise onto a page that is not it. So an answer naming the mount page is pointed at the
- * world list's own address, in the shape this site routes in; any other canonical is SahajCloud's
- * own decision, and stays.
- *
- * @param array $answer The `AtlasSeoResponse` for `/world`.
- * @return array
- */
-function sahaj_atlas_seo_world_answer( $answer ) {
-	if ( '' === sahaj_atlas_start_route() || ! sahaj_atlas_is_mount_url( sahaj_atlas_seo_get( $answer, 'canonical' ) ) ) {
-		return $answer;
-	}
-
-	return sahaj_atlas_seo_retarget( $answer, sahaj_atlas_spelled_out_url( SAHAJ_ATLAS_WORLD_ROUTE ) );
-}
-
-/**
- * Point every address an answer gives for itself at another one.
- *
- * Covers the canonical, `og:url`, each hreflang row naming the same address, and the JSON-LD's
- * `url`. Every other hreflang row is another language's own page — this site's translation, or
- * wemeditate.com's — and stays as SahajCloud wrote it (sydevs/SahajAtlasWeb#667): no row is a
- * `?locale=` copy of this page any more.
- *
- * @param array  $answer An `AtlasSeoResponse`.
- * @param string $to     The address to name instead of its canonical.
- * @return array
- */
-function sahaj_atlas_seo_retarget( $answer, $to ) {
-	$from = sahaj_atlas_seo_get( $answer, 'canonical' );
-
-	// ⚠ An answer that gives no address for itself has none to point elsewhere. Swapping on an empty
-	// needle would rewrite every empty value in the answer, `jsonLd`'s `""` included.
-	if ( '' === $from ) {
-		return $answer;
-	}
-
-	$swap = function ( $url ) use ( $from, $to ) {
-		return (string) $url === $from ? $to : (string) $url;
-	};
-
-	$answer['canonical'] = $to;
-
-	if ( isset( $answer['openGraph']['og:url'] ) ) {
-		$answer['openGraph']['og:url'] = $swap( $answer['openGraph']['og:url'] );
-	}
-
-	foreach ( sahaj_atlas_seo_list( $answer, 'alternates' ) as $i => $alternate ) {
-		if ( isset( $alternate['href'] ) ) {
-			$answer['alternates'][ $i ]['href'] = $swap( $alternate['href'] );
-		}
-	}
-
-	if ( ! empty( $answer['jsonLd'] ) && is_string( $answer['jsonLd'] ) ) {
-		// Whole quoted values only: `…/nl` must not eat the front of `…/nl/amsterdam`.
-		$answer['jsonLd'] = str_replace( sahaj_atlas_seo_json_string( $from ), sahaj_atlas_seo_json_string( $to ), $answer['jsonLd'] );
-	}
-
-	return $answer;
-}
-
-/**
- * A string as the producer writes it into `jsonLd`, quotes included.
- *
- * ⚠ `jsonLd` is echoed raw, so what this swaps in must be as safe as what it swaps out. SahajCloud's
- * `jsonLdEscape()` is `JSON.stringify()` with `<`, `>` and `&` spelled as escapes, so the block can
- * never end its `<script>` element. Slashes and letters are left as they are, which is why a needle
- * must be built here and not by `wp_json_encode()` alone: its default escapes every slash, and its
- * `JSON_HEX_*` flags spell the hex in capitals.
- *
- * @param string $value A URL.
- * @return string
- */
-function sahaj_atlas_seo_json_string( $value ) {
-	return str_replace(
-		array( '<', '>', '&' ),
-		array( '\u003c', '\u003e', '\u0026' ),
-		(string) wp_json_encode( (string) $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE )
-	);
 }
 
 /**
@@ -720,8 +585,9 @@ function sahaj_atlas_seo_fetch( $route ) {
  * The transient name holding one route's answer.
  *
  * The key is part of it: two sites sharing a database must not share an answer, and a key change is
- * a different client record. So is the locale, since the answer is written in it, and the page
- * asking, since each translation is a page SahajCloud answers for on its own.
+ * a different client record. So is the locale, since the answer is written in it, the page
+ * asking, since each translation is a page SahajCloud answers for on its own, and the start route
+ * it sends as `home`, which a volunteer changes without the endpoint knowing.
  *
  * ⚠ The locale is computed here, never passed in. A caller free to name a different one writes a
  * transient nothing ever reads, and that failure surfaces as a request timing out against the live
@@ -731,9 +597,23 @@ function sahaj_atlas_seo_fetch( $route ) {
  * @return string
  */
 function sahaj_atlas_seo_slot( $route ) {
-	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key() . '|' . sahaj_atlas_page_url();
+	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key() . '|' . sahaj_atlas_page_url() . '|' . sahaj_atlas_start_route();
 
 	return 'sahaj_atlas_seo_' . substr( md5( $parts ), 0, 20 );
+}
+
+/**
+ * The `home` both endpoints take: the start route, the view the page's script names (owner,
+ * 2026-12-10). SahajCloud then answers that route as the page itself — its canonical, its
+ * hreflang rows, its sitemap row and the world list at `/world` — so nothing here rewrites an
+ * answer (sydevs/SahajAtlasWordpress#117). With no start route SahajCloud keeps its own.
+ *
+ * @return array<string, string>
+ */
+function sahaj_atlas_home_args() {
+	$start = sahaj_atlas_start_route();
+
+	return '' === $start ? array() : array( 'home' => $start );
 }
 
 /**
@@ -746,14 +626,15 @@ function sahaj_atlas_seo_slot( $route ) {
 function sahaj_atlas_seo_request( $route, $locale ) {
 	$args = array( 'route' => $route );
 
-	// ⚠ The page's own bare address, so SahajCloud knows which of this site's pages asks, and so
-	// which view its bare address shows (sydevs/SahajAtlasWeb#667, 3A). Every translation is a
-	// page of its own, with an answer of its own.
+	// ⚠ The page's own bare address, so SahajCloud knows which of this site's pages asks
+	// (sydevs/SahajAtlasWeb#667). Every translation is a page of its own, with an answer of its own.
 	$page = sahaj_atlas_page_url();
 
 	if ( '' !== $page ) {
 		$args['page'] = $page;
 	}
+
+	$args += sahaj_atlas_home_args();
 
 	if ( '' !== $locale ) {
 		$args['locale'] = $locale;

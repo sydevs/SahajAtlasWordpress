@@ -237,16 +237,13 @@ story. Name the function, never a line number: a line number moves with every ed
     client's home region. The script is sent `home=`, never `atlas=` (its deprecated alias); the
     shortcode's `atlas` attribute is kept as an alias, and `home` wins. L is shown at the mount page with no rewrite, its SEO, canonical and
     sitemap row are the page's, and the spelled-out address (`{mount}{L}`, `?atlas={L}`) 301s to the
-    bare mount. The world list is the reserved route `/world`. The 301 reads L as the start route,
-    or — with no start route only — as an answer that describes exactly the route asked, is not a
-    root document, and canonicalises to the mount; each guard exists because a bare view route
-    (`/search`) comes back as another route's document, and a wrong "yes" would 301 a view away.
-    A failed answer is no redirect. SahajCloud does not know the start route, so the plugin
-    retargets that answer's canonical itself, and only when it is this site's `{mount}{start}`.
-    See `sahaj_atlas_route_is_home()` and `sahaj_atlas_home_redirect_target()` in
-    `includes/routing.php`, `sahaj_atlas_seo_mount_answer()` and `sahaj_atlas_seo_world_answer()` in
-    `includes/seo.php` (the world list gets its own canonical when SahajCloud's is the mount page),
-    `sahaj_atlas_sitemap_fold_home()` in `includes/sitemap.php`, and `tests/home.php`.
+    bare mount. The world list is the reserved route `/world`. Both SahajCloud requests send the
+    start route as `home`, so SahajCloud composes the page's canonical, hreflang, sitemap row and
+    `/world` itself, and nothing here rewrites an answer (#117). The 301 reads L as the start route,
+    or with none as the route of SahajCloud's answer for `/` — never a root document, a failed
+    answer or another site's canonical. See `sahaj_atlas_home_route()` and
+    `sahaj_atlas_home_redirect_target()` in `includes/routing.php`, `sahaj_atlas_home_args()` in
+    `includes/seo.php`, and `tests/home.php`.
 31. The page says where its routes start. With `routing=path` the script always carries `base`, the
     page's own path (decoded, no trailing slash), and the widget reads the prefix from nowhere else —
     it no longer comes from the client record's `canonical.embed` (sydevs/SahajAtlasWeb#667). Every

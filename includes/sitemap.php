@@ -157,8 +157,8 @@ function sahaj_atlas_sitemap_xml( $urls ) {
 }
 
 /**
- * The atlas URLs to publish: the ones SahajCloud lists for this client, cached as it lists them,
- * with the home view folded in.
+ * The atlas URLs to publish: the ones SahajCloud lists for this client, cached as it lists them.
+ * The request carries the start route, so SahajCloud lists it once, as the mount page.
  *
  * @param bool $force Skip the cache.
  * @return array<int, array{loc:string, lastmod:string}>
@@ -169,8 +169,10 @@ function sahaj_atlas_sitemap_urls( $force = false ) {
 	if ( is_array( $cached ) ) {
 		$urls = $cached;
 	} else {
+		$args = array_filter( array( 'page' => sahaj_atlas_page_url() ), 'strlen' ) + sahaj_atlas_home_args();
+
 		$response = wp_remote_get(
-			SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap',
+			add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap' ),
 			array(
 				'timeout' => 15,
 				'headers' => array(
@@ -197,10 +199,7 @@ function sahaj_atlas_sitemap_urls( $force = false ) {
 		}
 	}
 
-	// ⚠ The home view is folded on every read, never before the cache. The fold depends on the
-	// start route and the Atlas page's address, which a volunteer changes without the endpoint
-	// knowing, and nothing flushes the cache when they do.
-	return sahaj_atlas_sitemap_fold_home( $urls );
+	return $urls;
 }
 
 /**
@@ -242,66 +241,6 @@ function sahaj_atlas_sitemap_rows( $body ) {
 }
 
 /**
- * Publish the start route's address once, as the mount page.
- *
- * ⚠ The mount page opens on the start route (owner, 2026-12-09), so `{mount}{start}` — or
- * `{mount}?atlas={start}` — names the same view as the mount page and 301s there. SahajCloud does
- * not know the start route and lists the route under its spelled-out address, and the mount page
- * itself may be listed too. A crawler must be handed neither a URL that redirects nor the same page
- * twice, so the spelled-out rows fold into one mount row, in the place of the first of them.
- *
- * ⚠ That row is spelled the Atlas page's own permalink, never the spelling SahajCloud listed it
- * under. Both name the same page by `sahaj_atlas_url_key()`, which ignores a trailing slash and
- * reads hex and native letters alike — but a crawler does not, and the permalink is the spelling
- * this page's own `rel=canonical` carries. A `loc` in the other one points at a page whose
- * canonical disagrees with it.
- *
- * A client whose home region is the start route is already listed as the mount page, and only the
- * duplicates are dropped. With no start route this changes nothing.
- *
- * @param array<int, array{loc:string, lastmod:string}> $urls Rows that survived the host check.
- * @return array<int, array{loc:string, lastmod:string}>
- */
-function sahaj_atlas_sitemap_fold_home( $urls ) {
-	$start = sahaj_atlas_start_route();
-
-	if ( '' === $start ) {
-		return $urls;
-	}
-
-	$mount     = sahaj_atlas_mount_url();
-	$mount_key = sahaj_atlas_url_key( $mount );
-
-	if ( '' === $mount_key ) {
-		return $urls;
-	}
-
-	$names = array_merge( array( $mount_key ), sahaj_atlas_spelled_out_keys( $start ) );
-	$page  = array();
-	$out   = array();
-
-	foreach ( $urls as $url ) {
-		if ( ! in_array( sahaj_atlas_url_key( $url['loc'] ), $names, true ) ) {
-			$out[] = $url;
-
-			continue;
-		}
-
-		$page[]      = $url;
-		$out['page'] = null; // Holds the place of the first row naming the page.
-	}
-
-	if ( $page ) {
-		$out['page'] = array(
-			'loc'     => sahaj_atlas_encode_url( $mount ),
-			'lastmod' => sahaj_atlas_latest_lastmod( $page ),
-		);
-	}
-
-	return array_values( $out );
-}
-
-/**
  * Is this URL served by this site?
  *
  * Trap 15's one test, shared: `sahaj_atlas_seo_root_points_elsewhere()` asks it of the root view's
@@ -318,7 +257,7 @@ function sahaj_atlas_is_local_url( $url ) {
 }
 
 /**
- * Forget the cached URLs — the settings screen calls this, and so does a key change.
+ * Forget the cached URLs. A start route change does: the list was asked for with the old one.
  */
 function sahaj_atlas_flush_sitemap_cache() {
 	delete_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT );

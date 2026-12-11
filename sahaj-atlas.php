@@ -83,8 +83,7 @@ define( 'SAHAJ_ATLAS_ROUTE_PARAM', 'atlas' );
  * is the mount page and the world list lives here: `{mount}/world` under path routing,
  * `?atlas=/world` under query routing. It is an ordinary atlas route to this plugin —
  * `sahaj_atlas_parse_request()` claims it like any other — and never a home view, so nothing
- * redirects it. With a start route its canonical is its own address too: see
- * `sahaj_atlas_seo_world_answer()`.
+ * redirects it. SahajCloud gives it its own canonical once it is told the home view.
  */
 define( 'SAHAJ_ATLAS_WORLD_ROUTE', '/world' );
 
@@ -156,3 +155,5 @@ add_action( 'save_post', 'sahaj_atlas_forget_page_probe' );
 add_action( 'admin_menu', 'sahaj_atlas_admin_menu' );
 add_action( 'admin_post_sahaj_atlas_create_page', 'sahaj_atlas_handle_create_page' );
 add_action( 'admin_notices', 'sahaj_atlas_admin_notices' );
+add_action( 'add_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE, 'sahaj_atlas_flush_sitemap_cache' );
+add_action( 'update_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE, 'sahaj_atlas_flush_sitemap_cache' );
