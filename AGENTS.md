@@ -243,7 +243,7 @@ story. Name the function, never a line number: a line number moves with every ed
     route (owner, 2026-12-11), which tells SahajCloud the page names none — leaving it out would
     keep a cleared start route answering until SahajCloud next verifies the page. The 301 reads L as
     the start route, or with none as the route of SahajCloud's answer for `/` — never a root
-    document, a failed answer or another site's canonical. See `sahaj_atlas_home_route()` and
+    document, a failed answer or another site's canonical. See `sahaj_atlas_route_is_home()` and
     `sahaj_atlas_home_redirect_target()` in `includes/routing.php`, `sahaj_atlas_client_args()` in
     `includes/seo.php`, and `tests/home.php`.
 31. The page says where its routes start. With `routing=path` the script always carries `base`, the

@@ -279,34 +279,15 @@ function sahaj_atlas_page_url() {
 }
 
 /**
- * The route the Atlas page opens on, so that the mount page is its address: the start route, else
- * the client's home region. An empty string when it opens on the world list.
- *
- * ⚠ The home region is read off SahajCloud's answer for `/`, the one the mount page renders, so it
- * costs no second request: `/` is answered with the home region's own document. A root document, a
- * failed answer, or a canonical on another site is no home region (trap 15) — and so never a redirect.
- *
- * @return string
- */
-function sahaj_atlas_home_route() {
-	$start = sahaj_atlas_start_route();
-
-	if ( '' !== $start ) {
-		return $start;
-	}
-
-	$answer = sahaj_atlas_seo_fetch( '/' );
-
-	return ( is_array( $answer ) && 'root' !== sahaj_atlas_seo_get( $answer, 'type' ) && sahaj_atlas_is_local_url( sahaj_atlas_seo_get( $answer, 'canonical' ) ) )
-		? sahaj_atlas_seo_get( $answer, 'route' )
-		: '';
-}
-
-/**
  * Is this route the one the Atlas page opens on?
  *
  * ⚠ The owner's rule (2026-12-09): the home view is shown at the mount page with no rewrite, and
  * its spelled-out address 301s there. The world list is never a home view.
+ *
+ * ⚠ With no start route the home region is read off SahajCloud's answer for `/`, the one the mount
+ * page renders, so it costs no second request: `/` is answered with the home region's own document.
+ * A root document, a failed answer, or a canonical on another site is no home region (trap 15) —
+ * and so never a redirect.
  *
  * @param string $route A cleaned route.
  * @return bool
@@ -316,7 +297,18 @@ function sahaj_atlas_route_is_home( $route ) {
 		return false;
 	}
 
-	return sahaj_atlas_home_route() === $route;
+	$start = sahaj_atlas_start_route();
+
+	if ( '' !== $start ) {
+		return $start === $route;
+	}
+
+	$answer = sahaj_atlas_seo_fetch( '/' );
+
+	return is_array( $answer )
+		&& 'root' !== sahaj_atlas_seo_get( $answer, 'type' )
+		&& sahaj_atlas_is_local_url( sahaj_atlas_seo_get( $answer, 'canonical' ) )
+		&& sahaj_atlas_seo_get( $answer, 'route' ) === $route;
 }
 
 /**
