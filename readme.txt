@@ -4,7 +4,7 @@ Tags: meditation, map, events, classes
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,17 @@ Settings → Sahaj Atlas names where the map rendered. If that row is red, send 
 maintainers.
 
 == Changelog ==
+
+= 0.5.0 =
+* Changed: when "Atlas page opens at" is set, your Atlas page's own address now shows that place.
+  The address no longer changes when the page loads, and an old link that spells the place out
+  redirects to your Atlas page. The whole world list is at `/world` below your Atlas page.
+* Changed: each translation of your Atlas page (Polylang or WPML) is its own map page. Classes
+  and places open under the translation's address, in that language.
+* Changed: search engines are told each language's own map page, so a visitor searching in their
+  language is sent to the page in that language.
+* Changed: the shortcode takes the place as `home`, for example
+  `[sahaj_atlas home="https://sahajatlas.com/gb"]`. The old `atlas` spelling still works.
 
 = 0.4.1 =
 * Fixed: on a theme whose menu bar stays fixed at the top of the screen, such as some Astra sites,
