@@ -208,7 +208,7 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 	}
 }
 
-sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 4 );
+sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 12 );
 sahaj_ok( 'and the ones it refuses', $sahaj_refused >= 1 );
 sahaj_ok( 'and the home views, which are the mount page', $sahaj_landed >= 2 );
 
@@ -287,11 +287,15 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	parse_str( (string) wp_parse_url( (string) $case['expected'], PHP_URL_QUERY ), $sahaj_args );
 
-	if ( ! isset( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) ) {
-		continue;
+	// ⚠ v3 publishes the home view as the bare mount page, so three of these cases carry no
+	// parameter at all. Skipping them would leave the one shape the home mapping introduced
+	// untested on this half, while the path half asserts it. The page is the root view either
+	// way (trap 19), which is what the contract's own answer for them says.
+	if ( isset( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) ) {
+		sahaj_set_query_route( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
+	} else {
+		sahaj_clear_query_route();
 	}
-
-	sahaj_set_query_route( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
 
 	++$sahaj_query_replayed;
 
@@ -304,6 +308,6 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 sahaj_clear_query_route();
 
-sahaj_ok( 'replayed the query cases the contract publishes', $sahaj_query_replayed >= 4 );
+sahaj_ok( 'replayed the query cases the contract publishes', $sahaj_query_replayed >= 12 );
 
 $GLOBALS['wp_query'] = $sahaj_previous_query;
