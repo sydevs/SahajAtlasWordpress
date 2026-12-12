@@ -24,22 +24,66 @@ function sahaj_atlas_page_id() {
 }
 
 /**
- * Is this request the Atlas page?
+ * The Atlas page and each published translation of it, the Atlas page first.
+ *
+ * A site translated with Polylang or WPML has one copy of the page per language, each a post of its
+ * own at an address of its own (`/fr/trouver-un-cours/`). Each is the atlas in its language: it
+ * routes under its own path and tells the widget so as `base`, and SahajCloud learns it as that
+ * language's page (sydevs/SahajAtlasWeb#667). Neither plugin installed, this is the Atlas page alone.
+ *
+ * ⚠ Both translation APIs are read through what each documents for other plugins — Polylang's
+ * `pll_get_post_translations()`, WPML's `wpml_element_trid` and `wpml_get_element_translations`
+ * filters — so a site running neither pays one `function_exists()` and two filters nobody hooks.
+ *
+ * @return int[]
+ */
+function sahaj_atlas_page_ids() {
+	$id = sahaj_atlas_page_id();
+
+	if ( 0 === $id ) {
+		return array();
+	}
+
+	$ids = array();
+
+	if ( function_exists( 'pll_get_post_translations' ) ) {
+		$ids = array_values( (array) pll_get_post_translations( $id ) );
+	}
+
+	$trid = apply_filters( 'wpml_element_trid', null, $id, 'post_page' );
+
+	if ( $trid ) {
+		foreach ( (array) apply_filters( 'wpml_get_element_translations', null, $trid, 'post_page' ) as $translation ) {
+			if ( is_object( $translation ) && isset( $translation->element_id ) ) {
+				$ids[] = $translation->element_id;
+			}
+		}
+	}
+
+	$out = array( $id );
+
+	foreach ( array_map( 'intval', $ids ) as $translation ) {
+		if ( $translation > 0 && ! in_array( $translation, $out, true ) && 'page' === get_post_type( $translation ) && 'publish' === get_post_status( $translation ) ) {
+			$out[] = $translation;
+		}
+	}
+
+	return $out;
+}
+
+/**
+ * Is this request the Atlas page, or a translation of it?
  *
  * ⚠ This compares the id, not the template. A volunteer who duplicates the page creates a second
  * post with the same template meta. Only one of them is the real Atlas page, and the duplicate
- * must not enqueue a second widget. Diagnostics reports duplicates on its own.
+ * must not enqueue a second widget. Diagnostics reports duplicates on its own. A translation made
+ * with Polylang or WPML is not a duplicate: it is the atlas in another language
+ * (`sahaj_atlas_page_ids()`).
  *
  * @param int|null $post_id Optional post to test instead of the current one.
  * @return bool
  */
 function sahaj_atlas_is_atlas_page( $post_id = null ) {
-	$id = sahaj_atlas_page_id();
-
-	if ( 0 === $id ) {
-		return false;
-	}
-
 	if ( null === $post_id ) {
 		if ( ! is_page() ) {
 			return false;
@@ -48,7 +92,24 @@ function sahaj_atlas_is_atlas_page( $post_id = null ) {
 		$post_id = get_queried_object_id();
 	}
 
-	return (int) $post_id === $id;
+	return in_array( (int) $post_id, sahaj_atlas_page_ids(), true );
+}
+
+/**
+ * The atlas page this request is on: the translation being served, else the Atlas page itself.
+ *
+ * Off any atlas page — a cron run, the settings screen, the sitemap — the Atlas page answers, so
+ * every caller describing "the page" without a request to go by keeps describing the one it always did.
+ *
+ * @return int The page id, or 0 when no Atlas page exists.
+ */
+function sahaj_atlas_current_page_id() {
+	// ⚠ The query first: a conditional tag with no `$wp_query` yet is a `_doing_it_wrong()`.
+	if ( isset( $GLOBALS['wp_query'] ) && ! is_admin() && sahaj_atlas_is_atlas_page() ) {
+		return (int) get_queried_object_id();
+	}
+
+	return sahaj_atlas_page_id();
 }
 
 /**
@@ -262,5 +323,5 @@ function sahaj_atlas_stray_pages() {
 		)
 	);
 
-	return array_values( array_diff( array_map( 'intval', $found ), array( sahaj_atlas_page_id() ) ) );
+	return array_values( array_diff( array_map( 'intval', $found ), sahaj_atlas_page_ids() ) );
 }

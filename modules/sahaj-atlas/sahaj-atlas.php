@@ -64,12 +64,12 @@ FLBuilder::register_module(
 				'general' => array(
 					'title'  => '',
 					'fields' => array(
-						'atlas' => array(
+						'home' => array(
 							'type'  => 'text',
 							'label' => __( 'Open at (optional)', 'sahaj-atlas' ),
 							'help'  => __( 'A country or city such as /gb or /gb/london, one class such as /gb/london/1234, or /gb/london/1234/register for its sign-up form. You can also paste its address from sahajatlas.com.', 'sahaj-atlas' ),
 						),
-						'map'   => array(
+						'map'  => array(
 							'type'    => 'select',
 							'label'   => __( 'Show the map', 'sahaj-atlas' ),
 							'default' => '1',

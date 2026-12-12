@@ -24,13 +24,7 @@ $GLOBALS['sahaj_start_requests'] = array();
 function sahaj_start_http_stub( $pre, $args, $url ) {
 	$GLOBALS['sahaj_start_requests'][] = $url;
 
-	return array(
-		'headers'  => array(),
-		'body'     => $GLOBALS['sahaj_start_answer']['body'],
-		'response' => array( 'code' => $GLOBALS['sahaj_start_answer']['status'], 'message' => '' ),
-		'cookies'  => array(),
-		'filename' => null,
-	);
+	return sahaj_http_answer( $GLOBALS['sahaj_start_answer']['body'], $GLOBALS['sahaj_start_answer']['status'] );
 }
 
 /**
@@ -175,16 +169,16 @@ $GLOBALS['wp_query'] = sahaj_query_page();
 
 $sahaj_start_embed = sahaj_atlas_resolve_embed();
 
-sahaj_is( 'with no route set, the page embed names none', '', $sahaj_start_embed['atlas'] );
-sahaj_ok( 'and its script carries no atlas parameter', false === strpos( sahaj_atlas_script_url( $sahaj_start_embed ), 'atlas=' ) );
+sahaj_is( 'with no route set, the page embed names none', '', $sahaj_start_embed['home'] );
+sahaj_ok( 'and its script carries no home parameter', false === strpos( sahaj_atlas_script_url( $sahaj_start_embed ), 'home=' ) );
 
 sahaj_start_stub( 200 );
 update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, '/gb/london' );
 
 $sahaj_start_embed = sahaj_atlas_resolve_embed();
 
-sahaj_is( 'with one set, the page embed opens there', '/gb/london', $sahaj_start_embed['atlas'] );
-sahaj_ok( 'through the script\'s atlas parameter', false !== strpos( urldecode( sahaj_atlas_script_url( $sahaj_start_embed ) ), 'atlas=/gb/london' ) );
+sahaj_is( 'with one set, the page embed opens there', '/gb/london', $sahaj_start_embed['home'] );
+sahaj_ok( 'through the script\'s home parameter', false !== strpos( urldecode( sahaj_atlas_script_url( $sahaj_start_embed ) ), 'home=/gb/london' ) );
 
 // ⚠ A row written some other way than this screen must still never reach the script unchecked.
 update_option( SAHAJ_ATLAS_OPTION_START_ROUTE, '//evil.example' );
@@ -199,8 +193,17 @@ $GLOBALS['wp_query'] = $sahaj_start_query;
 
 sahaj_group( 'A shortcode takes the same addresses' );
 
-sahaj_is( 'a sahajatlas.com address', '/gb', sahaj_atlas_normalize_attrs( array( 'atlas' => 'https://sahajatlas.com/gb' ), 'shortcode' )['atlas'] );
-sahaj_is( 'a route, as before', '/in/pune/507/register', sahaj_atlas_normalize_attrs( array( 'atlas' => '/in/pune/507/register' ), 'shortcode' )['atlas'] );
+sahaj_is( 'a sahajatlas.com address', '/gb', sahaj_atlas_normalize_attrs( array( 'atlas' => 'https://sahajatlas.com/gb' ), 'shortcode' )['home'] );
+sahaj_is( 'a route, as before', '/in/pune/507/register', sahaj_atlas_normalize_attrs( array( 'atlas' => '/in/pune/507/register' ), 'shortcode' )['home'] );
+
+sahaj_is( 'the `home` attribute', '/gb', sahaj_atlas_normalize_attrs( array( 'home' => 'https://sahajatlas.com/gb' ), 'shortcode' )['home'] );
+sahaj_is( '`home` wins over its deprecated alias `atlas`', '/gb', sahaj_atlas_normalize_attrs( array( 'home' => '/gb', 'atlas' => '/fr' ), 'shortcode' )['home'] );
+sahaj_is( 'and `atlas` still answers when `home` is empty', '/fr', sahaj_atlas_normalize_attrs( array( 'home' => '', 'atlas' => '/fr' ), 'shortcode' )['home'] );
+sahaj_ok(
+	'the script is sent `home=`, never `atlas=`',
+	false === strpos( urldecode( sahaj_atlas_script_url( sahaj_atlas_normalize_attrs( array( 'atlas' => '/fr' ), 'shortcode' ) ) ), 'atlas=' )
+		&& false !== strpos( urldecode( sahaj_atlas_script_url( sahaj_atlas_normalize_attrs( array( 'atlas' => '/fr' ), 'shortcode' ) ) ), 'home=/fr' )
+);
 
 remove_filter( 'pre_http_request', 'sahaj_start_http_stub', 10 );
 $GLOBALS['wp_settings_errors'] = array();

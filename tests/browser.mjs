@@ -200,10 +200,14 @@ const ELEMENTOR_FULL_WIDTH = `update_post_meta(sahaj_atlas_page_id(), '_wp_page_
 /**
  * Set "Atlas page opens at" to the United Kingdom. The sanitiser checks a route with SahajCloud on
  * save, and PHP is offline here, so the seed writes past it — the check has its own tests.
+ *
+ * ⚠ The start route is part of the SEO cache slot, so the shared seed's answer for `/`, written
+ * before it, sits in a slot the page no longer reads. It is seeded again under the new one, or the
+ * page asks SahajCloud from PHP and fails the cell's invariant. `$seo` is the shared seed's.
  */
-const START_GB = `remove_all_filters('sanitize_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE); update_option(SAHAJ_ATLAS_OPTION_START_ROUTE, '/gb');`
+const START_GB = `remove_all_filters('sanitize_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE); update_option(SAHAJ_ATLAS_OPTION_START_ROUTE, '/gb'); set_transient(sahaj_atlas_seo_slot($seo['rootRoute']), $seo['root'], 3600);`
 
-const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key()), array('name'=>'Browser lane','allowedDomains'=>'','canonical'=>array('enabled'=>true,'embed'=>sahaj_atlas_mount_key())), 3600);`
+const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key()), array('name'=>'Browser lane','allowedDomains'=>''), 3600);`
 
 /**
  * @typedef {object} Cell
