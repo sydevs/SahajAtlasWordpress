@@ -16,19 +16,85 @@
  */
 
 /**
- * Move the Atlas page to a given single-segment mount.
+ * Move the Atlas page to a given mount, creating any ancestor pages the path needs.
  *
- * @param string $slug Page slug, no slashes.
+ * ⚠ A mount is a page path, not a slug. Contract v3 publishes language-prefixed mounts — a
+ * Polylang or WPML translation of the Atlas page sits under its language's page — so a fixture
+ * that only rewrote `post_name` could not stand one up, and every such case read as a 404.
+ *
+ * @param string $path Page path below the site root, e.g. `map` or `fr/trouver-un-cours`.
  */
-function sahaj_mount_atlas_page_at( $slug ) {
+function sahaj_mount_atlas_page_at( $path ) {
+	$segments = explode( '/', trim( $path, '/' ) );
+	$slug     = (string) array_pop( $segments );
+	$parent   = 0;
+	$trail    = '';
+
+	foreach ( $segments as $segment ) {
+		$trail    = ltrim( $trail . '/' . $segment, '/' );
+		$ancestor = get_page_by_path( $trail );
+
+		$parent = $ancestor
+			? (int) $ancestor->ID
+			: (int) wp_insert_post(
+				array(
+					'post_type'   => 'page',
+					'post_status' => 'publish',
+					'post_title'  => $segment,
+					'post_name'   => $segment,
+					'post_parent' => $parent,
+				)
+			);
+	}
+
 	wp_update_post(
 		array(
-			'ID'        => sahaj_atlas_page_id(),
-			'post_name' => $slug,
+			'ID'          => sahaj_atlas_page_id(),
+			'post_name'   => $slug,
+			'post_parent' => $parent,
 		)
 	);
 
 	clean_post_cache( sahaj_atlas_page_id() );
+}
+
+/**
+ * Can WordPress spell this mount? Every segment must survive `sanitize_title()` unchanged.
+ *
+ * ⚠ The contract publishes `/pt-BR/map`: We Meditate's page in a region-tagged locale, which is a
+ * Next.js route. WordPress lowercases a page slug, so no WordPress site can host that address, and
+ * replaying it against a lowercased fixture would assert a URL the contract never published.
+ *
+ * @param string $path Page path below the site root.
+ * @return bool
+ */
+function sahaj_mount_is_hostable( $path ) {
+	foreach ( explode( '/', trim( $path, '/' ) ) as $segment ) {
+		if ( sanitize_title( $segment ) !== $segment ) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * The route a published path-routed URL carries below its mount, decoded as a parser must read it.
+ *
+ * @param string $url   The URL the contract publishes.
+ * @param string $mount The target's mount.
+ * @return string The route with a leading slash, or an empty string for the mount page itself.
+ */
+function sahaj_contract_route_below( $url, $mount ) {
+	$path  = trim( (string) wp_parse_url( (string) $url, PHP_URL_PATH ), '/' );
+	$base  = trim( (string) $mount, '/' );
+	$below = trim( '' === $base ? $path : (string) substr( $path, strlen( $base ) ), '/' );
+
+	if ( '' === $below ) {
+		return '';
+	}
+
+	return '/' . implode( '/', array_map( 'rawurldecode', explode( '/', $below ) ) );
 }
 
 $sahaj_contract_file = __DIR__ . '/atlas-url-contract.json';
@@ -37,7 +103,20 @@ $sahaj_contract      = json_decode( (string) file_get_contents( $sahaj_contract_
 sahaj_group( 'The shared URL contract' );
 
 sahaj_ok( 'the fixture parses', is_array( $sahaj_contract ) && ! empty( $sahaj_contract['cases'] ) );
-sahaj_is( 'and is the version this suite was written against', 2, isset( $sahaj_contract['version'] ) ? $sahaj_contract['version'] : null );
+sahaj_is( 'and is the version this suite was written against', 3, isset( $sahaj_contract['version'] ) ? $sahaj_contract['version'] : null );
+
+/*
+ * ⚠ v3 added `home` to a target: the view the embed's bare mount page shows. Where a target has
+ * one, the URL and the view no longer spell the same string — the home view's URL is the mount
+ * page with no route appended, and the world list moves down to `worldRoute`. That mapping is the
+ * widget's, resolved from the client record this plugin never reads, so `webPath` is not what this
+ * plugin must produce. Its job is unchanged and narrower: hand the widget exactly the route the
+ * address carries. Every expectation below is therefore read from the published URL.
+ *
+ * ⚠ `reservedSegments` is pinned by the repos that parse a route into a view. This one does not:
+ * it asks the endpoint and reads `type` from the answer (AGENTS.md trap 18). A copy here would
+ * drift the day a view is added upstream.
+ */
 
 update_option( 'permalink_structure', '/%postname%/' );
 
@@ -63,8 +142,9 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 		continue;
 	}
 
-	// An off-site or query-shaped mount is not this site at all.
-	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) ) {
+	// An off-site or query-shaped mount is not this site at all, and one WordPress cannot spell
+	// is another site's shape.
+	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) || ! sahaj_mount_is_hostable( $slug ) ) {
 		continue;
 	}
 
@@ -112,18 +192,31 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 		continue;
 	}
 
-	$path = (string) wp_parse_url( (string) $expected, PHP_URL_PATH );
+	$request = trim( (string) wp_parse_url( (string) $expected, PHP_URL_PATH ), '/' );
+	$route   = sahaj_contract_route_below( $expected, $mount );
 
 	++$sahaj_replayed;
 
-	sahaj_is(
-		"serves the published canonical — $name",
-		rtrim( (string) $case['webPath'], '/' ),
-		rtrim( (string) sahaj_route_for( trim( $path, '/' ) ), '/' )
-	);
+	if ( '' === $route ) {
+		/*
+		 * ⚠ The URL is the mount page itself, so WordPress serves it and this plugin claims no
+		 * route. Asserting a null route alone would also pass if the request 404d, which is the
+		 * opposite outcome — hence the page lookup beside it.
+		 */
+		$served = get_page_by_path( $request );
+
+		sahaj_ok(
+			"serves the published canonical — $name",
+			$served && sahaj_atlas_page_id() === (int) $served->ID && null === sahaj_route_for( $request )
+		);
+
+		continue;
+	}
+
+	sahaj_is( "serves the published canonical — $name", $route, (string) sahaj_route_for( $request ) );
 }
 
-sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 4 );
+sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 12 );
 sahaj_ok( 'and the ones it refuses', $sahaj_refused >= 1 );
 
 // ---------------------------------------------------------------------------------------------
@@ -209,9 +302,11 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	++$sahaj_query_replayed;
 
+	// The parameter is the route, so the expectation is the parameter — not the view it resolves
+	// to, which the home mapping above moves away from it.
 	sahaj_is(
 		'reads the published route — ' . ( isset( $case['name'] ) ? (string) $case['name'] : '(unnamed)' ),
-		(string) $case['webPath'],
+		(string) $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ],
 		sahaj_atlas_current_route()
 	);
 }
