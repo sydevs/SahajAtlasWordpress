@@ -57,13 +57,7 @@ function sahaj_probe_http_stub( $pre, $args, $url ) {
 	$GLOBALS['sahaj_probe_requests'][] = $url;
 	$GLOBALS['sahaj_probe_args']       = $args;
 
-	return array(
-		'headers'  => array(),
-		'body'     => $GLOBALS['sahaj_probe_answer']['body'],
-		'response' => array( 'code' => $GLOBALS['sahaj_probe_answer']['status'], 'message' => '' ),
-		'cookies'  => array(),
-		'filename' => null,
-	);
+	return sahaj_http_answer( $GLOBALS['sahaj_probe_answer']['body'], $GLOBALS['sahaj_probe_answer']['status'] );
 }
 
 /**

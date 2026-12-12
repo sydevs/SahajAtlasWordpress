@@ -288,22 +288,17 @@ sahaj_group( 'Clean URLs are not what breaks on an index.php site' );
 
 /*
  * ⚠ The row reporting `ok` here looks like the wrong claim and is not. Path routing genuinely
- * works on this shape: `get_page_uri()` has no index file in it and `WP::parse_request()` strips
- * the one in the request, so the two agree. Reaching for `using_mod_rewrite_permalinks()` in this
+ * works on this shape: `WP::parse_request()` strips the index file from the request, and
+ * `sahaj_atlas_request_base()` strips it from the page's address. Reaching for
+ * `using_mod_rewrite_permalinks()` in this
  * row, or in `sahaj_atlas_path_routing_viable()`, would switch a working feature off and send a
  * volunteer to a settings screen they have no reason to visit.
  */
 sahaj_set_permalink_structure( '/index.php/%postname%/' );
 
-sahaj_ok( 'the registered mount carries the index.php segment', false !== strpos( sahaj_atlas_mount_key(), '/index.php/' ) );
+sahaj_ok( 'the script\'s base carries the index.php segment', false !== strpos( sahaj_atlas_page_base(), '/index.php/' ) );
 sahaj_is( 'a deep link still resolves', '/gb/london', sahaj_route_for( 'find-a-class/gb/london' ) );
-sahaj_is(
-	'and the Clean URLs row reports it on',
-	'ok',
-	sahaj_atlas_check_path_routing(
-		array( 'canonical' => array( 'enabled' => true, 'embed' => sahaj_atlas_mount_key() ) )
-	)['status']
-);
+sahaj_is( 'and the Clean URLs row reports it on', 'ok', sahaj_atlas_check_path_routing()['status'] );
 
 // ---------------------------------------------------------------------------------------------
 

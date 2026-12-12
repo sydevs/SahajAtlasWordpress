@@ -104,14 +104,14 @@ sahaj_group( 'The script URL is the whole configuration surface' );
 
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'test-key-123' );
 
-$url = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$url = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok( 'points at auto.js on the widget origin', 0 === strpos( $url, SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js?' ) );
 sahaj_ok( 'carries the key', false !== strpos( $url, 'key=test-key-123' ) );
 sahaj_ok( 'never sends map=true — absent means on', false === strpos( $url, 'map=true' ) );
 sahaj_ok( 'sends the site language', false !== strpos( $url, 'locale=en-US' ) );
 
-$sahaj_page = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
+$sahaj_page = array( 'map' => true, 'home' => '', 'source' => 'page' );
 
 // What a multilingual plugin does per request: the URL follows the locale it switched to.
 sahaj_ok(
@@ -123,17 +123,17 @@ sahaj_ok(
 	false === strpos( sahaj_with_filter( 'determine_locale', 'default', 'sahaj_atlas_script_url', $sahaj_page ), 'locale=' )
 );
 
-$off = sahaj_atlas_script_url( array( 'map' => false, 'atlas' => '/gb/london', 'source' => 'shortcode' ) );
+$off = sahaj_atlas_script_url( array( 'map' => false, 'home' => '/gb/london', 'source' => 'shortcode' ) );
 
 sahaj_ok( 'sends map=false when the map is off', false !== strpos( $off, 'map=false' ) );
-sahaj_ok( 'sends the route', false !== strpos( $off, 'atlas=' ) );
+sahaj_ok( 'sends the route as home', false !== strpos( $off, 'home=' ) );
 sahaj_ok( 'never claims path routing for an in-content embed', false === strpos( $off, 'routing=path' ) );
 
 // A key is sanitized on save, but the URL builder is its own sink too. This test checks the
 // escaping, not the sanitizer. Removing either one makes this test fail.
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'a"b<c>&d' );
 
-$nasty = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$nasty = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok(
 	'a key with markup characters cannot break out of the URL: ' . $nasty,
@@ -164,7 +164,7 @@ foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
 
 sahaj_group( 'The element markup escapes everything that reaches it' );
 
-$GLOBALS['sahaj_atlas_active']  = array( 'map' => false, 'atlas' => '/gb/london', 'source' => 'shortcode' );
+$GLOBALS['sahaj_atlas_active']  = array( 'map' => false, 'home' => '/gb/london', 'source' => 'shortcode' );
 $GLOBALS['sahaj_atlas_printed'] = false;
 
 $markup = sahaj_atlas_element_markup( $GLOBALS['sahaj_atlas_active'] );
@@ -178,7 +178,7 @@ sahaj_ok( 'an in-content embed carries no inline style', false === strpos( $mark
 sahaj_is( 'and never a second one for the same request', '', sahaj_atlas_element_markup( $GLOBALS['sahaj_atlas_active'] ) );
 
 $GLOBALS['sahaj_atlas_printed'] = false;
-$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' );
+$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'home' => '', 'source' => 'shortcode' );
 
 // A page still carrying `ratio="16:9"` from before its removal (owner, 2026-12-02) renders the same
 // element as one without it.
@@ -194,11 +194,11 @@ sahaj_ok( 'and map="false" still asks for the list alone', false === sahaj_atlas
 // for gestures, and an in-content map is the one case that ever sent the parameter.
 sahaj_ok(
 	'an in-content map sends no gestures parameter',
-	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'shortcode' ) ), 'gestures=' )
+	false === strpos( sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'shortcode' ) ), 'gestures=' )
 );
 
 $GLOBALS['sahaj_atlas_printed'] = false;
-$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
+$GLOBALS['sahaj_atlas_active']  = array( 'map' => true, 'home' => '', 'source' => 'page' );
 
 sahaj_is( 'the Atlas page element carries no inline style either', '<sahaj-atlas data-sahaj-atlas-render="template"></sahaj-atlas>', sahaj_atlas_page_element_markup( 'template' ) );
 
@@ -298,7 +298,7 @@ sahaj_ok( 'and the height that banner reserves', ! in_array( _CRYOUT_THEME_NAME 
 
 sahaj_group( 'Path routing matches the subtree and nothing else' );
 
-update_option( 'permalink_structure', '/%postname%/' );
+sahaj_set_permalink_structure( '/%postname%/' );
 
 $base = get_page_uri( sahaj_atlas_page_id() );
 
@@ -364,6 +364,27 @@ function sahaj_with_filter( $hook, $value, $fn, ...$args ) {
 	remove_filter( $hook, $force, 99 );
 
 	return $result;
+}
+
+/**
+ * One `wp_remote_get()` answer, in the shape a `pre_http_request` stub has to return.
+ *
+ * ⚠ Every key is load-bearing. `wp_remote_retrieve_body()` and `wp_remote_retrieve_response_code()`
+ * read `body` and `response.code`, and a stub that omits `headers`, `cookies` or `filename` raises a
+ * notice the suite fails on.
+ *
+ * @param string $body   The body to answer with.
+ * @param int    $status The HTTP status.
+ * @return array
+ */
+function sahaj_http_answer( $body, $status = 200 ) {
+	return array(
+		'headers'  => array(),
+		'body'     => $body,
+		'response' => array( 'code' => $status, 'message' => '' ),
+		'cookies'  => array(),
+		'filename' => null,
+	);
 }
 
 /**
@@ -447,18 +468,18 @@ sahaj_group( 'Path routing needs pretty permalinks, and says so rather than half
 
 sahaj_ok( 'viable with pretty permalinks', sahaj_atlas_path_routing_viable() );
 
-update_option( 'permalink_structure', '' );
+sahaj_set_permalink_structure( '' );
 
 sahaj_ok( 'not viable with plain permalinks', ! sahaj_atlas_path_routing_viable() );
 sahaj_is( 'and no route is claimed', null, sahaj_route_for( "$base/gb/london" ) );
 
-$plain = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$plain = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok( 'so the widget is never told to use a mode this site cannot serve', false === strpos( $plain, 'routing=path' ) );
 
-update_option( 'permalink_structure', '/%postname%/' );
+sahaj_set_permalink_structure( '/%postname%/' );
 
-$pretty = sahaj_atlas_script_url( array( 'map' => true, 'atlas' => '', 'source' => 'page' ) );
+$pretty = sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) );
 
 sahaj_ok( 'and is told once it can', false !== strpos( $pretty, 'routing=path' ) );
 
@@ -476,14 +497,119 @@ set_query_var( SAHAJ_ATLAS_ROUTE_VAR, '' );
 
 // ---------------------------------------------------------------------------------------------
 
-sahaj_group( 'The mount key matches what SahajCloud stores' );
+sahaj_group( 'The script says where its routes start' );
 
-$mount = sahaj_atlas_mount_key();
+sahaj_ok( 'on a site path routing works on', sahaj_atlas_path_routing_viable() );
 
-sahaj_ok( 'has no scheme', false === strpos( $mount, '://' ) );
-sahaj_ok( 'has no trailing slash', '/' !== substr( $mount, -1 ) );
-sahaj_ok( 'names the host', 0 === strpos( $mount, (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
-sahaj_ok( 'and the page path', false !== strpos( $mount, (string) get_page_uri( sahaj_atlas_page_id() ) ) );
+$sahaj_base = sahaj_atlas_page_base();
+
+sahaj_is( 'base is the page path', '/' . get_page_uri( sahaj_atlas_page_id() ), $sahaj_base );
+
+$sahaj_page_script = sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) );
+parse_str( (string) wp_parse_url( $sahaj_page_script, PHP_URL_QUERY ), $sahaj_page_args );
+
+sahaj_is( 'the Atlas page asks for path routing', 'path', isset( $sahaj_page_args['routing'] ) ? $sahaj_page_args['routing'] : '' );
+sahaj_is( 'with its own path as base', $sahaj_base, isset( $sahaj_page_args['base'] ) ? $sahaj_page_args['base'] : '' );
+
+$sahaj_inline_script = sahaj_atlas_script_url( array( 'source' => 'shortcode', 'map' => true, 'home' => '' ) );
+sahaj_ok( 'an in-content embed sends neither', false === strpos( $sahaj_inline_script, 'routing=' ) && false === strpos( $sahaj_inline_script, 'base=' ) );
+
+sahaj_is( 'the SEO request names the bare page, base and all', untrailingslashit( (string) get_permalink( sahaj_atlas_page_id() ) ), sahaj_atlas_page_url() );
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'A translation of the Atlas page is the atlas in its language' );
+
+/*
+ * ⚠ Through WPML's filters, not Polylang's function: a function defined here would outlive this
+ * group, and every later group would see a translated site. The filters come off at the end.
+ */
+$sahaj_fr = wp_insert_post(
+	array(
+		'post_type'   => 'page',
+		'post_status' => 'publish',
+		'post_title'  => 'Trouver un cours',
+		'post_name'   => 'trouver-un-cours',
+	)
+);
+
+$sahaj_wpml_trid = function ( $trid, $id ) use ( $sahaj_fr ) {
+	return in_array( (int) $id, array( sahaj_atlas_page_id(), (int) $sahaj_fr ), true ) ? 77 : $trid;
+};
+$sahaj_wpml_set  = function ( $set, $trid ) use ( $sahaj_fr ) {
+	return 77 === $trid
+		? array(
+			'en' => (object) array( 'element_id' => (string) sahaj_atlas_page_id() ),
+			'fr' => (object) array( 'element_id' => (string) $sahaj_fr ),
+		)
+		: $set;
+};
+add_filter( 'wpml_element_trid', $sahaj_wpml_trid, 10, 2 );
+add_filter( 'wpml_get_element_translations', $sahaj_wpml_set, 10, 2 );
+
+sahaj_is( 'both pages are atlas pages, the Atlas page first', array( sahaj_atlas_page_id(), (int) $sahaj_fr ), sahaj_atlas_page_ids() );
+sahaj_ok( 'a translation is no stray copy', ! in_array( (int) $sahaj_fr, sahaj_atlas_stray_pages(), true ) );
+sahaj_is( 'a deep link under the translation is claimed', '/gb/london', sahaj_route_for( 'trouver-un-cours/gb/london' ) );
+
+$sahaj_fr_wp              = new WP();
+$sahaj_fr_wp->request     = 'trouver-un-cours/gb/london';
+$sahaj_fr_wp->query_vars  = array( 'lang' => 'fr' );
+sahaj_atlas_parse_request( $sahaj_fr_wp );
+
+sahaj_is( 'for the translation itself', (int) $sahaj_fr, (int) $sahaj_fr_wp->query_vars['page_id'] );
+sahaj_is( 'keeping the translation plugin\'s language', 'fr', $sahaj_fr_wp->query_vars['lang'] );
+sahaj_is( 'while the Atlas page keeps its own subtree', '/gb/london', sahaj_route_for( "$base/gb/london" ) );
+
+/*
+ * ⚠ A language folder in the translation's permalink, which its `get_page_uri()` does not carry.
+ * The permalink's path is the only base, because it is also the `base` the page declares to the
+ * widget: claiming the folderless address too would route it against a prefix it does not have.
+ */
+$sahaj_fr_folder = function ( $link, $post_id ) use ( $sahaj_fr ) {
+	return (int) $post_id === (int) $sahaj_fr ? home_url( '/fr/trouver-un-cours/' ) : $link;
+};
+add_filter( 'page_link', $sahaj_fr_folder, 10, 2 );
+
+sahaj_is( 'the folder the permalink carries is the subtree', '/gb/london', sahaj_route_for( 'fr/trouver-un-cours/gb/london' ) );
+sahaj_is( 'and the page path without it claims nothing', null, sahaj_route_for( 'trouver-un-cours/gb/london' ) );
+
+remove_filter( 'page_link', $sahaj_fr_folder, 10 );
+
+$sahaj_fr_query      = isset( $GLOBALS['wp_query'] ) ? $GLOBALS['wp_query'] : null;
+$GLOBALS['wp_query'] = sahaj_query_page( $sahaj_fr );
+
+sahaj_is( 'on the translation, base is its own path', '/trouver-un-cours', sahaj_atlas_page_base() );
+
+parse_str( (string) wp_parse_url( sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) ), PHP_URL_QUERY ), $sahaj_fr_args );
+sahaj_is( 'and the script sends it', '/trouver-un-cours', isset( $sahaj_fr_args['base'] ) ? $sahaj_fr_args['base'] : '' );
+sahaj_is( 'the SEO request names the translation', untrailingslashit( (string) get_permalink( $sahaj_fr ) ), sahaj_atlas_page_url() );
+
+$GLOBALS['wp_query'] = $sahaj_fr_query;
+
+/*
+ * ⚠ Polylang filters `page_on_front` to the current language, so a French request reports the French
+ * id. The refusal has to ask about every atlas page, or path routing stays on for a site whose atlas
+ * is its front page and claims the whole language folder (trap 12).
+ */
+$sahaj_fr_show  = (string) get_option( 'show_on_front' );
+$sahaj_fr_front = (int) get_option( 'page_on_front' );
+
+update_option( 'show_on_front', 'page' );
+update_option( 'page_on_front', $sahaj_fr );
+clean_post_cache( $sahaj_fr );
+
+sahaj_ok( 'a translation on the front page refuses path routing', ! sahaj_atlas_path_routing_viable() );
+sahaj_is( 'and claims no route under it', null, sahaj_route_for( 'trouver-un-cours/gb/london' ) );
+
+update_option( 'show_on_front', $sahaj_fr_show );
+update_option( 'page_on_front', $sahaj_fr_front );
+clean_post_cache( $sahaj_fr );
+
+remove_filter( 'wpml_element_trid', $sahaj_wpml_trid, 10 );
+remove_filter( 'wpml_get_element_translations', $sahaj_wpml_set, 10 );
+wp_delete_post( $sahaj_fr, true );
+
+sahaj_is( 'without the translation plugin, the Atlas page alone', array( sahaj_atlas_page_id() ), sahaj_atlas_page_ids() );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -525,7 +651,7 @@ $sahaj_print_query   = isset( $GLOBALS['wp_query'] ) ? $GLOBALS['wp_query'] : nu
 $GLOBALS['wp_query'] = sahaj_query_page();
 $GLOBALS['wp_query']->the_post();
 
-$GLOBALS['sahaj_atlas_active'] = array( 'map' => true, 'atlas' => '', 'source' => 'page' );
+$GLOBALS['sahaj_atlas_active'] = array( 'map' => true, 'home' => '', 'source' => 'page' );
 
 // A page builder's canvas template, or the theme's own `page.php`, renders the content area. The
 // element belongs there, above the footer the theme is about to print.
@@ -612,7 +738,7 @@ sahaj_group( 'An in-content embed no scan found claims the page as it renders' )
  * @param string   $shortcode The shortcode to render.
  * @return string What the shortcode rendered.
  */
-function sahaj_claim_render( $query, $reached = '', $shortcode = '[sahaj_atlas atlas="/gb"]' ) {
+function sahaj_claim_render( $query, $reached = '', $shortcode = '[sahaj_atlas home="/gb"]' ) {
 	$GLOBALS['wp_query']                = $query;
 	$GLOBALS['wp_actions']['wp_head']   = in_array( $reached, array( 'wp_head', 'wp_footer' ), true ) ? 1 : 0;
 	$GLOBALS['wp_actions']['wp_footer'] = 'wp_footer' === $reached ? 1 : 0;
@@ -647,7 +773,7 @@ wp_set_current_user( 1 );
 $sahaj_claimed = sahaj_claim_render( sahaj_query_page( $sahaj_plain_page ) );
 
 sahaj_ok( 'a shortcode no scan found still prints the element', 1 === substr_count( $sahaj_claimed, '<sahaj-atlas' ) );
-sahaj_ok( 'and enqueues the widget it asked for', false !== strpos( sahaj_claim_modules(), 'atlas=%2Fgb' ) );
+sahaj_ok( 'and enqueues the widget it asked for', false !== strpos( sahaj_claim_modules(), 'home=%2Fgb' ) );
 
 $sahaj_second = do_shortcode( '[sahaj_atlas]' );
 
@@ -740,6 +866,7 @@ require __DIR__ . '/domains.php';
 require __DIR__ . '/seo.php';
 require __DIR__ . '/i18n.php';
 require __DIR__ . '/start.php';
+require __DIR__ . '/home.php';
 require __DIR__ . '/diagnostics.php';
 
 // ---------------------------------------------------------------------------------------------

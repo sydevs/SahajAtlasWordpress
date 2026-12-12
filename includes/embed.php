@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The embed chosen for this request, or null. Shape: array{map:bool, atlas:string, source:string}.
+ * The embed chosen for this request, or null. Shape: array{map:bool, home:string, source:string}.
  *
  * @var array|null
  */
@@ -122,7 +122,7 @@ function sahaj_atlas_resolve_embed() {
 	if ( sahaj_atlas_is_atlas_page() ) {
 		return array(
 			'map'    => true,
-			'atlas'  => sahaj_atlas_start_route(),
+			'home'   => sahaj_atlas_start_route(),
 			'source' => 'page',
 		);
 	}
@@ -221,11 +221,17 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 		$map = ! in_array( strtolower( trim( $map ) ), array( '', '0', 'false', 'no' ), true );
 	}
 
-	$atlas = isset( $attrs['atlas'] ) ? sahaj_atlas_route_from_input( (string) $attrs['atlas'] ) : '';
+	// ⚠ `atlas` is the deprecated spelling of `home`, kept so a shortcode, block or builder module
+	// saved before the rename still opens where it did. `home` wins when both are set.
+	$home = isset( $attrs['home'] ) ? sahaj_atlas_route_from_input( (string) $attrs['home'] ) : '';
+
+	if ( '' === $home && isset( $attrs['atlas'] ) ) {
+		$home = sahaj_atlas_route_from_input( (string) $attrs['atlas'] );
+	}
 
 	return array(
 		'map'    => (bool) $map,
-		'atlas'  => $atlas,
+		'home'   => $home,
 		'source' => $source,
 	);
 }
@@ -295,13 +301,13 @@ function sahaj_atlas_route_from_input( $value ) {
 			return sahaj_atlas_clean_route( sahaj_atlas_decode_route_path( $path ) );
 		}
 
-		$page = sahaj_atlas_page_id() ? get_permalink( sahaj_atlas_page_id() ) : '';
+		$page = sahaj_atlas_mount_url();
 
 		// ⚠ Both sides are decoded before they are compared, as `sahaj_atlas_parse_request()`
 		// does. `$page` spells a non-ASCII slug in the hex `utf8_uri_encode()` chose, while a
 		// pasted address may carry it raw or in the other hex case, and a byte-wise `strpos()`
 		// then misses — silently storing no route for an Atlas page at `/карта`.
-		$base    = $page ? sahaj_atlas_decode_route_path( untrailingslashit( (string) wp_parse_url( $page, PHP_URL_PATH ) ) ) : '';
+		$base    = sahaj_atlas_page_base();
 		$decoded = sahaj_atlas_decode_route_path( $path );
 
 		// ⚠ The host is matched against its www-or-bare twin pair, not byte for byte. A volunteer
@@ -325,12 +331,17 @@ function sahaj_atlas_route_from_input( $value ) {
 }
 
 /**
- * Where the Atlas page opens: the volunteer's chosen route, or an empty string for the widget's own
- * default — the client record's home region when SahajCloud has one, the world list otherwise.
+ * The embed's home view H, as the volunteer set it: the view the bare Atlas page shows, or an empty
+ * string for the widget's own default — the client record's home region when SahajCloud has one, the
+ * world list otherwise.
  *
- * ⚠ It is the widget's `atlas` parameter, a default and never an override. A visitor whose address
- * already names a route gets that route. And the page's metadata stays the root view's: the page's
- * own address is still the root, and the start route has a canonical of its own.
+ * ⚠ It is sent as the script's `home` parameter (owner, 2026-12-09), never as `atlas`: the widget's
+ * `atlas` is a deprecated alias for it, and the page's own address only says where the visitor is.
+ * It is a default and never an override. And it follows the home region's rule: the route is shown at the Atlas page's own address with no rewrite, so the page's metadata and
+ * sitemap row are the start route's, with the page as canonical, and the route's spelled-out
+ * address 301s to the page. SahajCloud composes all of that once it is sent as `home` (see
+ * `sahaj_atlas_client_args()`); this plugin only redirects (`sahaj_atlas_home_redirect_target()`).
+ * The world list is then `/world`.
  *
  * @return string
  */
@@ -356,8 +367,10 @@ function sahaj_atlas_script_url( $embed ) {
 		$args['map'] = 'false';
 	}
 
-	if ( '' !== $embed['atlas'] ) {
-		$args['atlas'] = $embed['atlas'];
+	// ⚠ `home`, never `atlas`: the widget's `atlas` is a deprecated alias for it, and the page's own
+	// address (`?atlas=`, or the path below the page) only says where the visitor is.
+	if ( '' !== $embed['home'] ) {
+		$args['home'] = $embed['home'];
 	}
 
 	/*
@@ -367,8 +380,17 @@ function sahaj_atlas_script_url( $embed ) {
 	 * wheel and the page stopped scrolling over it (SahajAtlasWeb#251).
 	 */
 
+	// ⚠ `base` goes with `routing=path`, always: it is the one place the widget learns where this
+	// page's routes start, each translation its own (sydevs/SahajAtlasWeb#667). A widget sent
+	// `routing=path` with no `base` falls back to the client record's one page, and so to query
+	// routing on every translation.
 	if ( 'page' === $embed['source'] && sahaj_atlas_path_routing_viable() ) {
-		$args['routing'] = 'path';
+		$base = sahaj_atlas_page_base();
+
+		if ( '' !== $base ) {
+			$args['routing'] = 'path';
+			$args['base']    = $base;
+		}
 	}
 
 	/*
@@ -463,7 +485,7 @@ function sahaj_atlas_content_element( $content ) {
 		return $content;
 	}
 
-	if ( ! sahaj_atlas_is_atlas_page() || (int) get_the_ID() !== sahaj_atlas_page_id() ) {
+	if ( ! sahaj_atlas_is_atlas_page() || (int) get_the_ID() !== sahaj_atlas_current_page_id() ) {
 		return $content;
 	}
 
