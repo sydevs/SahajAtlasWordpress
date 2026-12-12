@@ -132,14 +132,13 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 		continue;
 	}
 
-	// An off-site or query-shaped mount is not this site at all.
-	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) ) {
-		continue;
-	}
+	// ⚠ An off-site or query-shaped mount is not this site at all, and a page address WordPress
+	// cannot spell is another site's shape: `/pt-BR/map` is a Next.js route, and WordPress
+	// lowercases a page slug. `sanitize_title()` is the whole test, decoded — it answers a
+	// native-script slug in hex, and WordPress does host one of those (trap 29).
+	$spellable = rawurldecode( implode( '/', array_map( 'sanitize_title', explode( '/', $slug ) ) ) );
 
-	// A page address WordPress cannot spell — a slug is lowercased, so We Meditate's `/pt-BR/map` —
-	// is a URL no WordPress site serves.
-	if ( strtolower( $slug ) !== $slug ) {
+	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) || $spellable !== $slug ) {
 		continue;
 	}
 
