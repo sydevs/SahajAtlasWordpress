@@ -132,14 +132,13 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 		continue;
 	}
 
-	// An off-site or query-shaped mount is not this site at all.
-	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) ) {
-		continue;
-	}
+	// ⚠ An off-site or query-shaped mount is not this site at all, and a page address WordPress
+	// cannot spell is another site's shape: `/pt-BR/map` is a Next.js route, and WordPress
+	// lowercases a page slug. `sanitize_title()` is the whole test, decoded — it answers a
+	// native-script slug in hex, and WordPress does host one of those (trap 29).
+	$spellable = rawurldecode( implode( '/', array_map( 'sanitize_title', explode( '/', $slug ) ) ) );
 
-	// A page address WordPress cannot spell — a slug is lowercased, so We Meditate's `/pt-BR/map` —
-	// is a URL no WordPress site serves.
-	if ( strtolower( $slug ) !== $slug ) {
+	if ( false !== strpos( $slug, '://' ) || false !== strpos( $slug, '?' ) || $spellable !== $slug ) {
 		continue;
 	}
 
@@ -209,7 +208,7 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 	}
 }
 
-sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 4 );
+sahaj_ok( 'replayed the path cases the contract publishes', $sahaj_replayed >= 12 );
 sahaj_ok( 'and the ones it refuses', $sahaj_refused >= 1 );
 sahaj_ok( 'and the home views, which are the mount page', $sahaj_landed >= 2 );
 
@@ -288,11 +287,15 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 	parse_str( (string) wp_parse_url( (string) $case['expected'], PHP_URL_QUERY ), $sahaj_args );
 
-	if ( ! isset( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) ) {
-		continue;
+	// ⚠ v3 publishes the home view as the bare mount page, so three of these cases carry no
+	// parameter at all. Skipping them would leave the one shape the home mapping introduced
+	// untested on this half, while the path half asserts it. The page is the root view either
+	// way (trap 19), which is what the contract's own answer for them says.
+	if ( isset( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] ) ) {
+		sahaj_set_query_route( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
+	} else {
+		sahaj_clear_query_route();
 	}
-
-	sahaj_set_query_route( $sahaj_args[ SAHAJ_ATLAS_ROUTE_PARAM ] );
 
 	++$sahaj_query_replayed;
 
@@ -305,6 +308,6 @@ foreach ( $sahaj_contract['cases'] as $case ) {
 
 sahaj_clear_query_route();
 
-sahaj_ok( 'replayed the query cases the contract publishes', $sahaj_query_replayed >= 4 );
+sahaj_ok( 'replayed the query cases the contract publishes', $sahaj_query_replayed >= 12 );
 
 $GLOBALS['wp_query'] = $sahaj_previous_query;
