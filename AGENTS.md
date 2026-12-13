@@ -353,9 +353,7 @@ Ask, do not guess, when these docs and the code disagree. The code is what ships
   re-encode it.
 - **Merging a version bump to `main` is the release.** Change the version only in a release PR,
   and never push a tag to cut one.
-- Every site installs a release by itself as soon as it is published; there is no hold. The
-  plugin forces WordPress's automatic updates on for itself (owner, 2026-12-13), because WordPress
-  otherwise only offers an update, and a volunteer rarely accepts one: sahajayoga.nl sat on 0.4.0
-  with the 0.4.1 fix for its own page waiting. See `sahaj_atlas_force_auto_update()` in
-  `includes/updates.php`. CI boots the built
-  zip (`pnpm test:zip`) before merge, and `docs/releasing.md` carries the rollback procedure.
+- Every site installs a release by itself at its next update check; there is no hold. The plugin
+  forces WordPress's automatic updates on for itself (owner, 2026-12-13); the ⚠ on
+  `sahaj_atlas_force_auto_update()` in `includes/updates.php` says why. CI boots the built zip
+  (`pnpm test:zip`) before merge, and `docs/releasing.md` carries the rollback procedure.

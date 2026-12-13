@@ -857,27 +857,6 @@ sahaj_is(
 	array_keys( apply_filters( 'puc_vcs_update_detection_strategies-sahaj-atlas', $sahaj_strategies ) )
 );
 
-/*
- * ⚠ Through core's own readers, with the toggle off. The Plugins screen asks
- * `wp_is_auto_update_forced_for_item()`, the updater asks `should_update()`, and only the second
- * installs anything.
- */
-require_once ABSPATH . 'wp-admin/includes/admin.php';
-require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-delete_site_option( 'auto_update_plugins' );
-
-$sahaj_ours = (object) array(
-	'plugin'      => plugin_basename( SAHAJ_ATLAS_FILE ),
-	'new_version' => '99.0.0',
-);
-
-sahaj_ok( 'every release installs itself, with the toggle off', true === wp_is_auto_update_forced_for_item( 'plugin', null, $sahaj_ours ) );
-sahaj_ok( 'and the updater installs an offered release', ( new WP_Automatic_Updater() )->should_update( 'plugin', $sahaj_ours, WP_PLUGIN_DIR ) );
-sahaj_ok(
-	'and no other plugin is forced',
-	null === wp_is_auto_update_forced_for_item( 'plugin', null, (object) array( 'plugin' => 'hello-dolly/hello.php' ) )
-);
-
 // ---------------------------------------------------------------------------------------------
 
 require __DIR__ . '/beaver-builder.php';
@@ -893,6 +872,26 @@ require __DIR__ . '/diagnostics.php';
 // ---------------------------------------------------------------------------------------------
 
 require __DIR__ . '/probe.php';
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'Every release installs itself' );
+
+/*
+ * ⚠ Through core's own readers: the Plugins screen asks `wp_is_auto_update_forced_for_item()`, the
+ * updater asks `should_update()`, and only the second installs anything. Last among the sections,
+ * because core's updater includes load admin code and hooks every later section would run under.
+ * The offer is PUC's own entry in the transient, so the key our filter matches is the one PUC files.
+ */
+require_once ABSPATH . 'wp-admin/includes/admin.php';
+require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+$sahaj_ours = get_site_transient( 'update_plugins' )->no_update[ plugin_basename( SAHAJ_ATLAS_FILE ) ] ?? null;
+
+sahaj_ok( 'PUC files an entry for the plugin', is_object( $sahaj_ours ) );
+sahaj_is( 'the Plugins screen shows auto-updates forced on', true, wp_is_auto_update_forced_for_item( 'plugin', null, $sahaj_ours ) );
+sahaj_ok( 'and the updater installs an offered release', ( new WP_Automatic_Updater() )->should_update( 'plugin', $sahaj_ours, WP_PLUGIN_DIR ) );
+sahaj_is( 'and no other plugin is forced', null, wp_is_auto_update_forced_for_item( 'plugin', null, (object) array( 'plugin' => 'hello-dolly/hello.php' ) ) );
 
 // ---------------------------------------------------------------------------------------------
 

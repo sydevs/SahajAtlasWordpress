@@ -35,8 +35,8 @@ You need two things:
 3. Choose the file you downloaded, and press **Install Now**.
 4. Press **Activate**.
 
-The plugin updates itself from then on: WordPress installs each new version on its own, within
-about 12 hours of its release, with nothing to switch on.
+The plugin updates itself from then on, within a day of each release, with nothing to switch on —
+unless your host has turned WordPress's automatic updates off.
 
 ## 2. Set it up
 

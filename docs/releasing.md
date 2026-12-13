@@ -1,8 +1,7 @@
 # Releasing: rollback
 
 Merging a version bump to `main` is the release (`.github/workflows/release.yml`). Every site
-that runs the plugin installs it by itself at its next update check, about every 12 hours: the
-plugin turns WordPress's automatic updates on for itself (`sahaj_atlas_force_auto_update()`). There is no
+that runs the plugin installs it by itself at its next update check, within a day. There is no
 hold and no staging in the plugin: whatever is published reaches all 13 sites. So the only gate
 is CI before the merge, which boots the zip it builds (`pnpm test:zip`, `tests/zip.mjs`), and the
 only undo is a newer release.
@@ -40,4 +39,5 @@ choose "Replace current with uploaded". With WP-CLI:
 
 Do this only once step 1 has drafted the bad release. A draft is not the latest release, so the
 downgraded site is offered nothing, and it takes `<next>` by itself once that publishes. While
-the bad release is still published, a downgraded site installs it again within 12 hours.
+the bad release is still published, a downgraded site installs it again within a day: the
+Plugins screen's auto-update toggle cannot hold a site back, only drafting the release can.
