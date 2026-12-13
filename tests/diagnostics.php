@@ -27,6 +27,10 @@ preg_match_all( '#<tr><td[^>]*>(.*?)</td>#', (string) ob_get_clean(), $sahaj_row
 // First: a regex that matched nothing would pass everything below against an empty array.
 sahaj_is( 'every check renders one row', count( $sahaj_checks ), count( $sahaj_rows ) );
 
+// By label, the one place in this file that is: a row dropped from `sahaj_atlas_checks()` takes its
+// own rendered row with it, and every count below keeps agreeing with itself.
+sahaj_ok( 'and the updates row is one of them', in_array( 'Updates', wp_list_pluck( $sahaj_checks, 'label' ), true ) );
+
 /** Each status's verdict cell. One `printf` per check, in order, so the two lists line up. */
 $sahaj_cells = array();
 

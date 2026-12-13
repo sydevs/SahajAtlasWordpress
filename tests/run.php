@@ -904,6 +904,32 @@ sahaj_is( 'the Plugins screen shows auto-updates forced on', true, wp_is_auto_up
 sahaj_ok( 'and the updater installs an offered release', ( new WP_Automatic_Updater() )->should_update( 'plugin', $sahaj_offer, WP_PLUGIN_DIR ) );
 sahaj_is( 'and no other plugin is forced', null, wp_is_auto_update_forced_for_item( 'plugin', null, (object) array( 'plugin' => 'hello-dolly/hello.php' ) ) );
 
+/*
+ * ⚠ And the panel says so, because the Plugins screen's "Auto-updates enabled" is a label, not a
+ * promise: it reads the same on a site where core refuses every install. The row follows core's own
+ * answer, so a forced update nobody can see is the one state it cannot report healthy.
+ */
+$sahaj_waiting = (object) array( 'response' => array( $sahaj_file => $sahaj_offer ), 'no_update' => array() );
+$sahaj_current = (object) array( 'response' => array(), 'no_update' => array( $sahaj_file => $sahaj_ours ) );
+
+$sahaj_row = sahaj_with_filter( 'site_transient_update_plugins', $sahaj_waiting, 'sahaj_atlas_check_updates' );
+
+sahaj_is( 'the panel warns while a release waits', 'warn', $sahaj_row['status'] );
+sahaj_ok( 'and names the version waiting', false !== strpos( $sahaj_row['detail'], '99.0.0' ) );
+sahaj_is(
+	'and fails where WordPress refuses to install it',
+	'fail',
+	sahaj_with_filter(
+		'automatic_updater_disabled',
+		true,
+		function () use ( $sahaj_waiting ) {
+			return sahaj_with_filter( 'site_transient_update_plugins', $sahaj_waiting, 'sahaj_atlas_check_updates' );
+		}
+	)['status']
+);
+sahaj_is( 'and passes with nothing waiting', 'ok', sahaj_with_filter( 'site_transient_update_plugins', $sahaj_current, 'sahaj_atlas_check_updates' )['status'] );
+sahaj_is( 'and reports nothing before the first check', 'idle', sahaj_with_filter( 'site_transient_update_plugins', false, 'sahaj_atlas_check_updates' )['status'] );
+
 // ---------------------------------------------------------------------------------------------
 
 sahaj_group( 'Nothing reached the network' );
