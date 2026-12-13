@@ -1,10 +1,11 @@
 # Releasing: rollback
 
-Merging a version bump to `main` is the release (`.github/workflows/release.yml`). Every site
-that runs the plugin installs it by itself at its next update check, within a day. There is no
-hold and no staging in the plugin: whatever is published reaches all 13 sites. So the only gate
-is CI before the merge, which boots the zip it builds (`pnpm test:zip`, `tests/zip.mjs`), and the
-only undo is a newer release.
+Merging a version bump to `main` is the release (`.github/workflows/release.yml`). A site already
+running a release that carries `sahaj_atlas_force_auto_update()` installs the new one by itself at
+its next update check, within a day. A site on an older release takes one update by hand first,
+and installs by itself from then on. There is no hold and no staging in the plugin: whatever is
+published reaches all 13 sites. So the only gate is CI before the merge, which boots the zip it
+builds (`pnpm test:zip`, `tests/zip.mjs`), and the only undo is a newer release.
 
 ## Rolling back a bad release
 
@@ -41,3 +42,5 @@ Do this only once step 1 has drafted the bad release. A draft is not the latest 
 downgraded site is offered nothing, and it takes `<next>` by itself once that publishes. While
 the bad release is still published, a downgraded site installs it again within a day: the
 Plugins screen's auto-update toggle cannot hold a site back, only drafting the release can.
+Going back past the release that added `sahaj_atlas_force_auto_update()` is the exception — that
+site takes `<next>` by hand.
