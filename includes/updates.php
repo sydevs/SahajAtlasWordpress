@@ -50,6 +50,8 @@ function sahaj_atlas_register_updates() {
 		SAHAJ_ATLAS_SLUG
 	);
 
+	add_filter( 'auto_update_plugin', 'sahaj_atlas_force_auto_update', 10, 2 );
+
 	$api = $checker->getVcsApi();
 
 	if ( $api ) {
@@ -69,4 +71,23 @@ function sahaj_atlas_register_updates() {
 			}
 		);
 	}
+}
+
+/**
+ * Install every release of this plugin by itself, whatever the Plugins screen's toggle says.
+ *
+ * ⚠ Otherwise WordPress only offers the update, and a volunteer rarely accepts one: sahajayoga.nl
+ * sat on 0.4.0 with the 0.4.1 fix for its own page waiting. `Update URI` in the plugin header keeps
+ * wordpress.org from answering for the slug, so only our own releases install this way.
+ *
+ * @param bool|null $update Whether the site would update the item.
+ * @param object    $item   The update offer, or the plugin's row on the Plugins screen.
+ * @return bool|null True for this plugin, otherwise `$update` unchanged.
+ */
+function sahaj_atlas_force_auto_update( $update, $item ) {
+	if ( isset( $item->plugin ) && plugin_basename( SAHAJ_ATLAS_FILE ) === $item->plugin ) {
+		return true;
+	}
+
+	return $update;
 }
