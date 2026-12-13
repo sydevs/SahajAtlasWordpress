@@ -886,11 +886,22 @@ sahaj_group( 'Every release installs itself' );
 require_once ABSPATH . 'wp-admin/includes/admin.php';
 require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 
-$sahaj_ours = get_site_transient( 'update_plugins' )->no_update[ plugin_basename( SAHAJ_ATLAS_FILE ) ] ?? null;
+$sahaj_file = plugin_basename( SAHAJ_ATLAS_FILE );
+$sahaj_ours = get_site_transient( 'update_plugins' )->no_update[ $sahaj_file ] ?? null;
+
+/*
+ * ⚠ `WP_Automatic_Updater::run()` walks `->response` and hands `should_update()` nothing else, so
+ * a `no_update` entry put to it proves only that the filter fires. The offer below is PUC's own
+ * entry carrying the two fields a published release adds, which is what core would pass.
+ */
+$sahaj_offer = is_object( $sahaj_ours ) ? clone $sahaj_ours : (object) array( 'plugin' => $sahaj_file );
+
+$sahaj_offer->new_version = '99.0.0';
+$sahaj_offer->package     = 'https://example.invalid/sahaj-atlas-99.0.0.zip';
 
 sahaj_ok( 'PUC files an entry for the plugin', is_object( $sahaj_ours ) );
 sahaj_is( 'the Plugins screen shows auto-updates forced on', true, wp_is_auto_update_forced_for_item( 'plugin', null, $sahaj_ours ) );
-sahaj_ok( 'and the updater installs an offered release', ( new WP_Automatic_Updater() )->should_update( 'plugin', $sahaj_ours, WP_PLUGIN_DIR ) );
+sahaj_ok( 'and the updater installs an offered release', ( new WP_Automatic_Updater() )->should_update( 'plugin', $sahaj_offer, WP_PLUGIN_DIR ) );
 sahaj_is( 'and no other plugin is forced', null, wp_is_auto_update_forced_for_item( 'plugin', null, (object) array( 'plugin' => 'hello-dolly/hello.php' ) ) );
 
 // ---------------------------------------------------------------------------------------------
