@@ -4,7 +4,7 @@ Tags: meditation, map, events, classes
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,12 @@ Settings → Sahaj Atlas names where the map rendered. If that row is red, send 
 maintainers.
 
 == Changelog ==
+
+= 0.5.1 =
+* Changed: the plugin now installs each new version by itself, within a day of its release. You no
+  longer need to switch on automatic updates for it on the Plugins screen.
+* New: an "Updates" row in the Status panel (Settings → Sahaj Atlas). It turns red when WordPress
+  cannot install a new version on your site by itself, and says what to do.
 
 = 0.5.0 =
 * Changed: when "Atlas page opens at" is set, your Atlas page's own address now shows that place.
