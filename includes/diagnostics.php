@@ -14,6 +14,8 @@
  *   footer. Nothing server-side can tell: the template meta still names ours.
  * - An optimiser rewrites the loader's script tag, and a module that cannot run logs one console
  *   error. Checks 6 and 7 read the live page back to see both.
+ * - A host that refuses file changes never installs a release, while the Plugins screen goes on
+ *   saying auto-updates are on. Check 9 asks core whether the release waiting would install.
  *
  * The panel makes these problems visible. The browser hides them silently.
  *
@@ -91,7 +93,7 @@ function sahaj_atlas_check_idle( $label ) {
 }
 
 /**
- * The eight checks, in the order a volunteer reaches them.
+ * The nine checks, in the order a volunteer reaches them.
  *
  * @return array<int, array{status:string, label:string, detail:string}>
  */
@@ -110,6 +112,7 @@ function sahaj_atlas_checks() {
 		sahaj_atlas_check_sitemap_discovery(),
 		sahaj_atlas_check_render( $probe ),
 		sahaj_atlas_check_loader( $probe ),
+		sahaj_atlas_check_updates(),
 	);
 }
 
@@ -686,6 +689,86 @@ function sahaj_atlas_check_loader( $probe ) {
 		'status' => 'ok',
 		'label'  => $label,
 		'detail' => esc_html__( 'Loads as a module, with your key.', 'sahaj-atlas' ),
+	);
+}
+
+/**
+ * Check 9 — will the release that is waiting install itself?
+ *
+ * ⚠ `sahaj_atlas_force_auto_update()` takes the install away from the volunteer, and the Plugins
+ * screen then reads "Auto-updates enabled" on a site where core still refuses to install:
+ * `DISALLOW_FILE_MODS`, a filesystem WordPress cannot write as its own user, a release wanting a
+ * newer PHP, cron that never fires. Every one of those is silent, and a site left days behind with
+ * nobody able to see it is the harm that forced the updates on.
+ *
+ * ⚠ Ask core, never re-derive its answer. `should_update()` is the call
+ * `WP_Automatic_Updater::run()` makes, so this row cannot drift from what the site will do. It runs
+ * only while an offer waits, because testing the filesystem writes a temporary file.
+ *
+ * @return array{status:string, label:string, detail:string}
+ */
+function sahaj_atlas_check_updates() {
+	$label = __( 'Updates', 'sahaj-atlas' );
+	$file  = plugin_basename( SAHAJ_ATLAS_FILE );
+	$state = get_site_transient( 'update_plugins' );
+	$offer = isset( $state->response[ $file ] ) ? $state->response[ $file ] : null;
+
+	// An offer with no version names nothing, and core would refuse it anyway.
+	if ( ! is_object( $offer ) || empty( $offer->new_version ) ) {
+		if ( isset( $state->no_update[ $file ] ) ) {
+			return array(
+				'status' => 'ok',
+				'label'  => $label,
+				'detail' => sprintf(
+					/* translators: %s: the version of the plugin this site runs. */
+					esc_html__( 'Running %s, and nothing newer has been released.', 'sahaj-atlas' ),
+					'<code>' . esc_html( SAHAJ_ATLAS_VERSION ) . '</code>'
+				),
+			);
+		}
+
+		return array(
+			'status' => 'idle',
+			'label'  => $label,
+			'detail' => esc_html__( 'Not checked — WordPress has not looked for a new release yet.', 'sahaj-atlas' ),
+		);
+	}
+
+	// ⚠ The two files `wp_maybe_auto_update()` loads before it asks the same question. This screen
+	// is not one of the admin pages that already has them.
+	require_once ABSPATH . 'wp-admin/includes/admin.php';
+	require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+	$updater = new WP_Automatic_Updater();
+	$waiting = '<code>' . esc_html( $offer->new_version ) . '</code>';
+	$running = '<code>' . esc_html( SAHAJ_ATLAS_VERSION ) . '</code>';
+	$screen  = '<a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">'
+		. esc_html__( 'Plugins', 'sahaj-atlas' ) . '</a>';
+
+	if ( ! $updater->should_update( 'plugin', $offer, WP_PLUGIN_DIR ) ) {
+		return array(
+			'status' => 'fail',
+			'label'  => $label,
+			'detail' => sprintf(
+				/* translators: 1: the version waiting. 2: the version this site runs. 3: a link to the Plugins screen. */
+				esc_html__( 'Version %1$s is waiting and this site runs %2$s, but WordPress will not install it here on its own. Install it yourself on %3$s, and ask whoever hosts the site to allow automatic plugin updates.', 'sahaj-atlas' ),
+				$waiting,
+				$running,
+				$screen
+			),
+		);
+	}
+
+	return array(
+		'status' => 'warn',
+		'label'  => $label,
+		'detail' => sprintf(
+			/* translators: 1: the version waiting. 2: the version this site runs. 3: a link to the Plugins screen. */
+			esc_html__( 'Version %1$s is waiting and this site runs %2$s. It installs itself within a day. If it is still waiting tomorrow, this site is not running its scheduled jobs — install it on %3$s.', 'sahaj-atlas' ),
+			$waiting,
+			$running,
+			$screen
+		),
 	);
 }
 

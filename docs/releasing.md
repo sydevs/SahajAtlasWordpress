@@ -1,10 +1,11 @@
 # Releasing: rollback
 
-Merging a version bump to `main` is the release (`.github/workflows/release.yml`). Every site
-that runs the plugin is offered it at its next update check, about every 12 hours. There is no
-hold and no staging in the plugin: whatever is published reaches all 13 sites. So the only gate
-is CI before the merge, which boots the zip it builds (`pnpm test:zip`, `tests/zip.mjs`), and the
-only undo is a newer release.
+Merging a version bump to `main` is the release (`.github/workflows/release.yml`). A site already
+running a release that carries `sahaj_atlas_force_auto_update()` installs the new one by itself at
+its next update check, within a day. A site on an older release takes one update by hand first,
+and installs by itself from then on. There is no hold and no staging in the plugin: whatever is
+published reaches all 13 sites. So the only gate is CI before the merge, which boots the zip it
+builds (`pnpm test:zip`, `tests/zip.mjs`), and the only undo is a newer release.
 
 ## Rolling back a bad release
 
@@ -26,9 +27,9 @@ became a real release, and step 1 then read as an instruction to draft a good on
    `sahaj-atlas.php` (twice), `blocks/embed/block.json`, and `readme.txt` (Stable tag and a
    changelog entry). The PR's package check tells you which one was missed.
 4. **Merge the PR** once CI is green. The release publishes itself, and every
-   site, including those that took the bad release, is offered it at its next check.
+   site, including those that took the bad release, installs it at its next check.
 
-Sites that never took the bad release are offered `<next>` and nothing else.
+Sites that never took the bad release install `<next>` and nothing else.
 
 ### One site, by hand
 
@@ -38,6 +39,8 @@ choose "Replace current with uploaded". With WP-CLI:
 `wp plugin install <zip-url> --force`. Its settings are kept.
 
 Do this only once step 1 has drafted the bad release. A draft is not the latest release, so the
-downgraded site is offered nothing, and it takes `<next>` by itself once that publishes. Leave
-automatic updates on: they are the plugin's only way back onto a site nobody here controls. While
-the bad release is still published, a downgraded site is offered it again within 12 hours.
+downgraded site is offered nothing, and it takes `<next>` by itself once that publishes. While
+the bad release is still published, a downgraded site installs it again within a day: the
+Plugins screen's auto-update toggle cannot hold a site back, only drafting the release can.
+Going back past the release that added `sahaj_atlas_force_auto_update()` is the exception — that
+site takes `<next>` by hand.
