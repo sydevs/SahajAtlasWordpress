@@ -44,5 +44,5 @@ browser-summary.txt
 # Per-user Claude config (the other three repos ignore this too)
 .claude/settings.local.json
 
-# Worktrees from /implement-ticket — a second checkout of this repo, never source
+# Worktrees from the workflow plugin — a second checkout of this repo, never source
 .claude/worktrees/
