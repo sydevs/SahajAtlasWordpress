@@ -195,6 +195,41 @@ function sahaj_atlas_start_route_notice( $message, $type = 'error' ) {
 }
 
 /**
+ * Print one checkbox row of the settings table.
+ *
+ * ⚠ The hidden field is what makes "unchecked" arrive at all. An unchecked box posts nothing, so
+ * without this line the box cannot be turned off again once it has been turned on.
+ *
+ * @param string $option      The option name; also the row's field id, with dashes.
+ * @param string $heading     Already translated.
+ * @param string $label       Already translated.
+ * @param string $description Already translated.
+ * @param bool   $checked     Whether the box is ticked.
+ */
+function sahaj_atlas_checkbox_row( $option, $heading, $label, $description, $checked ) {
+	$id = str_replace( '_', '-', $option );
+	?>
+	<tr>
+		<th scope="row"><?php echo esc_html( $heading ); ?></th>
+		<td>
+			<input type="hidden" name="<?php echo esc_attr( $option ); ?>" value="0" />
+			<label for="<?php echo esc_attr( $id ); ?>">
+				<input
+					id="<?php echo esc_attr( $id ); ?>"
+					name="<?php echo esc_attr( $option ); ?>"
+					type="checkbox"
+					value="1"
+					<?php checked( $checked ); ?>
+				/>
+				<?php echo esc_html( $label ); ?>
+			</label>
+			<p class="description"><?php echo esc_html( $description ); ?></p>
+		</td>
+	</tr>
+	<?php
+}
+
+/**
  * Add the settings page under Settings.
  */
 function sahaj_atlas_admin_menu() {
@@ -248,37 +283,15 @@ function sahaj_atlas_settings_page() {
 						</p>
 					</td>
 				</tr>
-				<tr>
-					<th scope="row"><?php echo esc_html__( 'Page description', 'sahaj-atlas' ); ?></th>
-					<td>
-						<?php
-						/*
-						 * ⚠ The hidden field is what makes "unchecked" arrive at all. An unchecked
-						 * box posts nothing, so without this line the box cannot be turned off
-						 * again once it has been turned on.
-						 */
-						?>
-						<input type="hidden" name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT ); ?>" value="0" />
-						<label for="sahaj-atlas-their-seo">
-							<input
-								id="sahaj-atlas-their-seo"
-								name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT ); ?>"
-								type="checkbox"
-								value="1"
-								<?php checked( $their_seo ); ?>
-							/>
-							<?php echo esc_html__( 'Use my SEO plugin\'s description instead', 'sahaj-atlas' ); ?>
-						</label>
-						<p class="description">
-							<?php
-							echo esc_html__(
-								'Sahaj Atlas describes your Atlas page to search engines, in each visitor\'s language. Tick this to keep a description you wrote yourself. Country, city and class pages stay with Sahaj Atlas.',
-								'sahaj-atlas'
-							);
-							?>
-						</p>
-					</td>
-				</tr>
+				<?php
+				sahaj_atlas_checkbox_row(
+					SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT,
+					__( 'Page description', 'sahaj-atlas' ),
+					__( 'Use my SEO plugin\'s description instead', 'sahaj-atlas' ),
+					__( 'Sahaj Atlas describes your Atlas page to search engines, in each visitor\'s language. Tick this to keep a description you wrote yourself. Country, city and class pages stay with Sahaj Atlas.', 'sahaj-atlas' ),
+					$their_seo
+				);
+				?>
 				<tr>
 					<th scope="row">
 						<label for="sahaj-atlas-start"><?php echo esc_html__( 'Starting place', 'sahaj-atlas' ); ?></label>
@@ -303,31 +316,15 @@ function sahaj_atlas_settings_page() {
 						</p>
 					</td>
 				</tr>
-				<tr>
-					<th scope="row"><?php echo esc_html__( 'Introduction', 'sahaj-atlas' ); ?></th>
-					<td>
-						<?php // ⚠ The hidden field lets the box be turned off again, as under "Page description". ?>
-						<input type="hidden" name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_INTRO ); ?>" value="0" />
-						<label for="sahaj-atlas-intro">
-							<input
-								id="sahaj-atlas-intro"
-								name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_INTRO ); ?>"
-								type="checkbox"
-								value="1"
-								<?php checked( $intro ); ?>
-							/>
-							<?php echo esc_html__( 'Show a how-to line under the atlas title', 'sahaj-atlas' ); ?>
-						</label>
-						<p class="description">
-							<?php
-							echo esc_html__(
-								'Adds a short line under the atlas title telling visitors how to search, in each visitor\'s own language.',
-								'sahaj-atlas'
-							);
-							?>
-						</p>
-					</td>
-				</tr>
+				<?php
+				sahaj_atlas_checkbox_row(
+					SAHAJ_ATLAS_OPTION_INTRO,
+					__( 'Introduction', 'sahaj-atlas' ),
+					__( 'Show a how-to line under the atlas title', 'sahaj-atlas' ),
+					__( 'Adds a short line under the atlas title telling visitors how to search, in each visitor\'s own language.', 'sahaj-atlas' ),
+					$intro
+				);
+				?>
 			</table>
 			<?php submit_button(); ?>
 		</form>
