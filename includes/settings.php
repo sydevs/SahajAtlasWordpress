@@ -272,7 +272,7 @@ function sahaj_atlas_settings_page() {
 						<p class="description">
 							<?php
 							echo esc_html__(
-								'Sahaj Atlas describes your Atlas page to search engines, in each visitor\'s language. Tick this to keep a description you wrote yourself.',
+								'Sahaj Atlas describes your Atlas page to search engines, in each visitor\'s language. Tick this to keep a description you wrote yourself. Country, city and class pages stay with Sahaj Atlas.',
 								'sahaj-atlas'
 							);
 							?>
