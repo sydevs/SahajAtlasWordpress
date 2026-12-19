@@ -198,7 +198,7 @@ const ELEMENTOR_FULL_WIDTH = `update_post_meta(sahaj_atlas_page_id(), '_wp_page_
  * key rule, so a change there cannot leave this seeding a slot nobody reads.
  */
 /**
- * Set "Atlas page opens at" to the United Kingdom. The sanitiser checks a route with SahajCloud on
+ * Set "Starting place" to the United Kingdom. The sanitiser checks a route with SahajCloud on
  * save, and PHP is offline here, so the seed writes past it — the check has its own tests.
  *
  * ⚠ The start route is part of the SEO cache slot, so the shared seed's answer for `/`, written

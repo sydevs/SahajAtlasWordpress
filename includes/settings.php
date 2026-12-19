@@ -1,15 +1,16 @@
 <?php
 /**
- * The settings screen: three fields, one button, and the status panel.
+ * The settings screen: four fields, one button, and the status panel.
  *
- * ⚠ These three settings are the whole permitted surface. Every option is something to document,
+ * ⚠ These four settings are the whole permitted surface. Every option is something to document,
  * migrate, support, and get wrong, and one non-technical volunteer installs this plugin per site.
  * The locale comes from WordPress (`sahaj_atlas_locale()`). The routing prefix and the brand come
  * from the client record. The map flag is set per embed. Adding a setting needs a use case
  * somebody actually encountered. The second one below has one: a host that wrote its own
  * description for the Atlas page, and no way to keep it once this plugin started supplying one.
  * So does the third: national sites want their Atlas page to open at their own country, and to
- * choose that themselves.
+ * choose that themselves. And the fourth: sites asked for a line telling visitors how to use the
+ * atlas, in their visitors' language, without writing and translating one themselves.
  *
  * @package SahajAtlas
  */
@@ -17,7 +18,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Register the three options. On `init` — `register_setting()` takes translated labels.
+ * Register the four options. On `init` — `register_setting()` takes translated labels.
  */
 function sahaj_atlas_register_settings() {
 	register_setting(
@@ -25,7 +26,7 @@ function sahaj_atlas_register_settings() {
 		SAHAJ_ATLAS_OPTION_KEY,
 		array(
 			'type'              => 'string',
-			'label'             => __( 'Sahaj Atlas API key', 'sahaj-atlas' ),
+			'label'             => __( 'API key', 'sahaj-atlas' ),
 			'sanitize_callback' => 'sahaj_atlas_sanitize_key',
 			'default'           => '',
 			// ⚠ Use `get_option`, never `get_site_option`. At least one target site is multisite,
@@ -39,7 +40,7 @@ function sahaj_atlas_register_settings() {
 		SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT,
 		array(
 			'type'              => 'string',
-			'label'             => __( 'Let my SEO plugin describe the Atlas page', 'sahaj-atlas' ),
+			'label'             => __( 'Use my SEO plugin\'s description instead', 'sahaj-atlas' ),
 			'sanitize_callback' => 'sahaj_atlas_sanitize_checkbox',
 			'default'           => '',
 			// ⚠ Per site, like the key. On a multisite network one site may write its own atlas
@@ -55,12 +56,33 @@ function sahaj_atlas_register_settings() {
 		SAHAJ_ATLAS_OPTION_START_ROUTE,
 		array(
 			'type'              => 'string',
-			'label'             => __( 'Atlas page opens at', 'sahaj-atlas' ),
+			'label'             => __( 'Starting place', 'sahaj-atlas' ),
 			'sanitize_callback' => 'sahaj_atlas_sanitize_start_route',
 			'default'           => '',
 			'show_in_rest'      => false,
 		)
 	);
+
+	register_setting(
+		'sahaj_atlas',
+		SAHAJ_ATLAS_OPTION_INTRO,
+		array(
+			'type'              => 'string',
+			'label'             => __( 'Show a how-to line under the atlas title', 'sahaj-atlas' ),
+			'sanitize_callback' => 'sahaj_atlas_sanitize_checkbox',
+			'default'           => '',
+			'show_in_rest'      => false,
+		)
+	);
+}
+
+/**
+ * Whether the atlas shows its line on how to use it. Off unless an admin ticked it.
+ *
+ * @return bool
+ */
+function sahaj_atlas_intro_shown() {
+	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_INTRO, '' );
 }
 
 /**
@@ -204,6 +226,7 @@ function sahaj_atlas_settings_page() {
 	$has_page  = sahaj_atlas_page_is_healthy();
 	$their_seo = sahaj_atlas_seo_host_describes_root();
 	$start     = sahaj_atlas_start_route();
+	$intro     = sahaj_atlas_intro_shown();
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html__( 'Sahaj Atlas', 'sahaj-atlas' ); ?></h1>
@@ -227,7 +250,7 @@ function sahaj_atlas_settings_page() {
 						<p class="description">
 							<?php
 							echo esc_html__(
-								'Ask the Sahaj Atlas maintainers for a key. It is free, it is not a secret, and one key covers this whole site.',
+								'Ask the Sahaj Atlas team for a free key.',
 								'sahaj-atlas'
 							);
 							?>
@@ -253,12 +276,12 @@ function sahaj_atlas_settings_page() {
 								value="1"
 								<?php checked( $their_seo ); ?>
 							/>
-							<?php echo esc_html__( 'Let my SEO plugin describe the Atlas page', 'sahaj-atlas' ); ?>
+							<?php echo esc_html__( 'Use my SEO plugin\'s description instead', 'sahaj-atlas' ); ?>
 						</label>
 						<p class="description">
 							<?php
 							echo esc_html__(
-								'Normally Sahaj Atlas writes the title and description for your Atlas page, in each visitor\'s own language. Tick this only if you have written your own and want to keep it. Pages for a country, a city or a class are always described by Sahaj Atlas — your SEO plugin has never seen those addresses.',
+								'Sahaj Atlas describes your Atlas page to search engines, in each visitor\'s language. Tick this to keep a description you wrote yourself.',
 								'sahaj-atlas'
 							);
 							?>
@@ -267,7 +290,7 @@ function sahaj_atlas_settings_page() {
 				</tr>
 				<tr>
 					<th scope="row">
-						<label for="sahaj-atlas-start"><?php echo esc_html__( 'Atlas page opens at', 'sahaj-atlas' ); ?></label>
+						<label for="sahaj-atlas-start"><?php echo esc_html__( 'Starting place', 'sahaj-atlas' ); ?></label>
 					</th>
 					<td>
 						<input
@@ -282,7 +305,32 @@ function sahaj_atlas_settings_page() {
 						<p class="description">
 							<?php
 							echo esc_html__(
-								'Optional. This sets the home view of your Atlas page, what the page shows when nobody has chosen a place. To open it at your country or city, find it on sahajatlas.com and paste the address from your browser here. Your Atlas page itself becomes the address of that place, and an old link spelling the place out redirects to it. Leave it empty to open at the default.',
+								'Optional. To open your Atlas page at your country or city, find it on sahajatlas.com and paste its address here.',
+								'sahaj-atlas'
+							);
+							?>
+						</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php echo esc_html__( 'Introduction', 'sahaj-atlas' ); ?></th>
+					<td>
+						<?php // ⚠ The hidden field lets the box be turned off again, as under "Page description". ?>
+						<input type="hidden" name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_INTRO ); ?>" value="0" />
+						<label for="sahaj-atlas-intro">
+							<input
+								id="sahaj-atlas-intro"
+								name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_INTRO ); ?>"
+								type="checkbox"
+								value="1"
+								<?php checked( $intro ); ?>
+							/>
+							<?php echo esc_html__( 'Show a how-to line under the atlas title', 'sahaj-atlas' ); ?>
+						</label>
+						<p class="description">
+							<?php
+							echo esc_html__(
+								'Adds "Search by location or use filters to find a meditation centre near you." in each visitor\'s language.',
 								'sahaj-atlas'
 							);
 							?>

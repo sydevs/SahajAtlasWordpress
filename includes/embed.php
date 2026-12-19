@@ -373,6 +373,11 @@ function sahaj_atlas_script_url( $embed ) {
 		$args['home'] = $embed['home'];
 	}
 
+	// `intro=true`, never `intro=false`: the line is off unless asked for, so off sends nothing.
+	if ( sahaj_atlas_intro_shown() ) {
+		$args['intro'] = 'true';
+	}
+
 	/*
 	 * ⚠ No `gestures` parameter: the widget's inline map is a still picture that a tap expands
 	 * (SahajAtlasWeb#466, shipped in #592), so the page scrolls past it and the parameter does

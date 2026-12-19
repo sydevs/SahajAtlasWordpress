@@ -87,7 +87,7 @@ menu.
 That is Sahaj Atlas describing the page instead, in each visitor's own language. It does this for
 your Atlas page and for every country, city and class page under it.
 
-To keep your own description for the Atlas page, tick "Let my SEO plugin describe the Atlas page"
+To keep your own description for the Atlas page, tick "Use my SEO plugin's description instead"
 under Settings → Sahaj Atlas. Country, city and class pages stay with Sahaj Atlas either way —
 your SEO plugin has never seen those addresses, and would describe every one of them as your
 Atlas page.
@@ -130,7 +130,7 @@ page and view it to see the atlas. Every other builder uses the shortcode.
 = Can the Atlas page open at my country? =
 
 Yes: set its home view. Find your country or city on sahajatlas.com, copy the address from your browser (for example
-`https://sahajatlas.com/gb`), and paste it into "Atlas page opens at" under Settings → Sahaj
+`https://sahajatlas.com/gb`), and paste it into "Starting place" under Settings → Sahaj
 Atlas. The plugin checks the address when you save. Visitors can still move anywhere in the atlas.
 Your Atlas page's own address becomes that place's address, and an old link spelling the place out
 redirects to it. The world list moves to `/world` below your Atlas page.

@@ -129,7 +129,7 @@ function sahaj_atlas_check_key( $client ) {
 		return array(
 			'status' => 'fail',
 			'label'  => $label,
-			'detail' => esc_html__( 'No key set. Ask the Sahaj Atlas maintainers for one — it is free and takes a day.', 'sahaj-atlas' ),
+			'detail' => esc_html__( 'No key set. Ask the Sahaj Atlas team for one — it is free and takes a day.', 'sahaj-atlas' ),
 		);
 	}
 

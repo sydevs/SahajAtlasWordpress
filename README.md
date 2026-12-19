@@ -56,7 +56,7 @@ your site, and on the world list otherwise. To open it at **your country or city
 1. Go to [sahajatlas.com](https://sahajatlas.com), and click through to your country (or city).
 2. Copy the address from your browser's address bar. For example:
    `https://sahajatlas.com/gb` (the United Kingdom) or `https://sahajatlas.com/gb/london`.
-3. In WordPress, go to **Settings → Sahaj Atlas**, paste it into **Atlas page opens at**, and
+3. In WordPress, go to **Settings → Sahaj Atlas**, paste it into **Starting place**, and
    press **Save Changes**.
 
 The setting chooses the home view: what the bare Atlas page shows. The plugin checks the address when you save. If it is not a place in the atlas, it tells you, and
@@ -149,8 +149,8 @@ maintainers.
 - **I use a page builder.** That is fine. If the builder takes over the Atlas page, the map still
   appears, inside the page's content with your footer below it.
 - **My SEO plugin's description for the Atlas page stopped showing.** Sahaj Atlas describes the
-  page in each visitor's language. To keep your own, tick **Let my SEO plugin describe the Atlas
-  page** under Settings → Sahaj Atlas.
+  page in each visitor's language. To keep your own, tick **Use my SEO plugin's description
+  instead** under Settings → Sahaj Atlas.
 
 ---
 
