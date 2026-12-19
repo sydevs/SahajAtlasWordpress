@@ -296,7 +296,7 @@ function sahaj_atlas_settings_page() {
 						<p class="description">
 							<?php
 							echo esc_html__(
-								'Optional. To open your Atlas page at your country or city, find it on sahajatlas.com and paste its address here.',
+								'Optional. To open your Atlas page at your country or city, find it on sahajatlas.com and paste its address here. Your Atlas page\'s own address then becomes that place\'s.',
 								'sahaj-atlas'
 							);
 							?>
