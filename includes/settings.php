@@ -321,7 +321,7 @@ function sahaj_atlas_settings_page() {
 						<p class="description">
 							<?php
 							echo esc_html__(
-								'Adds "Search by location or use filters to find a meditation centre near you." in each visitor\'s language.',
+								'Adds a short line under the atlas title telling visitors how to search, in each visitor\'s own language.',
 								'sahaj-atlas'
 							);
 							?>
