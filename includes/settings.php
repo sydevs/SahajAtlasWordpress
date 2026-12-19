@@ -77,15 +77,6 @@ function sahaj_atlas_register_settings() {
 }
 
 /**
- * Whether the atlas shows its line on how to use it. Off unless an admin ticked it.
- *
- * @return bool
- */
-function sahaj_atlas_intro_shown() {
-	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_INTRO, '' );
-}
-
-/**
  * A key is an opaque token from SahajCloud. Keep it to the characters one can contain.
  *
  * @param mixed $value Submitted value.
@@ -185,7 +176,7 @@ function sahaj_atlas_sanitize_start_route( $value ) {
 }
 
 /**
- * One message under the "Atlas page opens at" field.
+ * One message under the "Starting place" field.
  *
  * ⚠ Core interpolates the message into `<p><strong>…</strong></p>` unescaped, so a route named in
  * one is escaped by its caller. A route keeps every character but a control one, a slash and

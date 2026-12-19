@@ -331,6 +331,15 @@ function sahaj_atlas_route_from_input( $value ) {
 }
 
 /**
+ * Whether the atlas shows its line on how to use it. Off unless an admin ticked it.
+ *
+ * @return bool
+ */
+function sahaj_atlas_intro_shown() {
+	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_INTRO, '' );
+}
+
+/**
  * The embed's home view H, as the volunteer set it: the view the bare Atlas page shows, or an empty
  * string for the widget's own default — the client record's home region when SahajCloud has one, the
  * world list otherwise.
