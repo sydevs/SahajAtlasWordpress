@@ -140,6 +140,13 @@ The shortcode takes the same address: `[sahaj_atlas home="https://sahajatlas.com
 Settings → Sahaj Atlas names where the map rendered. If that row is red, send it to the Sahaj Atlas
 maintainers.
 
+= Can visitors be told how to use the atlas? =
+
+Yes: tick "Introduction" under Settings → Sahaj Atlas and save. A short line then appears under the
+atlas title, telling visitors how to search. Sahaj Atlas writes it, in each visitor's own language,
+so there is nothing for you to translate. Untick the box and save to take it away. It is off until
+you tick it, so an upgrade changes no page.
+
 == Changelog ==
 
 = 0.5.1 =

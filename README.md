@@ -48,6 +48,10 @@ unless your host has turned WordPress's automatic updates off.
 
 That is all. Visit the page to see the map. You can rename the page freely — the atlas follows.
 
+One optional box sits on the same screen. Tick **Introduction** to add a short line under the atlas
+title telling visitors how to search — Sahaj Atlas writes it, in each visitor's own language. It is
+off until you tick it.
+
 ## 3. Choose where the atlas opens (optional)
 
 By default the Atlas page opens at your country when the Sahaj Atlas maintainers have set one for
