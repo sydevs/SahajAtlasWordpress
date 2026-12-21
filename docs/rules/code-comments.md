@@ -43,6 +43,12 @@ description: When a code comment earns its place, and which comments must never 
 first, and points at inline `⚠` comments for the full story behind each trap. The bar for deleting
 anything here is far higher than in the TypeScript repos.
 
+⚠ **A `⚠` trap block over the 4-line cap is split, never shortened.** 183 blocks here already run
+past the cap, 117 of them `⚠` traps holding the only copy of a story `AGENTS.md` sends the next
+reader to. So take the cap's own remedies — move the surplus beside the lines it governs, or into
+`docs/implementation-plan.md` — and leave the block over the cap where neither fits. Compressing it
+is the one answer that loses something.
+
 - **Never touch `sahaj-atlas.php` lines 1-20.** WordPress core parses that block to register the
   plugin. It looks exactly like a bloated file header.
 - **The `@package SahajAtlas` file headers** are a WordPress Coding Standards requirement.
