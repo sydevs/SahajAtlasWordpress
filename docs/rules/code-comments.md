@@ -22,7 +22,9 @@ description: When a code comment earns its place, and which comments must never 
 - **Apply the razor to every comment you keep, not only to the ones you cut.** "Carries a real
   *why*" and "is worded minimally" are separate judgements. A genuine *why* can still be three times
   too long. Cut the mechanism the code already shows, the consequence of the consequence, and the
-  justification of the justification. A five-line block rarely survives intact.
+  justification of the justification.
+- **A block is at most 4 lines, or 8 on a file header or an export's doc.** Split a longer *why*
+  beside the lines it governs, or put it in a maintained doc.
 - **A one-line summary on a public function or endpoint is fine.** Restating a single clear line
   never is.
 - **Never delete a tool directive, a `⚠` line, a cross-repo sync pointer, a `#NNN` breadcrumb, or
@@ -40,6 +42,12 @@ description: When a code comment earns its place, and which comments must never 
 ⚠ **This repo's comments are its documentation.** `AGENTS.md` says to read the code and comments
 first, and points at inline `⚠` comments for the full story behind each trap. The bar for deleting
 anything here is far higher than in the TypeScript repos.
+
+⚠ **A `⚠` trap block over the 4-line cap is split, never shortened.** 183 blocks here already run
+past the cap, 117 of them `⚠` traps holding the only copy of a story `AGENTS.md` sends the next
+reader to. So take the cap's own remedies — move the surplus beside the lines it governs, or into
+`docs/implementation-plan.md` — and leave the block over the cap where neither fits. Compressing it
+is the one answer that loses something.
 
 - **Never touch `sahaj-atlas.php` lines 1-20.** WordPress core parses that block to register the
   plugin. It looks exactly like a bloated file header.
