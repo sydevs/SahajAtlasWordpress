@@ -51,14 +51,21 @@ define( 'SAHAJ_ATLAS_OPTION_PAGE', 'sahaj_atlas_page_id' );
  */
 define( 'SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT', 'sahaj_atlas_seo_root_opt_out' );
 /**
- * ⚠ The third site setting, and the whole permitted surface: where the Atlas page opens, such as a
- * national site's own country. Volunteers asked to choose it themselves, rather than ask the
- * maintainers to set the client record's home region — and it follows that home region's rule
- * (owner, 2026-12-09): the route is shown at the Atlas page's own address with no rewrite, its
- * metadata and sitemap row are the page's, and its spelled-out address 301s there. The world list
- * moves to `/world`. See `sahaj_atlas_start_route()` and `sahaj_atlas_home_redirect()`.
+ * ⚠ The third site setting: where the Atlas page opens, such as a national site's own country.
+ * Volunteers asked to choose it themselves, rather than ask the maintainers to set the client
+ * record's home region — and it follows that home region's rule (owner, 2026-12-09): the route is
+ * shown at the Atlas page's own address with no rewrite, its metadata and sitemap row are the
+ * page's, and its spelled-out address 301s there. The world list moves to `/world`. See
+ * `sahaj_atlas_start_route()` and `sahaj_atlas_home_redirect()`.
  */
 define( 'SAHAJ_ATLAS_OPTION_START_ROUTE', 'sahaj_atlas_start_route' );
+/**
+ * ⚠ The fourth site setting, and the whole permitted surface: a line under the atlas's page heading
+ * saying how to use it, for a site with no words of its own there. Off by default, so an upgrade
+ * changes no page. The widget draws it, in its own translations, when the script asks with
+ * `intro=true`.
+ */
+define( 'SAHAJ_ATLAS_OPTION_INTRO', 'sahaj_atlas_intro' );
 
 /**
  * The query var the path router hands to the widget's page.

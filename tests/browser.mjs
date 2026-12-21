@@ -190,16 +190,7 @@ update_post_meta($bb, '_fl_builder_data', array(
 const ELEMENTOR_FULL_WIDTH = `update_post_meta(sahaj_atlas_page_id(), '_wp_page_template', 'elementor_header_footer');`
 
 /**
- * Seed the `clients/me` answer a `panel` cell needs.
- *
- * ⚠ Only the status panel reads this record, and PHP is offline in this lane — an unseeded panel
- * load makes an unstubbed request that `tests/no-network.php` records, which fails every cell's
- * SahajCloud invariant. The slot comes from `sahaj_atlas_client_slot()` rather than a copy of its
- * key rule, so a change there cannot leave this seeding a slot nobody reads.
- */
-/**
- * Set "Atlas page opens at" to the United Kingdom. The sanitiser checks a route with SahajCloud on
- * save, and PHP is offline here, so the seed writes past it — the check has its own tests.
+ * Set "Starting place" to the United Kingdom, past the sanitiser's SahajCloud check (tested apart).
  *
  * ⚠ The start route is part of the SEO cache slot, so the shared seed's answer for `/`, written
  * before it, sits in a slot the page no longer reads. It is seeded again under the new one, or the
@@ -207,6 +198,12 @@ const ELEMENTOR_FULL_WIDTH = `update_post_meta(sahaj_atlas_page_id(), '_wp_page_
  */
 const START_GB = `remove_all_filters('sanitize_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE); update_option(SAHAJ_ATLAS_OPTION_START_ROUTE, '/gb'); set_transient(sahaj_atlas_seo_slot($seo['rootRoute']), $seo['root'], 3600);`
 
+/**
+ * ⚠ Only the status panel reads this record, and PHP is offline in this lane — an unseeded panel
+ * load makes an unstubbed request that `tests/no-network.php` records, which fails every cell's
+ * SahajCloud invariant. The slot comes from `sahaj_atlas_client_slot()` rather than a copy of its
+ * key rule, so a change there cannot leave this seeding a slot nobody reads.
+ */
 const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key()), array('name'=>'Browser lane','allowedDomains'=>''), 3600);`
 
 /**

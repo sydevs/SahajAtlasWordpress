@@ -129,6 +129,16 @@ sahaj_ok( 'sends map=false when the map is off', false !== strpos( $off, 'map=fa
 sahaj_ok( 'sends the route as home', false !== strpos( $off, 'home=' ) );
 sahaj_ok( 'never claims path routing for an in-content embed', false === strpos( $off, 'routing=path' ) );
 
+sahaj_ok( 'sends no intro while the setting is off', false === strpos( $off, 'intro=' ) );
+update_option( SAHAJ_ATLAS_OPTION_INTRO, '1' );
+sahaj_ok(
+	'sends intro=true once the setting is on, on every embed',
+	false !== strpos( sahaj_atlas_script_url( $sahaj_page ), 'intro=true' )
+		&& false !== strpos( sahaj_atlas_script_url( array( 'map' => false, 'home' => '', 'source' => 'shortcode' ) ), 'intro=true' )
+);
+update_option( SAHAJ_ATLAS_OPTION_INTRO, '0' );
+sahaj_ok( 'and none once it is off again, the hidden field\'s 0 included', false === strpos( sahaj_atlas_script_url( $sahaj_page ), 'intro=' ) );
+
 // A key is sanitized on save, but the URL builder is its own sink too. This test checks the
 // escaping, not the sanitizer. Removing either one makes this test fail.
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'a"b<c>&d' );
