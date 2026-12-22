@@ -653,13 +653,13 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
     // the widget's mount writes, so wait for it, then a beat for layout.
     if (booted) await page.waitForFunction(() => document.documentElement.hasAttribute('data-sahaj-atlas-ready'), null, { timeout: 30000 }).catch(() => {})
 
-    // ⚠ That marker attests the mount, never the feed, so a `shows` cell's places arrive after it.
-    // A feed slower than the beat above read "Finding classes…" and failed a cell whose route was
-    // right (#128). Read the same 4000 characters the assertion reads, or a wait could pass on text
-    // it never judges. A timeout falls through, so a page opening elsewhere still fails, by name.
+    // ⚠ That marker attests the mount, never the feed, so a `shows` cell's places land after it: a
+    // slow feed read "Finding classes…" and failed a cell whose route was right (#128). Slice as the
+    // assertion slices, or the wait passes on text it never judges. `innerText` costs a layout, so
+    // poll on a timer, never every frame. A timeout falls through, and the assertion names what is missing.
     if (booted && cell.shows) {
       await page
-        .waitForFunction((wanted) => (laneDom.scope()?.innerText?.slice(0, 4000) ?? '').includes(wanted), cell.shows, { timeout: 20000 })
+        .waitForFunction((wanted) => (laneDom.scope()?.innerText?.slice(0, 4000) ?? '').includes(wanted), cell.shows, { timeout: 20000, polling: 500 })
         .catch(() => {})
     }
 
