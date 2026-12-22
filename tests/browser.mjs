@@ -253,7 +253,7 @@ const CELLS = [
   // The builder renders the Atlas page with its own template, so the element comes from the content
   // area and the theme's footer stays below it (#39).
   { name: 'elementor-full-width', theme: 'astra', plugins: ['elementor'], wp: '6.8', seed: ELEMENTOR_FULL_WIDTH, render: 'content', panel: true },
-  // Beaver Builder Lite 2.12.0.2 (2026-12-17) requires WordPress 6.9, and older releases are not served.
+  // Beaver Builder Lite requires WordPress 6.9 since 2.12.0.2 (2026-12-17).
   { name: 'beaver-builder', theme: 'astra', plugins: ['beaver-builder-lite-version'], wp: '6.9' },
   // The plugin's own Beaver Builder module, in a layout the builder saved (#63). The shortcode
   // cell above covers the Atlas page under the same builder.
