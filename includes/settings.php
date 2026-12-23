@@ -1,8 +1,8 @@
 <?php
 /**
- * The settings screen: four fields, one button, and the status panel.
+ * The settings screen: five fields, one button, and the status panel.
  *
- * ⚠ These four settings are the whole permitted surface. Every option is something to document,
+ * ⚠ These five settings are the whole permitted surface. Every option is something to document,
  * migrate, support, and get wrong, and one non-technical volunteer installs this plugin per site.
  * The locale comes from WordPress (`sahaj_atlas_locale()`). The routing prefix and the brand come
  * from the client record. The map flag is set per embed. Adding a setting needs a use case
@@ -10,7 +10,9 @@
  * description for the Atlas page, and no way to keep it once this plugin started supplying one.
  * So does the third: national sites want their Atlas page to open at their own country, and to
  * choose that themselves. And the fourth: sites asked for a line telling visitors how to use the
- * atlas, in their visitors' language, without writing and translating one themselves.
+ * atlas, in their visitors' language, without writing and translating one themselves. The fifth is
+ * the owner's call (2026-12-22): a long list that starts short, so visitors reach the rest of the
+ * page below the atlas.
  *
  * @package SahajAtlas
  */
@@ -18,7 +20,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Register the four options. On `init` — `register_setting()` takes translated labels.
+ * Register the five options. On `init` — `register_setting()` takes translated labels.
  */
 function sahaj_atlas_register_settings() {
 	register_setting(
