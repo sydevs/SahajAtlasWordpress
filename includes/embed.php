@@ -336,7 +336,7 @@ function sahaj_atlas_route_from_input( $value ) {
  * @return bool
  */
 function sahaj_atlas_intro_shown() {
-	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_INTRO, '' );
+	return sahaj_atlas_option_ticked( SAHAJ_ATLAS_OPTION_INTRO );
 }
 
 /**
@@ -345,7 +345,7 @@ function sahaj_atlas_intro_shown() {
  * @return bool
  */
 function sahaj_atlas_collapse_lists() {
-	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_COLLAPSE, '' );
+	return sahaj_atlas_option_ticked( SAHAJ_ATLAS_OPTION_COLLAPSE );
 }
 
 /**

@@ -132,7 +132,7 @@ function sahaj_atlas_seo_boot() {
  * @return bool
  */
 function sahaj_atlas_seo_host_describes_root() {
-	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT, '' );
+	return sahaj_atlas_option_ticked( SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT );
 }
 
 /**

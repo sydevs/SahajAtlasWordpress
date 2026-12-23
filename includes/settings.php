@@ -116,6 +116,19 @@ function sahaj_atlas_sanitize_checkbox( $value ) {
 }
 
 /**
+ * Whether a checkbox option is ticked.
+ *
+ * The read half of the `1`-or-empty contract `sahaj_atlas_sanitize_checkbox()` writes, so the two
+ * halves cannot drift apart.
+ *
+ * @param string $option Option name.
+ * @return bool
+ */
+function sahaj_atlas_option_ticked( $option ) {
+	return '1' === (string) get_option( $option, '' );
+}
+
+/**
  * Store the route a volunteer pasted, once the atlas confirms it names a place.
  *
  * A refused or unknown address keeps the previous value and says why, so a typo never quietly
