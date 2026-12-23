@@ -4,7 +4,7 @@ Tags: meditation, map, events, classes
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.1
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -155,6 +155,15 @@ rest of the visit. Untick the box and save to show whole lists again. It is off 
 so an upgrade changes no page.
 
 == Changelog ==
+
+= 0.6.0 =
+* New: "Introduction" (Settings → Sahaj Atlas). Tick it to show a short line under the atlas
+  title telling visitors how to search, in each visitor's own language.
+* New: "Shorter lists" (Settings → Sahaj Atlas). Tick it to start long lists of places and
+  classes at part of the screen's height, with a "Show more" button, so visitors can scroll past
+  the atlas to the rest of your page.
+* Changed: plainer names for the other settings. "Atlas page opens at" is now "Starting place",
+  and the page description checkbox reads "Use my SEO plugin's description instead".
 
 = 0.5.1 =
 * Changed: the plugin now installs each new version by itself, within a day of its release. You no
