@@ -48,11 +48,12 @@ unless your host has turned WordPress's automatic updates off.
 
 That is all. Visit the page to see the map. You can rename the page freely — the atlas follows.
 
-Two optional boxes sit on the same screen, both off until you tick them. Tick **Introduction** to
+Three optional boxes sit on the same screen, all off until you tick them. Tick **Introduction** to
 add a short line under the atlas title telling visitors how to search — Sahaj Atlas writes it, in
 each visitor's own language. Tick **Shorter lists** to start long lists of places and classes at
 part of the screen, with a **Show more** button, so visitors can scroll past the atlas to the rest
-of your page.
+of your page. The third, **Page description**, hands your Atlas page's search-engine description
+back to your own SEO plugin — see *If something looks wrong*.
 
 ## 3. Choose where the atlas opens (optional)
 
