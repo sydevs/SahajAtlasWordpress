@@ -139,6 +139,16 @@ sahaj_ok(
 update_option( SAHAJ_ATLAS_OPTION_INTRO, '0' );
 sahaj_ok( 'and none once it is off again, the hidden field\'s 0 included', false === strpos( sahaj_atlas_script_url( $sahaj_page ), 'intro=' ) );
 
+sahaj_ok( 'sends no collapse while the setting is off', false === strpos( $off, 'collapse=' ) );
+update_option( SAHAJ_ATLAS_OPTION_COLLAPSE, '1' );
+sahaj_ok(
+	'sends collapse=true once the setting is on, on every embed',
+	false !== strpos( sahaj_atlas_script_url( $sahaj_page ), 'collapse=true' )
+		&& false !== strpos( sahaj_atlas_script_url( array( 'map' => false, 'home' => '', 'source' => 'shortcode' ) ), 'collapse=true' )
+);
+update_option( SAHAJ_ATLAS_OPTION_COLLAPSE, '0' );
+sahaj_ok( 'and no collapse once it is off again', false === strpos( sahaj_atlas_script_url( $sahaj_page ), 'collapse=' ) );
+
 // A key is sanitized on save, but the URL builder is its own sink too. This test checks the
 // escaping, not the sanitizer. Removing either one makes this test fail.
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'a"b<c>&d' );

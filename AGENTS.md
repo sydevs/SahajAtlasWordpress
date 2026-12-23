@@ -35,12 +35,13 @@ drives the whole design:
    the implementation plan.
 3. Use no framework, service container, or abstraction layer. The plugin has seven
    responsibilities, listed in the implementation plan — question an eighth.
-4. Treat configuration as a cost. The plugin allows four site settings (the API key, the
-   Atlas page's description opt-out, where the Atlas page opens, and the widget's how-to line)
-   and two per-embed attributes (`map`, `home`). Add a setting only for a use case someone
+4. Treat configuration as a cost. The plugin allows five site settings (the API key, the
+   Atlas page's description opt-out, where the Atlas page opens, the widget's how-to line, and
+   shorter lists) and two per-embed attributes (`map`, `home`). Add a setting only for a use case someone
    actually hit — #16 is the shape that qualifies, the national sites asking to open at their own
-   country is the third, and sites asking for a how-to line is the fourth. The bar does not move
-   because a fifth one would be convenient.
+   country is the third, sites asking for a how-to line is the fourth, and shorter lists, so a
+   visitor can scroll past the atlas, is the fifth (owner, 2026-12-22). The bar does not move
+   because a sixth one would be convenient.
 5. Fail loudly to the admin, never to the visitor.
 6. Do not reimplement anything the widget already does — routing, translation, layout, errors,
    and reporting are its job.

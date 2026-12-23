@@ -147,6 +147,13 @@ atlas title, telling visitors how to search. Sahaj Atlas writes it, in each visi
 so there is nothing for you to translate. Untick the box and save to take it away. It is off until
 you tick it, so an upgrade changes no page.
 
+= Can visitors scroll past a long list to the rest of my page? =
+
+Yes: tick "Shorter lists" under Settings → Sahaj Atlas and save. A long list of places or classes
+then starts at part of the screen, with a "Show more" button; one press opens every list for the
+rest of the visit. Untick the box and save to show whole lists again. It is off until you tick it,
+so an upgrade changes no page.
+
 == Changelog ==
 
 = 0.5.1 =

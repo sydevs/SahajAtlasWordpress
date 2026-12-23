@@ -1,8 +1,8 @@
 <?php
 /**
- * The settings screen: four fields, one button, and the status panel.
+ * The settings screen: five fields, one button, and the status panel.
  *
- * ⚠ These four settings are the whole permitted surface. Every option is something to document,
+ * ⚠ These five settings are the whole permitted surface. Every option is something to document,
  * migrate, support, and get wrong, and one non-technical volunteer installs this plugin per site.
  * The locale comes from WordPress (`sahaj_atlas_locale()`). The routing prefix and the brand come
  * from the client record. The map flag is set per embed. Adding a setting needs a use case
@@ -10,7 +10,9 @@
  * description for the Atlas page, and no way to keep it once this plugin started supplying one.
  * So does the third: national sites want their Atlas page to open at their own country, and to
  * choose that themselves. And the fourth: sites asked for a line telling visitors how to use the
- * atlas, in their visitors' language, without writing and translating one themselves.
+ * atlas, in their visitors' language, without writing and translating one themselves. The fifth is
+ * the owner's call (2026-12-22): a long list that starts short, so visitors reach the rest of the
+ * page below the atlas.
  *
  * @package SahajAtlas
  */
@@ -18,7 +20,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Register the four options. On `init` — `register_setting()` takes translated labels.
+ * Register the five options. On `init` — `register_setting()` takes translated labels.
  */
 function sahaj_atlas_register_settings() {
 	register_setting(
@@ -74,6 +76,18 @@ function sahaj_atlas_register_settings() {
 			'show_in_rest'      => false,
 		)
 	);
+
+	register_setting(
+		'sahaj_atlas',
+		SAHAJ_ATLAS_OPTION_COLLAPSE,
+		array(
+			'type'              => 'string',
+			'label'             => __( 'Start long lists short, with a Show more button', 'sahaj-atlas' ),
+			'sanitize_callback' => 'sahaj_atlas_sanitize_checkbox',
+			'default'           => '',
+			'show_in_rest'      => false,
+		)
+	);
 }
 
 /**
@@ -99,6 +113,19 @@ function sahaj_atlas_sanitize_key( $value ) {
  */
 function sahaj_atlas_sanitize_checkbox( $value ) {
 	return '1' === (string) $value ? '1' : '';
+}
+
+/**
+ * Whether a checkbox option is ticked.
+ *
+ * The read half of the `1`-or-empty contract `sahaj_atlas_sanitize_checkbox()` writes, so the two
+ * halves cannot drift apart.
+ *
+ * @param string $option Option name.
+ * @return bool
+ */
+function sahaj_atlas_option_ticked( $option ) {
+	return '1' === (string) get_option( $option, '' );
 }
 
 /**
@@ -253,6 +280,7 @@ function sahaj_atlas_settings_page() {
 	$their_seo = sahaj_atlas_seo_host_describes_root();
 	$start     = sahaj_atlas_start_route();
 	$intro     = sahaj_atlas_intro_shown();
+	$collapse  = sahaj_atlas_collapse_lists();
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html__( 'Sahaj Atlas', 'sahaj-atlas' ); ?></h1>
@@ -323,6 +351,13 @@ function sahaj_atlas_settings_page() {
 					__( 'Show a how-to line under the atlas title', 'sahaj-atlas' ),
 					__( 'Adds a short line under the atlas title telling visitors how to search, in each visitor\'s own language.', 'sahaj-atlas' ),
 					$intro
+				);
+				sahaj_atlas_checkbox_row(
+					SAHAJ_ATLAS_OPTION_COLLAPSE,
+					__( 'Shorter lists', 'sahaj-atlas' ),
+					__( 'Start long lists short, with a Show more button', 'sahaj-atlas' ),
+					__( 'Start long lists at part of the screen\'s height, with a Show more button, so visitors can scroll past the atlas to the rest of the page.', 'sahaj-atlas' ),
+					$collapse
 				);
 				?>
 			</table>
