@@ -422,14 +422,15 @@ function sahaj_atlas_script_url( $embed ) {
 	}
 
 	/*
-	 * ⚠ Send WordPress's locale rather than leave the widget to read `<html lang>`, which a theme
-	 * may hard-code or omit while the SEO tags above the map follow `sahaj_atlas_locale()`. The
-	 * widget lets a `?locale=` in the page's URL outrank this, so hreflang links keep working.
+	 * ⚠ Send WordPress's locale, or the languages the site ticked, rather than leave the widget to
+	 * read `<html lang>`, which a theme may hard-code or omit while the SEO tags above the map follow
+	 * `sahaj_atlas_seo_locale()`. The widget lets a `?locale=` in the page's URL outrank this only
+	 * when it names a listed language.
 	 */
-	$locale = sahaj_atlas_locale();
+	$locales = sahaj_atlas_page_locales();
 
-	if ( '' !== $locale ) {
-		$args['locale'] = $locale;
+	if ( $locales ) {
+		$args['locale'] = implode( ',', $locales );
 	}
 
 	return add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js' );

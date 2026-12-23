@@ -154,6 +154,17 @@ then starts at part of the screen, with a "Show more" button; one press opens ev
 rest of the visit. Untick the box and save to show whole lists again. It is off until you tick it,
 so an upgrade changes no page.
 
+= Can visitors choose the atlas's language? =
+
+Yes: tick the languages you want under "Languages in the map" in Settings → Sahaj Atlas, and save.
+With two or more ticked, the atlas shows a language button. It opens in your site's language when
+that is one of them, and in the first language of the list otherwise. A visitor's choice lasts
+until they leave the page. With one ticked, the atlas speaks only that language.
+
+The list is the languages Sahaj Atlas speaks, each written in its own language, so it needs your
+API key to be saved first. Untick every box and save, and the atlas follows your site's language
+alone, with no button. It is off until you tick a box, so an upgrade changes no page.
+
 == Changelog ==
 
 = 0.6.0 =

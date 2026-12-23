@@ -199,12 +199,13 @@ const ELEMENTOR_FULL_WIDTH = `update_post_meta(sahaj_atlas_page_id(), '_wp_page_
 const START_GB = `remove_all_filters('sanitize_option_' . SAHAJ_ATLAS_OPTION_START_ROUTE); update_option(SAHAJ_ATLAS_OPTION_START_ROUTE, '/gb'); set_transient(sahaj_atlas_seo_slot($seo['rootRoute']), $seo['root'], 3600);`
 
 /**
- * ⚠ Only the status panel reads this record, and PHP is offline in this lane — an unseeded panel
- * load makes an unstubbed request that `tests/no-network.php` records, which fails every cell's
- * SahajCloud invariant. The slot comes from `sahaj_atlas_client_slot()` rather than a copy of its
- * key rule, so a change there cannot leave this seeding a slot nobody reads.
+ * ⚠ Only the settings screen reads these two records, the client's for the status panel and the
+ * published languages for the languages row, and PHP is offline in this lane — an unseeded load makes
+ * an unstubbed request that `tests/no-network.php` records, which fails every cell's SahajCloud
+ * invariant. Each slot comes from the plugin's own function rather than a copy of its key rule, so a
+ * change there cannot leave this seeding a slot nobody reads.
  */
-const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key()), array('name'=>'Browser lane','allowedDomains'=>''), 3600);`
+const PANEL_SEED = `set_transient(sahaj_atlas_client_slot(sahaj_atlas_api_key()), array('name'=>'Browser lane','allowedDomains'=>''), 3600); set_transient(sahaj_atlas_locales_slot(sahaj_atlas_api_key()), array('en','nl'), 3600);`
 
 /**
  * @typedef {object} Cell

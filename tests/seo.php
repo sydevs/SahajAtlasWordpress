@@ -535,6 +535,72 @@ sahaj_is( 'a site with no locale asks once', 1, count( $GLOBALS['sahaj_seo_reque
 sahaj_is( 'and names no locale', '', sahaj_seo_asked_locale( 0 ) );
 
 delete_transient( sahaj_atlas_seo_slot( '/' ) );
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'A site that ticked languages is described in the first one its script lists' );
+
+// The settings screen saves the boxes in SahajCloud's order, and SahajCloud refuses a regional tag.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'en', 'de', 'nl', 'fr' ) );
+
+$GLOBALS['sahaj_seo_locale'] = 'nl_NL';
+
+sahaj_seo_reset();
+sahaj_seo_stub( $sahaj_seo_root, 200, '#[?&]locale=[a-z]{2}-#' );
+sahaj_atlas_seo_boot();
+
+// ⚠ The count is half of it: with nothing ticked this site asks for `nl-NL`, is refused, and asks
+// again for `nl`. The published code needs no second ask.
+sahaj_is( 'a site in a ticked language asks once', 1, count( $GLOBALS['sahaj_seo_requests'] ) );
+sahaj_is( 'in the published code, not the regional tag', 'nl', sahaj_seo_asked_locale( 0 ) );
+sahaj_is(
+	'which is the language the script lists first',
+	'nl',
+	explode( ',', sahaj_script_locale( sahaj_atlas_script_url( $sahaj_page ) ) )[0]
+);
+
+delete_transient( sahaj_atlas_seo_slot( '/' ) );
+
+// ⚠ Not WordPress's language. The atlas opens in the first listed, so a head written in `pt-BR`
+// above a map opening in English describes a page the visitor is not looking at.
+$GLOBALS['sahaj_seo_locale'] = 'pt_BR';
+
+sahaj_seo_reset();
+sahaj_seo_stub( $sahaj_seo_root, 200, '#[?&]locale=[a-z]{2}-#' );
+sahaj_atlas_seo_boot();
+
+sahaj_is( 'a site whose language is not ticked asks once', 1, count( $GLOBALS['sahaj_seo_requests'] ) );
+sahaj_is( 'in the first language SahajCloud lists', 'en', sahaj_seo_asked_locale( 0 ) );
+sahaj_is(
+	'which is the language the script lists first',
+	'en',
+	explode( ',', sahaj_script_locale( sahaj_atlas_script_url( $sahaj_page ) ) )[0]
+);
+
+// ⚠ The cached answer is keyed by what the head was written in. Keyed by WordPress's language, a site
+// that changed its boxes would keep serving the old head for as long as the cache lives.
+$sahaj_seo_slot_en = sahaj_atlas_seo_slot( '/' );
+
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl' ) );
+
+sahaj_ok( 'and a different first language is a different cached answer', $sahaj_seo_slot_en !== sahaj_atlas_seo_slot( '/' ) );
+
+delete_transient( $sahaj_seo_slot_en );
+
+// Unticked again, the site asks as it did before the setting existed.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array() );
+
+$GLOBALS['sahaj_seo_locale'] = 'nl_NL';
+
+sahaj_seo_reset();
+sahaj_seo_stub( $sahaj_seo_root, 200, '#[?&]locale=[a-z]{2}-#' );
+sahaj_atlas_seo_boot();
+
+sahaj_is( 'a site with nothing ticked asks twice', 2, count( $GLOBALS['sahaj_seo_requests'] ) );
+sahaj_is( 'first in its own language', 'nl-NL', sahaj_seo_asked_locale( 0 ) );
+sahaj_is( 'then in its bare language', 'nl', sahaj_seo_asked_locale( 1 ) );
+
+delete_transient( sahaj_atlas_seo_slot( '/' ) );
 remove_filter( 'determine_locale', 'sahaj_seo_site_locale' );
 
 // ---------------------------------------------------------------------------------------------

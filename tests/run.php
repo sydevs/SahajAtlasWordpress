@@ -182,6 +182,71 @@ foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
 
 // ---------------------------------------------------------------------------------------------
 
+sahaj_group( 'A site that ticked languages sends them, its own first' );
+
+/**
+ * The `locale` a script URL carries, decoded, or an empty string when it names none.
+ *
+ * @param string $url A script URL.
+ * @return string
+ */
+function sahaj_script_locale( $url ) {
+	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+
+	return isset( $args['locale'] ) ? (string) $args['locale'] : '';
+}
+
+/**
+ * The `locale` the Atlas page's script carries on a site WordPress renders in `$wp`.
+ *
+ * @param string $wp A WordPress locale, such as `nl_NL`.
+ * @return string
+ */
+function sahaj_script_locale_in( $wp ) {
+	return sahaj_script_locale( sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', array( 'map' => true, 'home' => '', 'source' => 'page' ) ) );
+}
+
+sahaj_is( 'with nothing ticked, the script carries the site language alone', 'nl-NL', sahaj_script_locale_in( 'nl_NL' ) );
+
+// The settings screen saves the boxes in the order SahajCloud lists the languages.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'en', 'de', 'nl', 'fr' ) );
+
+sahaj_is( 'a ticked WordPress language comes first, the rest keeping their order', 'nl,en,de,fr', sahaj_script_locale_in( 'nl_NL' ) );
+sahaj_is( 'whatever the region WordPress spells it with', 'de,en,nl,fr', sahaj_script_locale_in( 'de_DE_formal' ) );
+sahaj_is( 'and when it already leads, nothing moves', 'en,de,nl,fr', sahaj_script_locale_in( 'en_US' ) );
+sahaj_is( 'a WordPress language that is not ticked leaves SahajCloud\'s order alone', 'en,de,nl,fr', sahaj_script_locale_in( 'pt_BR' ) );
+sahaj_is( 'and so does one with no language to read', 'en,de,nl,fr', sahaj_script_locale_in( 'default' ) );
+
+// The widget reads a regional tag as its bare language, and a bare one as the region SahajCloud
+// publishes, so the language WordPress means is found the same way.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'en', 'pt-BR' ) );
+
+sahaj_is( 'a regional tag WordPress spells exactly comes first', 'pt-BR,en', sahaj_script_locale_in( 'pt_BR' ) );
+sahaj_is( 'and so does another region of that language', 'pt-BR,en', sahaj_script_locale_in( 'pt_PT' ) );
+
+// Offered as a region and bare both, the exact tag outranks its bare language, which outranks another
+// region of it, wherever each sits in the list.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'fr', 'en-AU', 'en' ) );
+
+sahaj_is( 'an exact tag outranks its bare language', 'en-AU,fr,en', sahaj_script_locale_in( 'en_AU' ) );
+sahaj_is( 'which outranks another region of it', 'en,fr,en-AU', sahaj_script_locale_in( 'en_US' ) );
+
+// One ticked language is a list of one: it pins the atlas to it, whatever WordPress renders in.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'fr' ) );
+
+sahaj_is( 'one ticked language is the whole of what the script says', 'fr', sahaj_script_locale_in( 'en_US' ) );
+sahaj_ok(
+	'on an in-content embed too',
+	'fr' === sahaj_script_locale( sahaj_atlas_script_url( array( 'map' => false, 'home' => '', 'source' => 'shortcode' ) ) )
+);
+sahaj_is( 'in one parameter, not repeated', 1, substr_count( sahaj_atlas_script_url( $sahaj_page ), 'locale=' ) );
+
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array() );
+
+sahaj_is( 'and unticked again, the site language is all it sends', 'nl-NL', sahaj_script_locale_in( 'nl_NL' ) );
+
+// ---------------------------------------------------------------------------------------------
+
 sahaj_group( 'The element markup escapes everything that reaches it' );
 
 $GLOBALS['sahaj_atlas_active']  = array( 'map' => false, 'home' => '/gb/london', 'source' => 'shortcode' );
@@ -887,6 +952,7 @@ require __DIR__ . '/seo.php';
 require __DIR__ . '/i18n.php';
 require __DIR__ . '/start.php';
 require __DIR__ . '/home.php';
+require __DIR__ . '/languages.php';
 require __DIR__ . '/diagnostics.php';
 
 // ---------------------------------------------------------------------------------------------

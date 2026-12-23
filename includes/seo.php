@@ -541,7 +541,7 @@ function sahaj_atlas_seo_fetch( $route ) {
 		return isset( $cached['miss'] ) ? null : $cached;
 	}
 
-	$locale = sahaj_atlas_locale();
+	$locale = sahaj_atlas_seo_locale();
 
 	// ⚠ A 400 means the locale was refused, not the route. SahajCloud validates `locale` against
 	// its own list, which holds `nl` but not `nl-NL`, and `pt-BR` but not `pt`. This plugin
@@ -587,9 +587,24 @@ function sahaj_atlas_seo_fetch( $route ) {
  * @return string
  */
 function sahaj_atlas_seo_slot( $route ) {
-	$parts = $route . '|' . sahaj_atlas_locale() . '|' . sahaj_atlas_api_key() . '|' . build_query( sahaj_atlas_client_args() );
+	$parts = $route . '|' . sahaj_atlas_seo_locale() . '|' . sahaj_atlas_api_key() . '|' . build_query( sahaj_atlas_client_args() );
 
 	return 'sahaj_atlas_seo_' . substr( md5( $parts ), 0, 20 );
+}
+
+/**
+ * The language the page's head is written in: the first the script lists, where the atlas opens
+ * unless the page names another listed one, or none when there is no language to ask for.
+ *
+ * ⚠ Never `sahaj_atlas_locale()` directly. With languages ticked, WordPress's own may not be among
+ * them, and the head would then describe a language the map does not open in.
+ *
+ * @return string
+ */
+function sahaj_atlas_seo_locale() {
+	$locales = sahaj_atlas_page_locales();
+
+	return $locales ? $locales[0] : '';
 }
 
 /**

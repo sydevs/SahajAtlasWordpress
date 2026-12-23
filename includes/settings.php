@@ -1,8 +1,8 @@
 <?php
 /**
- * The settings screen: five fields, one button, and the status panel.
+ * The settings screen: six fields, one button, and the status panel.
  *
- * ⚠ These five settings are the whole permitted surface. Every option is something to document,
+ * ⚠ These six settings are the whole permitted surface. Every option is something to document,
  * migrate, support, and get wrong, and one non-technical volunteer installs this plugin per site.
  * The locale comes from WordPress (`sahaj_atlas_locale()`). The routing prefix and the brand come
  * from the client record. The map flag is set per embed. Adding a setting needs a use case
@@ -12,7 +12,8 @@
  * choose that themselves. And the fourth: sites asked for a line telling visitors how to use the
  * atlas, in their visitors' language, without writing and translating one themselves. The fifth is
  * the owner's call (2026-12-22): a long list that starts short, so visitors reach the rest of the
- * page below the atlas.
+ * page below the atlas. So is the sixth (2026-12-23): the languages the atlas speaks, so a site in
+ * several gets a language button.
  *
  * @package SahajAtlas
  */
@@ -20,7 +21,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Register the five options. On `init` — `register_setting()` takes translated labels.
+ * Register the six options. On `init` — `register_setting()` takes translated labels.
  */
 function sahaj_atlas_register_settings() {
 	register_setting(
@@ -85,6 +86,18 @@ function sahaj_atlas_register_settings() {
 			'label'             => __( 'Start long lists short, with a Show more button', 'sahaj-atlas' ),
 			'sanitize_callback' => 'sahaj_atlas_sanitize_checkbox',
 			'default'           => '',
+			'show_in_rest'      => false,
+		)
+	);
+
+	register_setting(
+		'sahaj_atlas',
+		SAHAJ_ATLAS_OPTION_LOCALES,
+		array(
+			'type'              => 'array',
+			'label'             => __( 'Languages in the map', 'sahaj-atlas' ),
+			'sanitize_callback' => 'sahaj_atlas_sanitize_locales',
+			'default'           => array(),
 			'show_in_rest'      => false,
 		)
 	);
@@ -359,6 +372,7 @@ function sahaj_atlas_settings_page() {
 					__( 'Start long lists at part of the screen\'s height, with a Show more button, so visitors can scroll past the atlas to the rest of the page.', 'sahaj-atlas' ),
 					$collapse
 				);
+				sahaj_atlas_locales_row();
 				?>
 			</table>
 			<?php submit_button(); ?>
