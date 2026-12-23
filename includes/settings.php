@@ -74,6 +74,18 @@ function sahaj_atlas_register_settings() {
 			'show_in_rest'      => false,
 		)
 	);
+
+	register_setting(
+		'sahaj_atlas',
+		SAHAJ_ATLAS_OPTION_COLLAPSE,
+		array(
+			'type'              => 'string',
+			'label'             => __( 'Start long lists short, with a Show more button', 'sahaj-atlas' ),
+			'sanitize_callback' => 'sahaj_atlas_sanitize_checkbox',
+			'default'           => '',
+			'show_in_rest'      => false,
+		)
+	);
 }
 
 /**
@@ -253,6 +265,7 @@ function sahaj_atlas_settings_page() {
 	$their_seo = sahaj_atlas_seo_host_describes_root();
 	$start     = sahaj_atlas_start_route();
 	$intro     = sahaj_atlas_intro_shown();
+	$collapse  = sahaj_atlas_collapse_lists();
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html__( 'Sahaj Atlas', 'sahaj-atlas' ); ?></h1>
@@ -323,6 +336,13 @@ function sahaj_atlas_settings_page() {
 					__( 'Show a how-to line under the atlas title', 'sahaj-atlas' ),
 					__( 'Adds a short line under the atlas title telling visitors how to search, in each visitor\'s own language.', 'sahaj-atlas' ),
 					$intro
+				);
+				sahaj_atlas_checkbox_row(
+					SAHAJ_ATLAS_OPTION_COLLAPSE,
+					__( 'Shorter lists', 'sahaj-atlas' ),
+					__( 'Start long lists short, with a Show more button', 'sahaj-atlas' ),
+					__( 'Start long lists at part of the screen\'s height, with a Show more button, so visitors can scroll past the atlas to the rest of the page.', 'sahaj-atlas' ),
+					$collapse
 				);
 				?>
 			</table>

@@ -340,6 +340,15 @@ function sahaj_atlas_intro_shown() {
 }
 
 /**
+ * Whether the atlas starts long lists short, with "Show more". Off unless an admin ticked it.
+ *
+ * @return bool
+ */
+function sahaj_atlas_collapse_lists() {
+	return '1' === (string) get_option( SAHAJ_ATLAS_OPTION_COLLAPSE, '' );
+}
+
+/**
  * The embed's home view H, as the volunteer set it: the view the bare Atlas page shows, or an empty
  * string for the widget's own default — the client record's home region when SahajCloud has one, the
  * world list otherwise.
@@ -385,6 +394,11 @@ function sahaj_atlas_script_url( $embed ) {
 	// `intro=true`, never `intro=false`: the line is off unless asked for, so off sends nothing.
 	if ( sahaj_atlas_intro_shown() ) {
 		$args['intro'] = 'true';
+	}
+
+	// The same for `collapse`: off unless asked for, so off sends nothing.
+	if ( sahaj_atlas_collapse_lists() ) {
+		$args['collapse'] = 'true';
 	}
 
 	/*

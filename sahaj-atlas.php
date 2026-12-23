@@ -60,12 +60,18 @@ define( 'SAHAJ_ATLAS_OPTION_SEO_ROOT_OPT_OUT', 'sahaj_atlas_seo_root_opt_out' );
  */
 define( 'SAHAJ_ATLAS_OPTION_START_ROUTE', 'sahaj_atlas_start_route' );
 /**
- * ⚠ The fourth site setting, and the whole permitted surface: a line under the atlas's page heading
- * saying how to use it, for a site with no words of its own there. Off by default, so an upgrade
- * changes no page. The widget draws it, in its own translations, when the script asks with
- * `intro=true`.
+ * ⚠ The fourth site setting: a line under the atlas's page heading saying how to use it, for a site
+ * with no words of its own there. Off by default, so an upgrade changes no page. The widget draws
+ * it, in its own translations, when the script asks with `intro=true`.
  */
 define( 'SAHAJ_ATLAS_OPTION_INTRO', 'sahaj_atlas_intro' );
+/**
+ * ⚠ The fifth site setting, and the whole permitted surface (owner, 2026-12-22): long lists start
+ * at part of the screen with "Show more", so a visitor reaches the rest of the page below the atlas.
+ * Off by default, so an upgrade changes no page. The widget does it when the script asks with
+ * `collapse=true`.
+ */
+define( 'SAHAJ_ATLAS_OPTION_COLLAPSE', 'sahaj_atlas_collapse' );
 
 /**
  * The query var the path router hands to the widget's page.
