@@ -22,6 +22,10 @@ test. Their inline `⚠` comments carry the full detail. Paths are from the repo
   page needs a slug no page in that seed holds. `wp_insert_post()` answers a duplicate with
   `<slug>-2` and says nothing, and the cell then measures whichever page kept the slug (#100). See
   `BB_MODULE_PAGE` in `tests/browser.mjs`.
+- The widget's readiness marker attests its mount, never its feed, so a browser-lane assertion about
+  what the atlas lists needs a wait of its own first. A `shows` cell has one; a new text assertion
+  needs the same, or a slow production feed fails it with nothing wrong (#128). See
+  `checkAtlasPage()` in `tests/browser.mjs`.
 - The lane's CI summary is `browser-summary.txt`, which the lane appends to as it runs; the workflow
   prints that file and derives nothing from stdout. A shard the step timeout kills has its verdicts
   on disk already, so a new verdict kind has to be written there, or CI will not show it.

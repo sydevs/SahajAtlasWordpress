@@ -650,8 +650,19 @@ async function checkAtlasPage(browser, cell, viewport, port, checks) {
     const booted = await page.waitForSelector('sahaj-atlas .sy-atlas', { timeout: 45000 }).then(() => true, () => false)
 
     // The map and the feed settle after the scope exists. The readiness marker is the last thing
-    // the widget writes, so wait for it, then a beat for layout.
+    // the widget's mount writes, so wait for it, then a beat for layout.
     if (booted) await page.waitForFunction(() => document.documentElement.hasAttribute('data-sahaj-atlas-ready'), null, { timeout: 30000 }).catch(() => {})
+
+    // ⚠ That marker attests the mount, never the feed, so a `shows` cell's places land after it: a
+    // slow feed read "Finding classes…" and failed a cell whose route was right (#128). Slice as the
+    // assertion slices, or the wait passes on text it never judges. `innerText` costs a layout, so
+    // poll on a timer, never every frame. A timeout falls through, and the assertion names what is missing.
+    if (booted && cell.shows) {
+      await page
+        .waitForFunction((wanted) => (laneDom.scope()?.innerText?.slice(0, 4000) ?? '').includes(wanted), cell.shows, { timeout: 20000, polling: 500 })
+        .catch(() => {})
+    }
+
     await sleep(2500)
 
     let m = await page.evaluate(measure, cell.band ?? null)
