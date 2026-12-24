@@ -15,14 +15,11 @@ defined( 'ABSPATH' ) || exit;
 define( 'SAHAJ_ATLAS_LOCALES_TRANSIENT', 'sahaj_atlas_published_locales' );
 
 /**
- * Keep the language codes that were ticked, once each, in the order they arrived.
+ * Keep the ticked codes, once each, in the order they arrived: tags as SahajCloud writes them
+ * (`nl`, `pt-BR`), so the comma that separates the script's languages never rides in one. A save
+ * needs no network, so nothing checks them against SahajCloud's list.
  *
- * A code is a tag the way SahajCloud writes one, `nl` or `pt-BR`. Anything else is dropped, so a
- * comma, which separates languages in the script's `locale`, can never ride in one. The codes are
- * not checked against SahajCloud's list: this keeps no copy of it, and a save needs no network.
- *
- * ⚠ An unticked box posts nothing, and `options.php` then hands this callback `null`. That is how a
- * site ticks nothing.
+ * ⚠ An unticked box posts nothing, and `options.php` then hands this `null`: a site ticking none.
  *
  * @param mixed $value Submitted value.
  * @return string[]
@@ -41,10 +38,7 @@ function sahaj_atlas_sanitize_locales( $value ) {
 }
 
 /**
- * The languages this site ticked, as saved.
- *
- * The read half of what `sahaj_atlas_sanitize_locales()` writes, in the order the settings screen
- * listed them.
+ * The languages this site ticked, in the order the settings screen listed them.
  *
  * @return string[]
  */
@@ -85,16 +79,11 @@ function sahaj_atlas_match_locale( $wanted, $offered ) {
 }
 
 /**
- * The languages this page's atlas speaks, in the order the script lists them.
+ * The languages this page's atlas speaks, in the script's order: WordPress's own alone with nothing
+ * ticked, else the ticked ones, WordPress's own first where it is one, then SahajCloud's order.
  *
- * With nothing ticked, WordPress's own language alone: one `locale` and no language button. With
- * boxes ticked, those languages: WordPress's own first when it is one of them, then the rest as the
- * settings screen listed them, which is SahajCloud's order.
- *
- * ⚠ The first is the language the widget opens in when neither the page's `?locale=` nor its
- * `<html lang>` names a listed one, so it is also the language the SEO head is fetched in
- * (`sahaj_atlas_seo_locale()`). The script and the head read this one list, or the tags above the
- * map describe a language the map is not showing.
+ * ⚠ The script and the SEO head read this one list (`sahaj_atlas_seo_locale()`), or the tags above
+ * the map describe a language the map is not showing.
  *
  * @return string[] Locale codes, or none when there is no language to send.
  */
@@ -125,17 +114,12 @@ function sahaj_atlas_locales_slot( $key ) {
 }
 
 /**
- * The languages SahajCloud publishes, from `availableLocales` on its `sy-atlas-config` global.
+ * The languages SahajCloud publishes (`availableLocales` on `sy-atlas-config`), the list the widget
+ * offers from too, so no copy here can drift from it.
  *
- * The widget offers from the same list, and SahajCloud lets a language in only once the atlas
- * carries translations for it, so a code here is one the widget can speak. This keeps no copy of it:
- * a list here would drift the day a language is added there.
- *
- * ⚠ Only the settings screen reads this. A visitor's page never waits on SahajCloud for it: the
- * script is built from what the site ticked.
- *
- * An answer is cached as it came, a refusal included, so reloading the screen asks once. A
- * transport failure is not cached: it says nothing about the key, as in `sahaj_atlas_client_record()`.
+ * ⚠ Only the settings screen reads this; a visitor's page is built from what the site ticked. An
+ * answer is cached as it came, a refusal included; a transport failure is not, as in
+ * `sahaj_atlas_client_record()`.
  *
  * @return string[]|null The codes in SahajCloud's order, or null with no key or no usable answer.
  */

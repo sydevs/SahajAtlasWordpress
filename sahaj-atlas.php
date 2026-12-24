@@ -73,10 +73,9 @@ define( 'SAHAJ_ATLAS_OPTION_INTRO', 'sahaj_atlas_intro' );
  */
 define( 'SAHAJ_ATLAS_OPTION_COLLAPSE', 'sahaj_atlas_collapse' );
 /**
- * ⚠ The sixth site setting, and the whole permitted surface (owner, 2026-12-23): the languages the
- * atlas speaks, ticked from the ones SahajCloud publishes, so a site in several languages gets a
- * language button. Empty by default, so an upgrade changes no page. The widget does it when the
- * script's `locale` lists several. See `includes/languages.php`.
+ * ⚠ The sixth site setting (owner, 2026-12-23): the languages the atlas speaks, ticked from the
+ * ones SahajCloud publishes. Empty by default, so an upgrade changes no page. See
+ * `includes/languages.php`.
  */
 define( 'SAHAJ_ATLAS_OPTION_LOCALES', 'sahaj_atlas_locales' );
 
