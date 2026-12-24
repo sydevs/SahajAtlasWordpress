@@ -274,7 +274,8 @@ story. Name the function, never a line number: a line number moves with every ed
 33. A languages row with no list still prints the saved languages, ticked. An unticked box posts
     nothing, so a row that printed none would hand the sanitizer `null`, and saving any other
     setting would quietly untick every language. See `sahaj_atlas_locales_row()` and
-    `sahaj_atlas_sanitize_locales()` in `includes/languages.php`.
+    `sahaj_atlas_sanitize_locales()` in `includes/settings.php`, which holds every setting's row
+    and sanitizer; `includes/languages.php` holds the list the script and the head read.
 
 ## Sitemaps
 
