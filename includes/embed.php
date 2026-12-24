@@ -638,6 +638,45 @@ function sahaj_atlas_api_key() {
 }
 
 /**
+ * One authenticated read of SahajCloud, decoded.
+ *
+ * ⚠ Four readers share this — the client record, the SEO head, the sitemap and the published
+ * languages — so the key header and what counts as a transport failure are settled in one place. A
+ * transport failure answers status 0, and says nothing about the key: a caller that caches a
+ * refusal must not cache that one.
+ *
+ * @param string $url     The URL to read, query and all.
+ * @param int    $timeout Seconds to wait.
+ * @return array{status:int, body:mixed, error:string} Status 0 is a transport failure, `error` its message.
+ */
+function sahaj_atlas_api_get( $url, $timeout = 5 ) {
+	$response = wp_remote_get(
+		$url,
+		array(
+			'timeout' => $timeout,
+			'headers' => array(
+				'Authorization' => 'clients API-Key ' . sahaj_atlas_api_key(),
+				'Accept'        => 'application/json',
+			),
+		)
+	);
+
+	if ( is_wp_error( $response ) ) {
+		return array(
+			'status' => 0,
+			'body'   => null,
+			'error'  => $response->get_error_message(),
+		);
+	}
+
+	return array(
+		'status' => (int) wp_remote_retrieve_response_code( $response ),
+		'body'   => json_decode( (string) wp_remote_retrieve_body( $response ), true ),
+		'error'  => '',
+	);
+}
+
+/**
  * Register the block, and the editor assets it names.
  *
  * ⚠ `block.json` references the script by handle, not by a `file:` path. The script itself is

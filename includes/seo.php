@@ -639,26 +639,11 @@ function sahaj_atlas_seo_request( $route, $locale ) {
 		$args['locale'] = $locale;
 	}
 
-	$response = wp_remote_get(
-		add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/seo' ),
-		array(
-			'timeout' => 5,
-			'headers' => array(
-				'Authorization' => 'clients API-Key ' . sahaj_atlas_api_key(),
-				'Accept'        => 'application/json',
-			),
-		)
-	);
-
-	if ( is_wp_error( $response ) ) {
-		return array( 'status' => 0, 'body' => null );
-	}
-
-	$status = (int) wp_remote_retrieve_response_code( $response );
-	$body   = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+	$answer = sahaj_atlas_api_get( add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/seo' ) );
+	$status = $answer['status'];
 
 	return array(
 		'status' => $status,
-		'body'   => ( 200 === $status && is_array( $body ) ) ? $body : null,
+		'body'   => ( 200 === $status && is_array( $answer['body'] ) ) ? $answer['body'] : null,
 	);
 }

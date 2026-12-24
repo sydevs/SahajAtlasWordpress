@@ -137,23 +137,14 @@ function sahaj_atlas_published_locales() {
 		return $cached ? $cached : null;
 	}
 
-	$response = wp_remote_get(
-		SAHAJ_ATLAS_API_ORIGIN . '/api/globals/sy-atlas-config?depth=0&select%5BavailableLocales%5D=true',
-		array(
-			'timeout' => 5,
-			'headers' => array(
-				'Authorization' => 'clients API-Key ' . $key,
-				'Accept'        => 'application/json',
-			),
-		)
-	);
+	$answer = sahaj_atlas_api_get( SAHAJ_ATLAS_API_ORIGIN . '/api/globals/sy-atlas-config?depth=0&select%5BavailableLocales%5D=true' );
 
-	if ( is_wp_error( $response ) ) {
+	if ( 0 === $answer['status'] ) {
 		return null;
 	}
 
-	$body    = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-	$locales = ( 200 === (int) wp_remote_retrieve_response_code( $response ) && is_array( $body ) && isset( $body['availableLocales'] ) )
+	$body    = $answer['body'];
+	$locales = ( 200 === $answer['status'] && is_array( $body ) && isset( $body['availableLocales'] ) )
 		? sahaj_atlas_sanitize_locales( $body['availableLocales'] )
 		: array();
 
