@@ -11,9 +11,6 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** Transient holding the languages SahajCloud publishes. Keyed by the key, so changing it re-reads. */
-define( 'SAHAJ_ATLAS_LOCALES_TRANSIENT', 'sahaj_atlas_published_locales' );
-
 /**
  * The languages this site ticked, in the order the settings screen listed them.
  *
@@ -35,20 +32,14 @@ function sahaj_atlas_saved_locales() {
  * @return string
  */
 function sahaj_atlas_match_locale( $wanted, $offered ) {
-	$wanted = strtolower( $wanted );
-	$base   = explode( '-', $wanted )[0];
+	$lower = array_map( 'strtolower', $offered );
+	$base  = explode( '-', strtolower( $wanted ) )[0];
 
-	foreach ( array( $wanted, $base ) as $name ) {
-		foreach ( $offered as $code ) {
-			if ( strtolower( $code ) === $name ) {
-				return $code;
+	foreach ( array( strtolower( $wanted ), $base, null ) as $name ) {
+		foreach ( $lower as $i => $code ) {
+			if ( null === $name ? explode( '-', $code )[0] === $base : $code === $name ) {
+				return $offered[ $i ];
 			}
-		}
-	}
-
-	foreach ( $offered as $code ) {
-		if ( strtolower( explode( '-', $code )[0] ) === $base ) {
-			return $code;
 		}
 	}
 
@@ -78,7 +69,8 @@ function sahaj_atlas_page_locales() {
 }
 
 /**
- * The transient a site's list of published languages lands in.
+ * The transient a site's list of published languages lands in, keyed by the key so a new key
+ * re-reads.
  *
  * ⚠ Named, like `sahaj_atlas_client_slot()`, so a lane seeds it through this function instead of
  * copying the rule. A hand-written key that drifts sends the lane to the real endpoint.
@@ -87,7 +79,7 @@ function sahaj_atlas_page_locales() {
  * @return string
  */
 function sahaj_atlas_locales_slot( $key ) {
-	return SAHAJ_ATLAS_LOCALES_TRANSIENT . '_' . substr( md5( $key ), 0, 12 );
+	return 'sahaj_atlas_published_locales_' . substr( md5( $key ), 0, 12 );
 }
 
 /**

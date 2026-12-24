@@ -4,15 +4,9 @@
  *
  * ⚠ These six settings are the whole permitted surface. Every option is something to document,
  * migrate, support, and get wrong, and one non-technical volunteer installs this plugin per site.
- * The routing prefix and the brand come from the client record. The map flag is set per embed.
- * Adding a setting needs a use case somebody actually encountered. The second one below has one: a
- * host that wrote its own description for the Atlas page, and no way to keep it once this plugin
- * started supplying one. So does the third: national sites want their Atlas page to open at their
- * own country, and to choose that themselves. And the fourth: sites asked for a line telling
- * visitors how to use the atlas, in their visitors' language, without writing and translating one
- * themselves. The fifth is the owner's call (2026-12-22): a long list that starts short, so
- * visitors reach the rest of the page below the atlas. So is the sixth (2026-12-23): the languages
- * the atlas speaks, so a site in several gets a language button.
+ * The routing prefix and the brand come from the client record; the map flag is set per embed.
+ * A setting needs a use case somebody actually hit: AGENTS.md principle 4 names each one's,
+ * including the owner's calls on the fifth (2026-12-22) and the sixth (2026-12-23).
  *
  * @package SahajAtlas
  */
@@ -344,7 +338,7 @@ function sahaj_atlas_locales_row() {
 						<?php
 						echo $keyless
 							? esc_html__( 'Add your API key above and save, and the languages Sahaj Atlas offers appear here.', 'sahaj-atlas' )
-							: esc_html__( 'The list of languages could not be loaded from Sahaj Atlas. Check the Status panel below, then try again in a few minutes.', 'sahaj-atlas' );
+							: esc_html__( 'The list of languages could not be loaded from Sahaj Atlas. Try again in a few minutes.', 'sahaj-atlas' );
 						?>
 					</p>
 					<?php if ( $saved ) : ?>

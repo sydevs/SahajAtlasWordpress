@@ -163,15 +163,28 @@ sahaj_is( 'an unreachable SahajCloud gives none', null, sahaj_atlas_published_lo
 sahaj_atlas_published_locales();
 sahaj_is( 'and is asked again, since it says nothing about the key', 2, count( $GLOBALS['sahaj_lang_requests'] ) );
 
+// Each failed read also leaves the row with what was ticked, saying so as a warning.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl', 'fr' ) );
+
 foreach ( array(
-	'a list with nothing in it' => array( 'availableLocales' => array() ),
-	'an answer without the field' => array( 'something' => 'else' ),
-	'an answer that is not JSON'  => '<html>Bad gateway</html>',
-) as $sahaj_lang_case => $sahaj_lang_body ) {
-	sahaj_lang_answer( $sahaj_lang_body );
+	'a refusal'                   => array( array( 'errors' => array() ), 403 ),
+	'a timeout'                   => array( new WP_Error( 'http_request_failed', 'cURL error 28: timed out' ), 0 ),
+	'a list with nothing in it'   => array( array( 'availableLocales' => array() ), 200 ),
+	'an answer without the field' => array( array( 'something' => 'else' ), 200 ),
+	'an answer that is not JSON'  => array( '<html>Bad gateway</html>', 200 ),
+) as $sahaj_lang_case => $sahaj_lang_read ) {
+	sahaj_lang_answer( $sahaj_lang_read[0], $sahaj_lang_read[1] );
 
 	sahaj_is( "$sahaj_lang_case gives none", null, sahaj_atlas_published_locales() );
+
+	$sahaj_lang_html = sahaj_lang_row();
+
+	sahaj_is( "after $sahaj_lang_case the saved languages stay ticked", array( 'nl' => true, 'fr' => true ), sahaj_lang_boxes( $sahaj_lang_html ) );
+	sahaj_ok( 'the row says the list could not be loaded', false !== strpos( $sahaj_lang_html, 'could not be loaded' ) );
+	sahaj_ok( 'as a warning, not as a missing key', false !== strpos( $sahaj_lang_html, 'notice-warning' ) && false === strpos( $sahaj_lang_html, 'Add your API key' ) );
 }
+
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array() );
 
 update_option( SAHAJ_ATLAS_OPTION_KEY, '' );
 sahaj_lang_answer( array( 'availableLocales' => array( 'en', 'de' ) ) );
@@ -262,26 +275,6 @@ sahaj_is( 'with nothing saved there is nothing to tick', array(), sahaj_lang_box
 sahaj_ok( 'and nothing said about what was ticked', false === strpos( $sahaj_lang_html, 'stay ticked' ) );
 
 update_option( SAHAJ_ATLAS_OPTION_KEY, 'test-key-123' );
-
-// ---------------------------------------------------------------------------------------------
-
-sahaj_group( 'When the read fails, the row keeps what was ticked and says so' );
-
-update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl', 'fr' ) );
-
-foreach ( array(
-	'a refusal'      => array( array( 'errors' => array() ), 403 ),
-	'a timeout'      => array( new WP_Error( 'http_request_failed', 'cURL error 28: timed out' ), 0 ),
-	'a list of none' => array( array( 'availableLocales' => array() ), 200 ),
-) as $sahaj_lang_case => $sahaj_lang_read ) {
-	sahaj_lang_answer( $sahaj_lang_read[0], $sahaj_lang_read[1] );
-
-	$sahaj_lang_html = sahaj_lang_row();
-
-	sahaj_is( "after $sahaj_lang_case the saved languages stay ticked", array( 'nl' => true, 'fr' => true ), sahaj_lang_boxes( $sahaj_lang_html ) );
-	sahaj_ok( 'the row says the list could not be loaded', false !== strpos( $sahaj_lang_html, 'could not be loaded' ) );
-	sahaj_ok( 'as a warning, not as a missing key', false !== strpos( $sahaj_lang_html, 'notice-warning' ) && false === strpos( $sahaj_lang_html, 'Add your API key' ) );
-}
 
 // ---------------------------------------------------------------------------------------------
 

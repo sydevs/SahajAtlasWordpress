@@ -81,8 +81,8 @@ function sahaj_atlas_seo_boot() {
 	 * the root, and the endpoint answers it with the root document. This reads the answer rather
 	 * than keeping a copy of that segment list, which would drift the day a view is added there:
 	 * `type` says it is the root, and a `route` that is the home view (`sahaj_atlas_route_is_home()`)
-	 * says it is the home view's document the endpoint answers the root with. The same reason
-	 * `sahaj_atlas_locale()` keeps no copy of the locale list.
+	 * says it is the home view's document the endpoint answers the root with. The same reason no
+	 * SEO read decides anything off a copy of the locale list.
 	 *
 	 * ⚠ Both halves are the page-description opt-out's business. Since the mount page opens on a
 	 * home view, the home view's own document is the document of this page's own address, so `type`
@@ -544,10 +544,10 @@ function sahaj_atlas_seo_fetch( $route ) {
 	$locale = sahaj_atlas_seo_locale();
 
 	// ⚠ A 400 means the locale was refused, not the route. SahajCloud validates `locale` against
-	// its own list, which holds `nl` but not `nl-NL`, and `pt-BR` but not `pt`. This plugin
-	// deliberately keeps no copy of that list — a hard-coded copy here would drift the day a
-	// language is added there. So a refused regional tag is retried as its bare language, then
-	// with no locale at all. Two retries are cheaper than a list, and they cannot go stale.
+	// its own list, which holds `nl` but not `nl-NL`, and `pt-BR` but not `pt`. Only the settings
+	// screen reads that list; deciding off a copy here would drift the day a language is added
+	// there. So a refused regional tag is retried as its bare language, then with no locale at
+	// all. Two retries are cheaper than a list, and they cannot go stale.
 	foreach ( array_unique( array( $locale, explode( '-', $locale )[0], '' ) ) as $ask ) {
 		$answer = sahaj_atlas_seo_request( $route, $ask );
 
