@@ -52,7 +52,8 @@ AGENTS.md's Decisions section lists the load-bearing choices. This table adds th
 ## Responsibilities, in full
 
 1. Register the site's settings — the API key, the Atlas page's description opt-out, where the
-   Atlas page opens, the widget's how-to line, and shorter lists — and an admin screen.
+   Atlas page opens, the widget's how-to line, shorter lists, and the languages in the map — and
+   an admin screen.
 2. Create and own the Atlas page, and render it.
 3. Register the rule that makes path routing work.
 4. Enqueue `auto.js` with the right query string on the right pages.
@@ -134,7 +135,7 @@ The widget reads every setting from its own script URL. It has no HTML attribute
 | --- | --- | --- |
 | `key` | none | Required. A published, non-secret client key. |
 | `map` | `true` | `map=false` renders a list with no map canvas. |
-| `locale` | the page's `<html lang>` | WordPress's own locale (`sahaj_atlas_locale()`), or nothing when it names no language. |
+| `locale` | the page's `<html lang>` | WordPress's own locale (`sahaj_atlas_locale()`), or nothing when it names no language. With languages ticked in settings, a comma-separated list instead, WordPress's own first when it is one of them (`sahaj_atlas_page_locales()`). |
 | `routing` | `query` | `query` or `path`. May be removed in a future widget version. |
 | `home` | none | The route the page opens on, for example `/gb/london`. `atlas` is its deprecated alias. |
 

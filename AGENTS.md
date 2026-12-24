@@ -35,13 +35,14 @@ drives the whole design:
    the implementation plan.
 3. Use no framework, service container, or abstraction layer. The plugin has seven
    responsibilities, listed in the implementation plan — question an eighth.
-4. Treat configuration as a cost. The plugin allows five site settings (the API key, the
-   Atlas page's description opt-out, where the Atlas page opens, the widget's how-to line, and
-   shorter lists) and two per-embed attributes (`map`, `home`). Add a setting only for a use case someone
-   actually hit — #16 is the shape that qualifies, the national sites asking to open at their own
-   country is the third, sites asking for a how-to line is the fourth, and shorter lists, so a
-   visitor can scroll past the atlas, is the fifth (owner, 2026-12-22). The bar does not move
-   because a sixth one would be convenient.
+4. Treat configuration as a cost. The plugin allows six site settings (the API key, the
+   Atlas page's description opt-out, where the Atlas page opens, the widget's how-to line,
+   shorter lists, and the languages in the map) and two per-embed attributes (`map`, `home`). Add a
+   setting only for a use case someone actually hit — #16 is the shape that qualifies, the national
+   sites asking to open at their own country is the third, sites asking for a how-to line is the
+   fourth, shorter lists, so a visitor can scroll past the atlas, is the fifth (owner, 2026-12-22),
+   and the languages in the map, so a site in several gets a language button, is the sixth (owner,
+   2026-12-23). The bar does not move because a seventh one would be convenient.
 5. Fail loudly to the admin, never to the visitor.
 6. Do not reimplement anything the widget already does — routing, translation, layout, errors,
    and reporting are its job.
@@ -65,7 +66,10 @@ drives the whole design:
 - Every embed sends WordPress's own locale as the widget's `locale` (owner, 2026-12-03), so the
   atlas speaks the language WordPress renders the page in, not whatever the theme prints on
   `<html lang>`. A locale with no language to read sends nothing, and `<html lang>` decides. See
-  `sahaj_atlas_locale()` in `includes/embed.php`.
+  `sahaj_atlas_locale()` in `includes/embed.php`. A site that ticks "Languages in the map" (owner,
+  2026-12-23) sends those instead, comma-separated with WordPress's own first when it is one of
+  them, and the widget then speaks only those and shows a language button. The SEO head is fetched
+  in the first one. See `sahaj_atlas_page_locales()` in `includes/languages.php`.
 - The plugin takes over SEO on atlas pages, instead of feeding the site's own SEO plugin. The
   Atlas page's root view is included, by default, with one checkbox to hand it back — the one
   atlas URL a host's own SEO plugin has ever seen.
@@ -259,6 +263,19 @@ story. Name the function, never a line number: a line number moves with every ed
     `sahaj_atlas_page_ids()` and `sahaj_atlas_current_page_id()` in `includes/page.php`,
     `sahaj_atlas_request_base()`, `sahaj_atlas_page_base()` and `sahaj_atlas_page_url()` in
     `includes/routing.php`, and the translation group in `tests/run.php`.
+32. One list of languages serves the script and the SEO head. With languages ticked, the widget
+    opens in the first one the script lists, so the head is fetched in it and cached under it.
+    `sahaj_atlas_locale()` for either would describe a language the map is not showing, with a
+    full `<head>` and a 200 either way. Only the settings screen reads SahajCloud's list of
+    published languages: a visitor's page is built from what the site ticked and never waits on
+    it. See `sahaj_atlas_page_locales()` and `sahaj_atlas_published_locales()` in
+    `includes/languages.php`, `sahaj_atlas_seo_locale()` in `includes/seo.php`, and the languages
+    groups in `tests/run.php`, `tests/seo.php` and `tests/languages.php`.
+33. A languages row with no list still prints the saved languages, ticked. An unticked box posts
+    nothing, so a row that printed none would hand the sanitizer `null`, and saving any other
+    setting would quietly untick every language. See `sahaj_atlas_locales_row()` and
+    `sahaj_atlas_sanitize_locales()` in `includes/settings.php`, which holds every setting's row
+    and sanitizer; `includes/languages.php` holds the list the script and the head read.
 
 ## Sitemaps
 
@@ -334,6 +351,7 @@ Traps that bind only while writing or changing a test live in `tests/AGENTS.md`.
 | Sizing and the too-small rule | `docs/embedding.md`, "Sizing the element", in SahajAtlasWeb |
 | SEO endpoint | `GET /api/atlas/seo` — SahajCloud PR #646, response types in `src/endpoints/responseTypes.ts` |
 | Sitemap enumeration | `GET /api/atlas/sitemap` — SahajCloud PR #651 |
+| Published languages | `GET /api/globals/sy-atlas-config`, field `availableLocales` — `src/globals/SahajAtlasConfig/SahajAtlasConfig.ts` in SahajCloud |
 | Shared URL contract | `src/lib/atlas/atlas-url-contract.json` in sydevs/SahajCloud — public, CI diffs the raw file, no token needed |
 
 Ask, do not guess, when these docs and the code disagree. The code is what ships.

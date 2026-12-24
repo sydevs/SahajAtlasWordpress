@@ -74,6 +74,23 @@ starting point changes. Your Atlas page's own address is the address of that pla
 spelling the place out (`/your-atlas-page/gb`) redirects to the page. The world list is at
 `/your-atlas-page/world`.
 
+## 4. Offer several languages (optional)
+
+By default the atlas speaks your site's language, and visitors cannot change it. If your site is
+read in more than one language, you can let visitors choose:
+
+1. Go to **Settings → Sahaj Atlas**. Under **Languages in the map**, tick each language the atlas
+   should offer. Each is written in its own language.
+2. Press **Save Changes**.
+
+With two or more ticked, the atlas shows a language button. It opens in your site's language when
+that is one of them, and in the first language of the list otherwise. A visitor's choice lasts until
+they leave the page. With one ticked, the atlas speaks only that language. To go back to your site's
+language alone, untick them all and save.
+
+The list is the languages Sahaj Atlas speaks, so it needs your API key saved first. When it cannot
+be loaded, the row says so and keeps the languages you ticked before.
+
 ---
 
 ## Show the atlas inside your other pages

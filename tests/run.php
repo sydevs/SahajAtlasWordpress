@@ -182,6 +182,67 @@ foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
 
 // ---------------------------------------------------------------------------------------------
 
+sahaj_group( 'A site that ticked languages sends them, its own first' );
+
+/**
+ * The `locale` a script URL carries, decoded, or an empty string when it names none.
+ *
+ * @param string $url A script URL.
+ * @return string
+ */
+function sahaj_script_locale( $url ) {
+	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+
+	return isset( $args['locale'] ) ? (string) $args['locale'] : '';
+}
+
+/**
+ * The `locale` the Atlas page's script carries on a site WordPress renders in `$wp`.
+ *
+ * @param string $wp A WordPress locale, such as `nl_NL`.
+ * @return string
+ */
+function sahaj_script_locale_in( $wp ) {
+	return sahaj_script_locale( sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', array( 'map' => true, 'home' => '', 'source' => 'page' ) ) );
+}
+
+// Each row: the boxes ticked in SahajCloud's order (null: none), what WordPress renders in, and the
+// script's `locale`. The language WordPress means is found as the widget finds it: the exact tag,
+// then its bare language, then another region of it.
+foreach (
+	array(
+		array( 'with nothing ticked, the script carries the site language alone', null, 'nl_NL', 'nl-NL' ),
+		array( 'a ticked WordPress language comes first, the rest keeping their order', array( 'en', 'de', 'nl', 'fr' ), 'nl_NL', 'nl,en,de,fr' ),
+		array( 'whatever the region WordPress spells it with', array( 'en', 'de', 'nl', 'fr' ), 'de_DE_formal', 'de,en,nl,fr' ),
+		array( 'and when it already leads, nothing moves', array( 'en', 'de', 'nl', 'fr' ), 'en_US', 'en,de,nl,fr' ),
+		array( 'a WordPress language that is not ticked leaves SahajCloud\'s order alone', array( 'en', 'de', 'nl', 'fr' ), 'pt_BR', 'en,de,nl,fr' ),
+		array( 'and so does one with no language to read', array( 'en', 'de', 'nl', 'fr' ), 'default', 'en,de,nl,fr' ),
+		array( 'a regional tag WordPress spells exactly comes first', array( 'en', 'pt-BR' ), 'pt_BR', 'pt-BR,en' ),
+		array( 'and so does another region of that language', array( 'en', 'pt-BR' ), 'pt_PT', 'pt-BR,en' ),
+		array( 'an exact tag outranks its bare language', array( 'fr', 'en-AU', 'en' ), 'en_AU', 'en-AU,fr,en' ),
+		array( 'which outranks another region of it', array( 'fr', 'en-AU', 'en' ), 'en_US', 'en,fr,en-AU' ),
+	) as list( $label, $ticked, $wp, $expected )
+) {
+	update_option( SAHAJ_ATLAS_OPTION_LOCALES, null === $ticked ? array() : $ticked );
+	sahaj_is( $label, $expected, sahaj_script_locale_in( $wp ) );
+}
+
+// One ticked language is a list of one: it pins the atlas to it, whatever WordPress renders in.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'fr' ) );
+
+sahaj_is( 'one ticked language is the whole of what the script says', 'fr', sahaj_script_locale_in( 'en_US' ) );
+sahaj_ok(
+	'on an in-content embed too',
+	'fr' === sahaj_script_locale( sahaj_atlas_script_url( array( 'map' => false, 'home' => '', 'source' => 'shortcode' ) ) )
+);
+sahaj_is( 'in one parameter, not repeated', 1, substr_count( sahaj_atlas_script_url( $sahaj_page ), 'locale=' ) );
+
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array() );
+
+sahaj_is( 'and unticked again, the site language is all it sends', 'nl-NL', sahaj_script_locale_in( 'nl_NL' ) );
+
+// ---------------------------------------------------------------------------------------------
+
 sahaj_group( 'The element markup escapes everything that reaches it' );
 
 $GLOBALS['sahaj_atlas_active']  = array( 'map' => false, 'home' => '/gb/london', 'source' => 'shortcode' );
@@ -887,6 +948,7 @@ require __DIR__ . '/seo.php';
 require __DIR__ . '/i18n.php';
 require __DIR__ . '/start.php';
 require __DIR__ . '/home.php';
+require __DIR__ . '/languages.php';
 require __DIR__ . '/diagnostics.php';
 
 // ---------------------------------------------------------------------------------------------
