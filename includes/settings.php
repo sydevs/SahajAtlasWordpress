@@ -4,16 +4,15 @@
  *
  * ⚠ These six settings are the whole permitted surface. Every option is something to document,
  * migrate, support, and get wrong, and one non-technical volunteer installs this plugin per site.
- * The locale comes from WordPress (`sahaj_atlas_locale()`). The routing prefix and the brand come
- * from the client record. The map flag is set per embed. Adding a setting needs a use case
- * somebody actually encountered. The second one below has one: a host that wrote its own
- * description for the Atlas page, and no way to keep it once this plugin started supplying one.
- * So does the third: national sites want their Atlas page to open at their own country, and to
- * choose that themselves. And the fourth: sites asked for a line telling visitors how to use the
- * atlas, in their visitors' language, without writing and translating one themselves. The fifth is
- * the owner's call (2026-12-22): a long list that starts short, so visitors reach the rest of the
- * page below the atlas. So is the sixth (2026-12-23): the languages the atlas speaks, so a site in
- * several gets a language button.
+ * The routing prefix and the brand come from the client record. The map flag is set per embed.
+ * Adding a setting needs a use case somebody actually encountered. The second one below has one: a
+ * host that wrote its own description for the Atlas page, and no way to keep it once this plugin
+ * started supplying one. So does the third: national sites want their Atlas page to open at their
+ * own country, and to choose that themselves. And the fourth: sites asked for a line telling
+ * visitors how to use the atlas, in their visitors' language, without writing and translating one
+ * themselves. The fifth is the owner's call (2026-12-22): a long list that starts short, so
+ * visitors reach the rest of the page below the atlas. So is the sixth (2026-12-23): the languages
+ * the atlas speaks, so a site in several gets a language button.
  *
  * @package SahajAtlas
  */
