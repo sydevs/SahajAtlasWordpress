@@ -80,11 +80,12 @@ By default the atlas speaks your site's language, and visitors cannot change it.
 read in more than one language, you can let visitors choose:
 
 1. Go to **Settings → Sahaj Atlas**. Under **Languages in the map**, tick each language the atlas
-   should offer. Each is written in its own language.
+   should offer. Each is written in its own language, then in yours. Type in **Filter languages**
+   to find one quickly.
 2. Press **Save Changes**.
 
 With two or more ticked, the atlas shows a language button. It opens in your site's language when
-that is one of them, and in the first language of the list otherwise. A visitor's choice lasts until
+that is one of them, and otherwise in the first one Sahaj Atlas lists of those you ticked. A visitor's choice lasts until
 they leave the page. With one ticked, the atlas speaks only that language. To go back to your site's
 language alone, untick them all and save.
 

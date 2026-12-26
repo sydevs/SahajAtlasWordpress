@@ -314,14 +314,15 @@ function sahaj_atlas_checkbox_row( $option, $heading, $label, $description, $che
  * cannot name, the label is the code.
  *
  * @param string $code A locale code.
+ * @param string $in   The locale to name it in, such as `get_user_locale()`; itself by default.
  * @return string
  */
-function sahaj_atlas_language_name( $code ) {
+function sahaj_atlas_language_name( $code, $in = '' ) {
 	if ( ! class_exists( 'Locale' ) ) {
 		return $code;
 	}
 
-	$name = (string) Locale::getDisplayName( $code, $code );
+	$name = (string) Locale::getDisplayName( $code, '' === $in ? $code : $in );
 
 	if ( '' === $name || 0 === strcasecmp( $name, $code ) ) {
 		return $code;
@@ -368,7 +369,16 @@ function sahaj_atlas_locales_row() {
 				</div>
 			<?php endif; ?>
 			<?php if ( $shown ) : ?>
-				<fieldset class="wp-tab-panel regular-text">
+				<?php
+				// Printed in the footer, so enqueueing here, as the row renders, is still in time.
+				wp_enqueue_script( 'sahaj-atlas-settings', SAHAJ_ATLAS_URL . 'assets/settings.js', array(), SAHAJ_ATLAS_VERSION, true );
+				?>
+				<p id="sahaj-atlas-locales-filter-row" style="margin: 0 0 8px;" hidden>
+					<label class="screen-reader-text" for="sahaj-atlas-locales-filter"><?php echo esc_html__( 'Filter languages', 'sahaj-atlas' ); ?></label>
+					<input id="sahaj-atlas-locales-filter" class="regular-text" type="search" placeholder="<?php echo esc_attr__( 'Filter languages', 'sahaj-atlas' ); ?>" />
+				</p>
+				<?php // ⚠ The height ends partway down a row, so the box reads as one that scrolls. ?>
+				<fieldset id="sahaj-atlas-locales" class="wp-tab-panel regular-text" style="box-sizing: border-box; max-height: 220px;">
 					<legend class="screen-reader-text"><span><?php echo esc_html( $heading ); ?></span></legend>
 					<ul>
 						<?php foreach ( $shown as $code ) : ?>
@@ -382,12 +392,20 @@ function sahaj_atlas_locales_row() {
 										value="<?php echo esc_attr( $code ); ?>"
 										<?php checked( in_array( $code, $saved, true ) ); ?>
 									/>
-									<span lang="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( sahaj_atlas_language_name( $code ) ); ?></span>
+									<?php
+									$own   = sahaj_atlas_language_name( $code );
+									$yours = sahaj_atlas_language_name( $code, get_user_locale() );
+									?>
+									<span lang="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( $own ); ?></span>
+									<?php if ( $yours !== $own ) : ?>
+										(<?php echo esc_html( $yours ); ?>)
+									<?php endif; ?>
 								</label>
 							</li>
 						<?php endforeach; ?>
 					</ul>
 				</fieldset>
+				<p id="sahaj-atlas-locales-none" hidden><?php echo esc_html__( 'No language matches.', 'sahaj-atlas' ); ?></p>
 			<?php endif; ?>
 			<p class="description">
 				<?php

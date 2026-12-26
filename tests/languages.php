@@ -249,6 +249,13 @@ sahaj_is(
 	sahaj_lang_boxes( $sahaj_lang_html )
 );
 sahaj_ok( 'in a box that scrolls, as WordPress\'s own checklists do', false !== strpos( $sahaj_lang_html, 'class="wp-tab-panel' ) );
+// ⚠ Shown by the script alone, so without it no field sits there doing nothing.
+sahaj_ok( 'with a filter field that waits for its script', 1 === preg_match( '#<p id="sahaj-atlas-locales-filter-row"[^>]*\shidden>#', $sahaj_lang_html ) );
+sahaj_ok( 'which the row enqueues', wp_script_is( 'sahaj-atlas-settings', 'enqueued' ) );
+if ( class_exists( 'Locale' ) ) {
+	sahaj_ok( 'each named in the admin\'s language too', false !== strpos( $sahaj_lang_html, '<span lang="de">Deutsch</span>' ) && false !== strpos( $sahaj_lang_html, '(German)' ) );
+	sahaj_ok( 'but once where the two names agree', false === strpos( $sahaj_lang_html, '(English)' ) );
+}
 sahaj_ok( 'posted as a list under the option\'s name', false !== strpos( $sahaj_lang_html, 'name="sahaj_atlas_locales[]"' ) );
 sahaj_ok(
 	'each label belongs to its box',
@@ -293,13 +300,14 @@ update_option( SAHAJ_ATLAS_OPTION_KEY, 'test-key-123' );
 
 // ---------------------------------------------------------------------------------------------
 
-sahaj_group( 'A language is named in itself' );
+sahaj_group( 'A language is named in itself, or in another' );
 
 // ⚠ ICU is what knows these, and it is a PHP extension a host may lack. The label is then the code,
 // which names the language less well and breaks nothing.
 if ( class_exists( 'Locale' ) ) {
 	sahaj_is( 'German as Deutsch', 'Deutsch', sahaj_atlas_language_name( 'de' ) );
 	sahaj_is( 'French with a capital, though ICU writes it small', 'Français', sahaj_atlas_language_name( 'fr' ) );
+	sahaj_is( 'and in another language, as WordPress spells its locale', 'Duits', sahaj_atlas_language_name( 'de', 'nl_NL' ) );
 } else {
 	sahaj_is( 'without ICU, by its code', 'de', sahaj_atlas_language_name( 'de' ) );
 }
