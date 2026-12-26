@@ -89,7 +89,7 @@ function sahaj_atlas_register_settings() {
 		array(
 			'type'              => 'array',
 			'label'             => __( 'Languages in the map', 'sahaj-atlas' ),
-			'sanitize_callback' => 'sahaj_atlas_sanitize_locales',
+			'sanitize_callback' => 'sahaj_atlas_sanitize_saved_locales',
 			'default'           => array(),
 			'show_in_rest'      => false,
 		)
@@ -251,6 +251,27 @@ function sahaj_atlas_sanitize_locales( $value ) {
 }
 
 /**
+ * The ticked codes, in SahajCloud's order where the settings screen's cached list knows it.
+ *
+ * ⚠ The screen lists the ticked languages first, so a box ticked today posts after the ones ticked
+ * before. The first saved language is the fallback the atlas opens in, so the save puts them back
+ * in SahajCloud's order rather than the order they were ticked in.
+ *
+ * @param mixed $value Submitted value.
+ * @return string[]
+ */
+function sahaj_atlas_sanitize_saved_locales( $value ) {
+	$codes     = sahaj_atlas_sanitize_locales( $value );
+	$published = get_transient( sahaj_atlas_locales_slot( sahaj_atlas_api_key() ) );
+
+	if ( ! is_array( $published ) ) {
+		return $codes;
+	}
+
+	return array_values( array_unique( array_merge( array_intersect( $published, $codes ), $codes ) ) );
+}
+
+/**
  * Print one checkbox row of the settings table.
  *
  * ⚠ The hidden field is what makes "unchecked" arrive at all. An unchecked box posts nothing, so
@@ -319,13 +340,13 @@ function sahaj_atlas_language_name( $code ) {
  * ⚠ With no list to show, the boxes are the languages already saved, still ticked. Printing none
  * would post nothing, and saving any other setting would then quietly untick every language.
  *
- * With a list, the boxes are the languages SahajCloud publishes, in its order. A saved language it
- * no longer publishes has no box, and the next save drops it.
+ * With a list, the boxes are the languages SahajCloud publishes, the ticked ones first, each group in
+ * SahajCloud's order. A saved language it no longer publishes has no box, and the next save drops it.
  */
 function sahaj_atlas_locales_row() {
 	$saved     = sahaj_atlas_saved_locales();
 	$published = sahaj_atlas_published_locales();
-	$shown     = null === $published ? $saved : $published;
+	$shown     = null === $published ? $saved : array_merge( array_intersect( $published, $saved ), array_diff( $published, $saved ) );
 	$heading   = __( 'Languages in the map', 'sahaj-atlas' );
 	$keyless   = '' === sahaj_atlas_api_key();
 	?>
@@ -347,21 +368,25 @@ function sahaj_atlas_locales_row() {
 				</div>
 			<?php endif; ?>
 			<?php if ( $shown ) : ?>
-				<fieldset>
+				<fieldset class="wp-tab-panel regular-text">
 					<legend class="screen-reader-text"><span><?php echo esc_html( $heading ); ?></span></legend>
-					<?php foreach ( $shown as $code ) : ?>
-						<?php $id = 'sahaj-atlas-locales-' . $code; ?>
-						<label for="<?php echo esc_attr( $id ); ?>">
-							<input
-								id="<?php echo esc_attr( $id ); ?>"
-								name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_LOCALES ); ?>[]"
-								type="checkbox"
-								value="<?php echo esc_attr( $code ); ?>"
-								<?php checked( in_array( $code, $saved, true ) ); ?>
-							/>
-							<span lang="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( sahaj_atlas_language_name( $code ) ); ?></span>
-						</label><br />
-					<?php endforeach; ?>
+					<ul>
+						<?php foreach ( $shown as $code ) : ?>
+							<?php $id = 'sahaj-atlas-locales-' . $code; ?>
+							<li>
+								<label for="<?php echo esc_attr( $id ); ?>">
+									<input
+										id="<?php echo esc_attr( $id ); ?>"
+										name="<?php echo esc_attr( SAHAJ_ATLAS_OPTION_LOCALES ); ?>[]"
+										type="checkbox"
+										value="<?php echo esc_attr( $code ); ?>"
+										<?php checked( in_array( $code, $saved, true ) ); ?>
+									/>
+									<span lang="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( sahaj_atlas_language_name( $code ) ); ?></span>
+								</label>
+							</li>
+						<?php endforeach; ?>
+					</ul>
 				</fieldset>
 			<?php endif; ?>
 			<p class="description">

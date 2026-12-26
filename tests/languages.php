@@ -220,20 +220,35 @@ sahaj_is( 'a save goes through it', array( 'nl', 'fr' ), get_option( SAHAJ_ATLAS
 update_option( SAHAJ_ATLAS_OPTION_LOCALES, null );
 sahaj_is( 'including the save that posts nothing', array(), get_option( SAHAJ_ATLAS_OPTION_LOCALES ) );
 
+// ⚠ The row lists the ticked boxes first, so a box ticked today posts last. The first saved language
+// is the atlas's fallback, so the save restores SahajCloud's order from the list the screen showed.
+set_transient( sahaj_atlas_locales_slot( 'test-key-123' ), array( 'en', 'de', 'nl' ), 3600 );
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl', 'en', 'fr' ) );
+sahaj_is( 'a save puts the boxes back in SahajCloud\'s order, one it does not list last', array( 'en', 'nl', 'fr' ), get_option( SAHAJ_ATLAS_OPTION_LOCALES ) );
+
+delete_transient( sahaj_atlas_locales_slot( 'test-key-123' ) );
+$GLOBALS['sahaj_lang_requests'] = array();
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl', 'en' ) );
+sahaj_is( 'and with no list to read, keeps them as they came', array( 'nl', 'en' ), get_option( SAHAJ_ATLAS_OPTION_LOCALES ) );
+sahaj_is( 'nobody is asked for it', 0, count( $GLOBALS['sahaj_lang_requests'] ) );
+
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array() );
+
 // ---------------------------------------------------------------------------------------------
 
 sahaj_group( 'The row offers what SahajCloud publishes, with the saved languages ticked' );
 
-update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl' ) );
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl', 'en' ) );
 sahaj_lang_answer( array( 'availableLocales' => array( 'en', 'de', 'nl' ) ) );
 
 $sahaj_lang_html = sahaj_lang_row();
 
 sahaj_is(
-	'one box per published language, in SahajCloud\'s order',
-	array( 'en' => false, 'de' => false, 'nl' => true ),
+	'one box per published language, the ticked ones first, each group in SahajCloud\'s order',
+	array( 'en' => true, 'nl' => true, 'de' => false ),
 	sahaj_lang_boxes( $sahaj_lang_html )
 );
+sahaj_ok( 'in a box that scrolls, as WordPress\'s own checklists do', false !== strpos( $sahaj_lang_html, 'class="wp-tab-panel' ) );
 sahaj_ok( 'posted as a list under the option\'s name', false !== strpos( $sahaj_lang_html, 'name="sahaj_atlas_locales[]"' ) );
 sahaj_ok(
 	'each label belongs to its box',
@@ -247,7 +262,7 @@ sahaj_lang_answer( array( 'availableLocales' => array( 'en', 'de' ) ) );
 
 sahaj_is(
 	'a saved language SahajCloud no longer publishes has no box',
-	array( 'en' => false, 'de' => true ),
+	array( 'de' => true, 'en' => false ),
 	sahaj_lang_boxes( sahaj_lang_row() )
 );
 
