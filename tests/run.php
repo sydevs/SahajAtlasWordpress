@@ -221,10 +221,10 @@ foreach (
 		array( 'and so does another region of that language', array( 'en', 'pt-BR' ), 'pt_PT', 'pt-BR,en' ),
 		array( 'an exact tag outranks its bare language', array( 'fr', 'en-AU', 'en' ), 'en_AU', 'en-AU,fr,en' ),
 		array( 'which outranks another region of it', array( 'fr', 'en-AU', 'en' ), 'en_US', 'en,fr,en-AU' ),
-	) as list( $label, $ticked, $wp, $expected )
+	) as list( $sahaj_label, $sahaj_ticked, $sahaj_wp, $sahaj_expected )
 ) {
-	update_option( SAHAJ_ATLAS_OPTION_LOCALES, null === $ticked ? array() : $ticked );
-	sahaj_is( $label, $expected, sahaj_script_locale_in( $wp ) );
+	update_option( SAHAJ_ATLAS_OPTION_LOCALES, null === $sahaj_ticked ? array() : $sahaj_ticked );
+	sahaj_is( $sahaj_label, $sahaj_expected, sahaj_script_locale_in( $sahaj_wp ) );
 }
 
 // One ticked language is a list of one: it pins the atlas to it, whatever WordPress renders in.
