@@ -83,6 +83,12 @@
       "Edit(CLAUDE.md)",
       "Edit(AGENTS.md)",
       "Write(AGENTS.md)"
+    ],
+    "ask": [
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *branches/*/protection*)",
+      "Bash(gh api *git/refs*)"
     ]
   },
   "extraKnownMarketplaces": {
