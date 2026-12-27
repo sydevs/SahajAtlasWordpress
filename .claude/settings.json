@@ -41,6 +41,7 @@
       "Bash(gh run view:*)",
       "Bash(gh release view:*)",
       "Bash(gh release list:*)",
+      "Bash(gh api:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)",
@@ -73,7 +74,6 @@
       "Bash(which:*)",
       "Bash(mktemp:*)",
       "Bash(rsync -a --exclude-from=.distignore:*)",
-      "mcp__github__*",
       "Edit(.claude/docs/**)",
       "Write(.claude/docs/**)",
       "Edit(.claude/rules/**)",
@@ -83,6 +83,12 @@
       "Edit(CLAUDE.md)",
       "Edit(AGENTS.md)",
       "Write(AGENTS.md)"
+    ],
+    "ask": [
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *branches/*/protection*)",
+      "Bash(gh api *git/refs*)"
     ]
   },
   "extraKnownMarketplaces": {
