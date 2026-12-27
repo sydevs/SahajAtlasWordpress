@@ -72,6 +72,12 @@ define( 'SAHAJ_ATLAS_OPTION_INTRO', 'sahaj_atlas_intro' );
  * `collapse=true`.
  */
 define( 'SAHAJ_ATLAS_OPTION_COLLAPSE', 'sahaj_atlas_collapse' );
+/**
+ * ⚠ The sixth site setting (owner, 2026-12-23): the languages the atlas speaks, ticked from the
+ * ones SahajCloud publishes. Empty by default, so an upgrade changes no page. See
+ * `includes/languages.php`.
+ */
+define( 'SAHAJ_ATLAS_OPTION_LOCALES', 'sahaj_atlas_locales' );
 
 /**
  * The query var the path router hands to the widget's page.
@@ -112,6 +118,7 @@ require_once SAHAJ_ATLAS_DIR . 'includes/routing.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/shortcode.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/beaver-builder.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/settings.php';
+require_once SAHAJ_ATLAS_DIR . 'includes/languages.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/diagnostics.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/seo.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/sitemap.php';

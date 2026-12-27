@@ -535,6 +535,60 @@ sahaj_is( 'a site with no locale asks once', 1, count( $GLOBALS['sahaj_seo_reque
 sahaj_is( 'and names no locale', '', sahaj_seo_asked_locale( 0 ) );
 
 delete_transient( sahaj_atlas_seo_slot( '/' ) );
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'A site that ticked languages is described in the first one its script lists' );
+
+// Each row: the site, the boxes ticked (in SahajCloud's order, as the settings screen saves them),
+// WordPress's language, and each locale asked, in order. SahajCloud refuses a regional tag.
+
+// ⚠ The count is half of it: with nothing ticked this site asks for `nl-NL`, is refused, and asks
+// again for `nl`. The published code needs no second ask.
+
+// ⚠ Not WordPress's language. The atlas opens in the first listed, so a head written in `pt-BR`
+// above a map opening in English describes a page the visitor is not looking at.
+foreach (
+	array(
+		array( 'a site in a ticked language', array( 'en', 'de', 'nl', 'fr' ), 'nl_NL', array( 'nl' => 'in the published code, not the regional tag' ) ),
+		array( 'a site whose language is not ticked', array( 'en', 'de', 'nl', 'fr' ), 'pt_BR', array( 'en' => 'in the first language SahajCloud lists' ) ),
+		// Unticked again, the site asks as it did before the setting existed.
+		array( 'a site with nothing ticked', array(), 'nl_NL', array( 'nl-NL' => 'first in its own language', 'nl' => 'then in its bare language' ) ),
+	) as list( $sahaj_site, $sahaj_ticked, $sahaj_wp, $sahaj_asks )
+) {
+	update_option( SAHAJ_ATLAS_OPTION_LOCALES, $sahaj_ticked );
+	$GLOBALS['sahaj_seo_locale'] = $sahaj_wp;
+
+	sahaj_seo_reset();
+	sahaj_seo_stub( $sahaj_seo_root, 200, '#[?&]locale=[a-z]{2}-#' );
+	sahaj_atlas_seo_boot();
+
+	sahaj_is( $sahaj_site . ( 1 === count( $sahaj_asks ) ? ' asks once' : ' asks twice' ), count( $sahaj_asks ), count( $GLOBALS['sahaj_seo_requests'] ) );
+	foreach ( array_keys( $sahaj_asks ) as $sahaj_i => $sahaj_ask ) {
+		sahaj_is( $sahaj_asks[ $sahaj_ask ], $sahaj_ask, sahaj_seo_asked_locale( $sahaj_i ) );
+	}
+	if ( $sahaj_ticked ) {
+		sahaj_is(
+			'which is the language the script lists first',
+			array_keys( $sahaj_asks )[0],
+			explode( ',', sahaj_script_locale( sahaj_atlas_script_url( $sahaj_page ) ) )[0]
+		);
+	}
+
+	delete_transient( sahaj_atlas_seo_slot( '/' ) );
+}
+
+// ⚠ The cached answer is keyed by what the head was written in. Keyed by WordPress's language, a site
+// that changed its boxes would keep serving the old head for as long as the cache lives.
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'en', 'de', 'nl', 'fr' ) );
+$GLOBALS['sahaj_seo_locale'] = 'pt_BR';
+$sahaj_seo_slot_en           = sahaj_atlas_seo_slot( '/' );
+
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'nl' ) );
+
+sahaj_ok( 'and a different first language is a different cached answer', $sahaj_seo_slot_en !== sahaj_atlas_seo_slot( '/' ) );
+
+update_option( SAHAJ_ATLAS_OPTION_LOCALES, array() );
 remove_filter( 'determine_locale', 'sahaj_seo_site_locale' );
 
 // ---------------------------------------------------------------------------------------------

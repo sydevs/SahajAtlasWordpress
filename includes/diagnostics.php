@@ -1102,26 +1102,17 @@ function sahaj_atlas_client_record( $force = false ) {
 			: $cached;
 	}
 
-	$response = wp_remote_get(
-		SAHAJ_ATLAS_API_ORIGIN . '/api/clients/me?depth=0',
-		array(
-			'timeout' => 8,
-			'headers' => array(
-				'Authorization' => 'clients API-Key ' . $key,
-				'Accept'        => 'application/json',
-			),
-		)
-	);
+	$answer = sahaj_atlas_api_get( SAHAJ_ATLAS_API_ORIGIN . '/api/clients/me?depth=0', 8 );
 
-	if ( is_wp_error( $response ) ) {
+	if ( 0 === $answer['status'] ) {
 		// A transport failure means a problem with this site's network. It is not a verdict on the
 		// key. Do not cache it as a refusal, or a single blip pins "refused" on the panel for five
 		// minutes.
-		return $response;
+		return new WP_Error( 'sahaj_atlas_client', $answer['error'] );
 	}
 
-	$code = (int) wp_remote_retrieve_response_code( $response );
-	$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+	$code = $answer['status'];
+	$body = $answer['body'];
 
 	if ( 200 !== $code ) {
 		$message = is_array( $body ) && ! empty( $body['errors'][0]['message'] )

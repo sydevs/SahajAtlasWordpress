@@ -170,18 +170,12 @@ function sahaj_atlas_sitemap_urls( $force = false ) {
 		return $cached;
 	}
 
-	$response = wp_remote_get(
+	$answer = sahaj_atlas_api_get(
 		add_query_arg( rawurlencode_deep( sahaj_atlas_client_args() ), SAHAJ_ATLAS_API_ORIGIN . '/api/atlas/sitemap' ),
-		array(
-			'timeout' => 15,
-			'headers' => array(
-				'Authorization' => 'clients API-Key ' . sahaj_atlas_api_key(),
-				'Accept'        => 'application/json',
-			),
-		)
+		15
 	);
 
-	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+	if ( 200 !== $answer['status'] ) {
 		/*
 		 * ⚠ Cache the failure briefly, never for the full window. Crawlers fetch a sitemap and
 		 * retry it. With no caching, every request here becomes a new request to a flapping
@@ -193,7 +187,7 @@ function sahaj_atlas_sitemap_urls( $force = false ) {
 		return array();
 	}
 
-	$urls = sahaj_atlas_sitemap_rows( json_decode( (string) wp_remote_retrieve_body( $response ), true ) );
+	$urls = sahaj_atlas_sitemap_rows( $answer['body'] );
 
 	set_transient( SAHAJ_ATLAS_SITEMAP_TRANSIENT, $urls, SAHAJ_ATLAS_SITEMAP_TTL );
 
