@@ -20,6 +20,9 @@
   "pnpm": {
     "ignoredBuiltDependencies": [
       "fs-ext-extra-prebuilt"
-    ]
+    ],
+    "overrides": {
+      "ws": "8.23.4"
+    }
   }
 }

@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  ws: 8.23.4
+
 importers:
 
   .:
@@ -847,8 +850,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1113,7 +1116,7 @@ snapshots:
       '@php-wasm/universal': 3.1.72
       '@php-wasm/util': 3.1.72
       wasm-feature-detect: 1.8.0
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       fs-ext-extra-prebuilt: 2.2.17
     transitivePeerDependencies:
@@ -1149,7 +1152,7 @@ snapshots:
     dependencies:
       '@php-wasm/logger': 3.1.72
       '@php-wasm/universal': 3.1.72
-      ws: 8.23.2
+      ws: 8.23.4
       xml2js: 0.6.2
       yargs: 17.7.2
     transitivePeerDependencies:
@@ -1889,7 +1892,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.2: {}
+  ws@8.23.4: {}
 
   xml-naming@0.3.1: {}
 
