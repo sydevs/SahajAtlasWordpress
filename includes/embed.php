@@ -446,9 +446,8 @@ function sahaj_atlas_script_url( $embed ) {
 	 * each before a visitor opens it (sydevs/SahajAtlasWeb#691). The translation plugin is the only
 	 * source here that knows a page that early, and the widget reports what it is given.
 	 *
-	 * ⚠ Not redundant beside the `hreflang` rows the widget also reads out of the head: on an atlas
-	 * page those are SahajCloud's own answer, naming only pages it already knows, and
-	 * `sahaj_atlas_seo_suppress_others()` silenced Yoast — which usually prints them — to emit it.
+	 * ⚠ The `hreflang` rows the widget also reads out of the head can never do this job: on an atlas
+	 * page those are SahajCloud's own answer, which names only pages SahajCloud already knows.
 	 *
 	 * ⚠ Raw pairs, never pre-encoded: `add_query_arg()` adds no encoding of its own, so
 	 * `rawurlencode_deep()` below is the one encode the value takes and `|` reaches the widget as
@@ -459,11 +458,16 @@ function sahaj_atlas_script_url( $embed ) {
 		$alternates = array();
 
 		foreach ( sahaj_atlas_page_translations() as $page_id => $language ) {
+			// The page being rendered is the mount the report already names, not an alternate of
+			// itself.
+			if ( $page_id === $mount ) {
+				continue;
+			}
+
 			$tag = sahaj_atlas_locale_tag( $language );
 
-			// The page being rendered is the mount the report already names, not an alternate of
-			// itself. A language that spells no tag drops its own pair and no other.
-			if ( $page_id === $mount || '' === $tag ) {
+			// A language that spells no tag drops its own pair and no other.
+			if ( '' === $tag ) {
 				continue;
 			}
 
@@ -487,10 +491,10 @@ function sahaj_atlas_script_url( $embed ) {
  * SahajCloud both read.
  *
  * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`; Polylang
- * names a language by its slug and WPML by its code, `fr` or `pt-br`. SahajCloud writes them as
- * `en-AU` or `pt-BR`. No reader needs an exact match: the widget's `matchLocale()`
- * (SahajAtlasWeb `src/lib/shape/locale.ts`) resolves a tag to the offered language nearest it, and
- * `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
+ * names a language by its locale and WPML by its code, `fr` or `pt-br`. SahajCloud writes them as
+ * `en-AU` or `pt-BR`. No reader needs an exact match: the widget narrows a tag to the nearest
+ * language it offers — `preferredLocale()` for `locale=`, `matchLocale()` for an `alternates` pair
+ * — and `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
  *
  * ⚠ Refuse a value with no language subtag to read — `default`, `x` — rather than split it. The
  * SEO fetch would spend a round trip on it, and the widget would pin English over the page's

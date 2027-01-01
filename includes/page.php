@@ -37,9 +37,9 @@ function sahaj_atlas_page_id() {
  * filters — so a site running neither pays one `function_exists()` and two filters nobody hooks.
  * One reader, however many callers: `sahaj_atlas_page_ids()` is this function's keys.
  *
- * ⚠ The language is each map's own key — Polylang's language slug, WPML's language code. It is the
- * one language field both sources carry, so reading it needs no branch and no second spelling to
- * drift from. `determine_locale()` cannot answer for a page the request is not on.
+ * ⚠ Each source is asked for the language the way that plugin itself spells one for `hreflang`,
+ * which is not the same field twice. `determine_locale()` answers for neither: it describes the
+ * request, not a page.
  *
  * @return array<int, string> Page id → its language, or an empty string where no source named one.
  */
@@ -53,14 +53,18 @@ function sahaj_atlas_page_translations() {
 	$found = array();
 
 	if ( function_exists( 'pll_get_post_translations' ) ) {
-		foreach ( (array) pll_get_post_translations( $id ) as $language => $translation ) {
-			$found[ (int) $translation ] = (string) $language;
+		// ⚠ The locale, not the map's key, which is the slug a volunteer edits on the Languages
+		// screen. Renamed to another language's code — `uk` for British English — the key files
+		// that page under that language. The locale is what Polylang's own `hreflang` rows carry.
+		foreach ( (array) pll_get_post_translations( $id ) as $translation ) {
+			$found[ (int) $translation ] = (string) pll_get_post_language( $translation, 'locale' );
 		}
 	}
 
 	$trid = apply_filters( 'wpml_element_trid', null, $id, 'post_page' );
 
 	if ( $trid ) {
+		// The key here is WPML's own language code, which no screen renames.
 		foreach ( (array) apply_filters( 'wpml_get_element_translations', null, $trid, 'post_page' ) as $language => $translation ) {
 			if ( is_object( $translation ) && isset( $translation->element_id ) ) {
 				$found[ (int) $translation->element_id ] = (string) $language;
@@ -70,8 +74,10 @@ function sahaj_atlas_page_translations() {
 
 	$out = array( $id => isset( $found[ $id ] ) ? $found[ $id ] : '' );
 
+	unset( $found[ $id ] );
+
 	foreach ( $found as $translation => $language ) {
-		if ( $translation > 0 && $translation !== $id && 'page' === get_post_type( $translation ) && 'publish' === get_post_status( $translation ) ) {
+		if ( $translation > 0 && 'page' === get_post_type( $translation ) && 'publish' === get_post_status( $translation ) ) {
 			$out[ $translation ] = $language;
 		}
 	}

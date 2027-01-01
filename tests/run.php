@@ -178,19 +178,41 @@ $sahaj_tags = array(
 
 foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
 	sahaj_is( "$sahaj_wp reads as '$sahaj_tag'", $sahaj_tag, sahaj_with_filter( 'determine_locale', $sahaj_wp, 'sahaj_atlas_locale' ) );
-
-	// The rule itself, which `alternates` spells a translation plugin's language by.
-	sahaj_is( "and the rule alone reads $sahaj_wp the same", $sahaj_tag, sahaj_atlas_locale_tag( $sahaj_wp ) );
 }
 
-// A translation plugin names a language as its own slug or code, never as a WordPress locale.
-sahaj_is( 'a Polylang slug is a tag already', 'fr', sahaj_atlas_locale_tag( 'fr' ) );
-sahaj_is( 'a regional slug keeps its region', 'pt-BR', sahaj_atlas_locale_tag( 'pt-br' ) );
-sahaj_is( 'and a slug with no language spells nothing', '', sahaj_atlas_locale_tag( '' ) );
+// `alternates` spells a translation plugin's language by the same rule, and it arrives as a code.
+sahaj_is( 'a language code is a tag already', 'fr', sahaj_atlas_locale_tag( 'fr' ) );
+sahaj_is( 'a regional code keeps its region, in the widget\'s case', 'pt-BR', sahaj_atlas_locale_tag( 'pt-br' ) );
+sahaj_is( 'and a code with no language spells nothing', '', sahaj_atlas_locale_tag( '' ) );
 
 // ---------------------------------------------------------------------------------------------
 
 sahaj_group( 'A site that ticked languages sends them, its own first' );
+
+/**
+ * A script URL's parameters, decoded as the widget's own `URLSearchParams` read decodes them.
+ *
+ * @param string $url A script URL.
+ * @return array<string, string>
+ */
+function sahaj_script_args( $url ) {
+	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+
+	return $args;
+}
+
+/**
+ * One parameter of a script URL, or an empty string when it names none.
+ *
+ * @param string $url A script URL.
+ * @param string $name The parameter.
+ * @return string
+ */
+function sahaj_script_arg( $url, $name ) {
+	$args = sahaj_script_args( $url );
+
+	return isset( $args[ $name ] ) ? (string) $args[ $name ] : '';
+}
 
 /**
  * The `locale` a script URL carries, decoded, or an empty string when it names none.
@@ -199,9 +221,7 @@ sahaj_group( 'A site that ticked languages sends them, its own first' );
  * @return string
  */
 function sahaj_script_locale( $url ) {
-	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
-
-	return isset( $args['locale'] ) ? (string) $args['locale'] : '';
+	return sahaj_script_arg( $url, 'locale' );
 }
 
 /**
@@ -622,16 +642,29 @@ $sahaj_fr = wp_insert_post(
 	)
 );
 
-$sahaj_wpml_trid = function ( $trid, $id ) use ( $sahaj_fr ) {
-	return in_array( (int) $id, array( sahaj_atlas_page_id(), (int) $sahaj_fr ), true ) ? 77 : $trid;
+/*
+ * ⚠ One pair of stubs for the group, reading a map each case reassigns. A second pair layered over
+ * these, at a priority above them, would leave a reader working out which map is in force where.
+ */
+$sahaj_wpml_map  = array(
+	'en' => sahaj_atlas_page_id(),
+	'fr' => $sahaj_fr,
+);
+$sahaj_wpml_trid = function ( $trid, $id ) use ( &$sahaj_wpml_map ) {
+	return in_array( (int) $id, array_map( 'intval', $sahaj_wpml_map ), true ) ? 77 : $trid;
 };
-$sahaj_wpml_set  = function ( $set, $trid ) use ( $sahaj_fr ) {
-	return 77 === $trid
-		? array(
-			'en' => (object) array( 'element_id' => (string) sahaj_atlas_page_id() ),
-			'fr' => (object) array( 'element_id' => (string) $sahaj_fr ),
-		)
-		: $set;
+$sahaj_wpml_set  = function ( $set, $trid ) use ( &$sahaj_wpml_map ) {
+	if ( 77 !== $trid ) {
+		return $set;
+	}
+
+	$out = array();
+
+	foreach ( $sahaj_wpml_map as $language => $page_id ) {
+		$out[ $language ] = (object) array( 'element_id' => (string) $page_id );
+	}
+
+	return $out;
 };
 add_filter( 'wpml_element_trid', $sahaj_wpml_trid, 10, 2 );
 add_filter( 'wpml_get_element_translations', $sahaj_wpml_set, 10, 2 );
@@ -669,19 +702,18 @@ remove_filter( 'page_link', $sahaj_fr_folder, 10 );
  * once on the wire, so one `URLSearchParams` read in the widget returns the pair list. `parse_str()`
  * decodes it the same way, which is why the expected value here is written raw.
  */
-$sahaj_alt_script = sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) );
-parse_str( (string) wp_parse_url( $sahaj_alt_script, PHP_URL_QUERY ), $sahaj_alt_args );
+$sahaj_alt_script = sahaj_atlas_script_url( $sahaj_page );
 
 sahaj_is(
 	'the Atlas page names its translation, and never itself',
 	'fr|' . untrailingslashit( (string) get_permalink( $sahaj_fr ) ),
-	isset( $sahaj_alt_args['alternates'] ) ? $sahaj_alt_args['alternates'] : ''
+	sahaj_script_arg( $sahaj_alt_script, 'alternates' )
 );
 sahaj_ok( 'encoded once, so the pipe reaches the widget as %7C: ' . $sahaj_alt_script, false !== strpos( $sahaj_alt_script, 'alternates=fr%7Chttp' ) );
 sahaj_ok( 'and never twice', false === strpos( $sahaj_alt_script, '%257C' ) );
 
 /**
- * Whether the script URL carries `alternates` at all.
+ * Whether a script URL carries `alternates` at all.
  *
  * ⚠ The key, never the string `alternates=`: `add_query_arg()` spells an empty value as a bare
  * `alternates`, which the widget reads as a list of none and this assertion would miss.
@@ -689,10 +721,8 @@ sahaj_ok( 'and never twice', false === strpos( $sahaj_alt_script, '%257C' ) );
  * @param string $source The embed kind.
  * @return bool
  */
-$sahaj_alt_sent = function ( $source ) {
-	parse_str( (string) wp_parse_url( sahaj_atlas_script_url( array( 'source' => $source, 'map' => true, 'home' => '' ) ), PHP_URL_QUERY ), $args );
-
-	return array_key_exists( 'alternates', $args );
+$sahaj_alt_sent = function ( $source ) use ( $sahaj_page ) {
+	return array_key_exists( 'alternates', sahaj_script_args( sahaj_atlas_script_url( array( 'source' => $source ) + $sahaj_page ) ) );
 };
 
 sahaj_ok( 'an in-content embed names none', ! $sahaj_alt_sent( 'shortcode' ) );
@@ -700,40 +730,16 @@ sahaj_ok( 'an in-content embed names none', ! $sahaj_alt_sent( 'shortcode' ) );
 /**
  * Read `alternates` off the Atlas page's script while WPML reports exactly `$map`.
  *
- * ⚠ Priority 11, above the group's own filters, so each case replaces that map rather than joining
- * it — and both callbacks come off before the next assertion, whatever the case reports.
- *
  * @param array $map Language => page id, the Atlas page included.
  * @return string The raw pair list.
  */
-$sahaj_alt_for = function ( array $map ) {
-	$trid = function ( $value, $id ) {
-		return (int) $id === sahaj_atlas_page_id() ? 78 : $value;
-	};
+$sahaj_alt_for = function ( array $map ) use ( &$sahaj_wpml_map ) {
+	$kept           = $sahaj_wpml_map;
+	$sahaj_wpml_map = $map;
+	$pairs          = sahaj_script_arg( sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) ), 'alternates' );
+	$sahaj_wpml_map = $kept;
 
-	$set = function ( $value, $id ) use ( $map ) {
-		if ( 78 !== $id ) {
-			return $value;
-		}
-
-		$out = array();
-
-		foreach ( $map as $language => $page_id ) {
-			$out[ $language ] = (object) array( 'element_id' => (string) $page_id );
-		}
-
-		return $out;
-	};
-
-	add_filter( 'wpml_element_trid', $trid, 11, 2 );
-	add_filter( 'wpml_get_element_translations', $set, 11, 2 );
-
-	parse_str( (string) wp_parse_url( sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) ), PHP_URL_QUERY ), $args );
-
-	remove_filter( 'wpml_element_trid', $trid, 11 );
-	remove_filter( 'wpml_get_element_translations', $set, 11 );
-
-	return isset( $args['alternates'] ) ? $args['alternates'] : '';
+	return $pairs;
 };
 
 // A language that spells no tag drops its own pair, and no other.
@@ -752,33 +758,38 @@ sahaj_is(
 	$sahaj_alt_for( array( 'en' => sahaj_atlas_page_id(), 'x' => $sahaj_alt_mute, 'fr' => $sahaj_fr ) )
 );
 
-// More translations than the contract carries: the first SAHAJ_ATLAS_MAX_ALTERNATES, and no more.
-$sahaj_alt_many = array( 'en' => sahaj_atlas_page_id(), 'fr' => $sahaj_fr );
+wp_delete_post( $sahaj_alt_mute, true );
 
-foreach ( array( 'de', 'es', 'it', 'nl', 'pl', 'pt', 'ru', 'sv', 'da', 'fi', 'nb', 'cs', 'sk', 'hu', 'ro', 'bg', 'el', 'tr', 'uk', 'hr', 'sl' ) as $sahaj_alt_code ) {
-	$sahaj_alt_many[ $sahaj_alt_code ] = wp_insert_post(
+/*
+ * More translations than the contract carries. The fixture's size comes from the constant, so
+ * raising the cap cannot leave a fixture too small to reach it.
+ */
+$sahaj_alt_extra = array();
+
+foreach ( range( 'a', 'z' ) as $sahaj_alt_letter ) {
+	if ( count( $sahaj_alt_extra ) >= SAHAJ_ATLAS_MAX_ALTERNATES ) {
+		break;
+	}
+
+	$sahaj_alt_extra[ 'q' . $sahaj_alt_letter ] = wp_insert_post(
 		array(
 			'post_type'   => 'page',
 			'post_status' => 'publish',
-			'post_title'  => 'Atlas ' . $sahaj_alt_code,
-			'post_name'   => 'atlas-' . $sahaj_alt_code,
+			'post_title'  => 'Atlas q' . $sahaj_alt_letter,
+			'post_name'   => 'atlas-q' . $sahaj_alt_letter,
 		)
 	);
 }
 
 sahaj_is(
-	'at most the contract\'s twenty pairs, however many translations exist',
+	'at most ' . SAHAJ_ATLAS_MAX_ALTERNATES . ' pairs, however many translations exist',
 	SAHAJ_ATLAS_MAX_ALTERNATES,
-	count( explode( ' ', $sahaj_alt_for( $sahaj_alt_many ) ) )
+	count( explode( ' ', $sahaj_alt_for( array( 'en' => sahaj_atlas_page_id(), 'fr' => $sahaj_fr ) + $sahaj_alt_extra ) ) )
 );
 
-foreach ( $sahaj_alt_many as $sahaj_alt_code => $sahaj_alt_page ) {
-	if ( (int) $sahaj_alt_page !== sahaj_atlas_page_id() && (int) $sahaj_alt_page !== (int) $sahaj_fr ) {
-		wp_delete_post( $sahaj_alt_page, true );
-	}
+foreach ( $sahaj_alt_extra as $sahaj_alt_page ) {
+	wp_delete_post( $sahaj_alt_page, true );
 }
-
-wp_delete_post( $sahaj_alt_mute, true );
 
 $sahaj_fr_query      = isset( $GLOBALS['wp_query'] ) ? $GLOBALS['wp_query'] : null;
 $GLOBALS['wp_query'] = sahaj_query_page( $sahaj_fr );
@@ -821,6 +832,80 @@ wp_delete_post( $sahaj_fr, true );
 
 sahaj_is( 'without the translation plugin, the Atlas page alone', array( sahaj_atlas_page_id() ), sahaj_atlas_page_ids() );
 sahaj_ok( 'and the script names no alternate at all', ! $sahaj_alt_sent( 'page' ) );
+
+// ---------------------------------------------------------------------------------------------
+
+sahaj_group( 'Polylang is asked for a page\'s locale, not for its editable slug' );
+
+/*
+ * ⚠ Polylang has functions where WPML has filters, and a function defined here cannot be taken
+ * away again. So both stubs answer nothing until `$sahaj_pll` holds a map, which leaves every later
+ * group seeing a site with no Polylang, exactly as the groups above it do.
+ *
+ * ⚠ The map is keyed by slug and the locales are held apart, because that is the divergence under
+ * test: a stub whose key already spells the locale would pass either way.
+ */
+$GLOBALS['sahaj_pll']         = array();
+$GLOBALS['sahaj_pll_locales'] = array();
+
+function pll_get_post_translations( $id ) {
+	return $GLOBALS['sahaj_pll'];
+}
+
+function pll_get_post_language( $id, $field = '' ) {
+	return isset( $GLOBALS['sahaj_pll_locales'][ (int) $id ] ) ? $GLOBALS['sahaj_pll_locales'][ (int) $id ] : false;
+}
+
+sahaj_is( 'with no Polylang map, the Atlas page alone', array( sahaj_atlas_page_id() ), sahaj_atlas_page_ids() );
+
+$sahaj_pll_pt = wp_insert_post(
+	array(
+		'post_type'   => 'page',
+		'post_status' => 'publish',
+		'post_title'  => 'Encontrar um curso',
+		'post_name'   => 'encontrar-um-curso',
+	)
+);
+$sahaj_pll_ua = wp_insert_post(
+	array(
+		'post_type'   => 'page',
+		'post_status' => 'publish',
+		'post_title'  => 'Znaity kurs',
+		'post_name'   => 'znaity-kurs',
+	)
+);
+
+/*
+ * ⚠ Two slugs that are not the language: Polylang's own default for `pt_BR` drops the region, and
+ * `ua` is a rename a volunteer can type on the Languages screen while Ukrainian's code is `uk`.
+ * Spelling a pair from the key would publish `pt`, losing the region `locale=` keeps, and `ua`,
+ * which names no language at all — so that page would never be found.
+ */
+$GLOBALS['sahaj_pll']         = array(
+	'en' => sahaj_atlas_page_id(),
+	'pt' => $sahaj_pll_pt,
+	'ua' => $sahaj_pll_ua,
+);
+$GLOBALS['sahaj_pll_locales'] = array(
+	sahaj_atlas_page_id() => 'en_GB',
+	(int) $sahaj_pll_pt   => 'pt_BR',
+	(int) $sahaj_pll_ua   => 'uk_UA',
+);
+
+sahaj_is( 'every translation is an atlas page', array( sahaj_atlas_page_id(), (int) $sahaj_pll_pt, (int) $sahaj_pll_ua ), sahaj_atlas_page_ids() );
+sahaj_is(
+	'and each pair is spelled from the locale, never the slug',
+	'pt-BR|' . untrailingslashit( (string) get_permalink( $sahaj_pll_pt ) ) . ' uk-UA|' . untrailingslashit( (string) get_permalink( $sahaj_pll_ua ) ),
+	sahaj_script_arg( sahaj_atlas_script_url( $sahaj_page ), 'alternates' )
+);
+
+$GLOBALS['sahaj_pll']         = array();
+$GLOBALS['sahaj_pll_locales'] = array();
+
+wp_delete_post( $sahaj_pll_pt, true );
+wp_delete_post( $sahaj_pll_ua, true );
+
+sahaj_ok( 'and the stubs are inert again', ! $sahaj_alt_sent( 'page' ) );
 
 // ---------------------------------------------------------------------------------------------
 

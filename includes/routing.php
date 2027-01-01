@@ -243,14 +243,16 @@ function sahaj_atlas_suppress_canonical_redirect( $redirect ) {
 }
 
 /**
- * The atlas page's own address, which is also the address of the route it opens on: the
+ * An atlas page's own address, which is also the address of the route it opens on. With no id, the
  * translation this request is on, else the Atlas page (`sahaj_atlas_current_page_id()`).
  *
+ * @param int|null $page_id An atlas page, or null for the one this request is on.
  * @return string An absolute URL, or an empty string with no Atlas page.
  */
-function sahaj_atlas_mount_url() {
-	$id = sahaj_atlas_current_page_id();
+function sahaj_atlas_mount_url( $page_id = null ) {
+	$id = null === $page_id ? sahaj_atlas_current_page_id() : (int) $page_id;
 
+	// ⚠ The guard is load-bearing: `get_permalink( 0 )` answers for whatever the global post is.
 	return $id ? (string) get_permalink( $id ) : '';
 }
 
@@ -279,15 +281,14 @@ function sahaj_atlas_page_base() {
  *
  * ⚠ The one composer, which is why `alternates` names a sibling page through it too. SahajCloud
  * keys a page on this spelling, so a trailing slash or a second percent-encoding files the same
- * page twice — once as the page reporting itself, once as the page a sibling named.
+ * page twice — once as the page reporting itself, once as the page a sibling named. The id picks
+ * the page, never a second composer, or the two spellings are free to drift apart.
  *
  * @param int|null $page_id An atlas page, or null for the one this request is on.
  * @return string An absolute URL, or an empty string with no Atlas page.
  */
 function sahaj_atlas_page_url( $page_id = null ) {
-	$url = null === $page_id ? sahaj_atlas_mount_url() : (string) get_permalink( $page_id );
-
-	return sahaj_atlas_encode_url( untrailingslashit( $url ) );
+	return sahaj_atlas_encode_url( untrailingslashit( sahaj_atlas_mount_url( $page_id ) ) );
 }
 
 /**

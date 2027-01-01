@@ -266,11 +266,11 @@ story. Name the function, never a line number: a line number moves with every ed
 
     Each such page also names its siblings, as the script's `alternates`
     (sydevs/SahajAtlasWeb#691), so SahajCloud finds a translated map page before anyone opens it —
-    the translation plugin is the only source here that knows one that early, and the takeover has
-    silenced the SEO plugin that would otherwise print its hreflang rows. The language is the
-    translation plugin's own map key, spelled by `sahaj_atlas_locale_tag()`, the rule `locale=`
-    takes too; the address is `sahaj_atlas_page_url()`, the one spelling SahajCloud keys that page
-    on. The pairs go in raw: `add_query_arg()` adds no encoding, so `rawurlencode_deep()` is the one
+    the translation plugin is the only source here that knows one that early, and the page's own
+    hreflang rows are SahajCloud's answer, which names only pages it already knows. The language is
+    each plugin's own spelling for hreflang, Polylang's locale and WPML's language code, through
+    `sahaj_atlas_locale_tag()`, the rule `locale=` takes too; the address is
+    `sahaj_atlas_page_url()`, the one spelling SahajCloud keys that page on. The pairs go in raw: `add_query_arg()` adds no encoding, so `rawurlencode_deep()` is the one
     encode the value takes. See `sahaj_atlas_page_translations()` in `includes/page.php`, and
     `sahaj_atlas_script_url()` in `includes/embed.php`.
 32. One list of languages serves the script and the SEO head. With languages ticked, the widget
