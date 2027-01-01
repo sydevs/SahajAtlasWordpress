@@ -270,8 +270,10 @@ story. Name the function, never a line number: a line number moves with every ed
     hreflang rows are SahajCloud's answer, which names only pages it already knows. The language is
     each plugin's own spelling for hreflang, Polylang's locale and WPML's language code, through
     `sahaj_atlas_locale_tag()`, the rule `locale=` takes too; the address is
-    `sahaj_atlas_page_url()`, the one spelling SahajCloud keys that page on. The pairs go in raw: `add_query_arg()` adds no encoding, so `rawurlencode_deep()` is the one
-    encode the value takes. See `sahaj_atlas_page_translations()` in `includes/page.php`, and
+    `sahaj_atlas_page_url()`, the one spelling SahajCloud keys that page on. The separators go in
+    raw, because `add_query_arg()` adds no encoding and `rawurlencode_deep()` is the one encode the
+    value takes. The Atlas page is named only while it is published, which that list filters for
+    every page but it. See `sahaj_atlas_page_translations()` in `includes/page.php`, and
     `sahaj_atlas_script_url()` in `includes/embed.php`.
 32. One list of languages serves the script and the SEO head. With languages ticked, the widget
     opens in the first one the script lists, so the head is fetched in it and cached under it.

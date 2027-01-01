@@ -449,9 +449,9 @@ function sahaj_atlas_script_url( $embed ) {
 	 * ⚠ The `hreflang` rows the widget also reads out of the head can never do this job: on an atlas
 	 * page those are SahajCloud's own answer, which names only pages SahajCloud already knows.
 	 *
-	 * ⚠ Raw pairs, never pre-encoded: `add_query_arg()` adds no encoding of its own, so
-	 * `rawurlencode_deep()` below is the one encode the value takes and `|` reaches the widget as
-	 * `%7C`. Encoding here would ship it as `%257C`.
+	 * ⚠ The separators go in raw: `add_query_arg()` adds no encoding of its own, so
+	 * `rawurlencode_deep()` below is the one encode they take and `|` reaches the widget as `%7C`.
+	 * Encoding a pair here would ship it as `%257C`.
 	 */
 	if ( 'page' === $embed['source'] ) {
 		$mount      = sahaj_atlas_current_page_id();
@@ -459,8 +459,10 @@ function sahaj_atlas_script_url( $embed ) {
 
 		foreach ( sahaj_atlas_page_translations() as $page_id => $language ) {
 			// The page being rendered is the mount the report already names, not an alternate of
-			// itself.
-			if ( $page_id === $mount ) {
+			// itself. ⚠ And the status, which that list filters for every page but the Atlas page
+			// itself — `sahaj_atlas_page_is_healthy()` is where an unpublished one is reported, and
+			// naming it here would nominate an address a crawler is served a 404 for.
+			if ( $page_id === $mount || 'publish' !== get_post_status( $page_id ) ) {
 				continue;
 			}
 

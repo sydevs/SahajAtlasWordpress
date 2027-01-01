@@ -805,6 +805,30 @@ sahaj_is(
 	isset( $sahaj_fr_args['alternates'] ) ? $sahaj_fr_args['alternates'] : ''
 );
 
+/*
+ * ⚠ The Atlas page is in the list whatever its status, so `sahaj_atlas_is_atlas_page()` still
+ * answers for it and diagnostics can report it. A translation must not name it while it is a draft.
+ */
+wp_update_post(
+	array(
+		'ID'          => sahaj_atlas_page_id(),
+		'post_status' => 'draft',
+	)
+);
+
+sahaj_ok(
+	'and an unpublished one is named by nobody',
+	'' === sahaj_script_arg( sahaj_atlas_script_url( $sahaj_page ), 'alternates' )
+);
+sahaj_ok( 'while it is still an atlas page', sahaj_atlas_is_atlas_page( sahaj_atlas_page_id() ) );
+
+wp_update_post(
+	array(
+		'ID'          => sahaj_atlas_page_id(),
+		'post_status' => 'publish',
+	)
+);
+
 $GLOBALS['wp_query'] = $sahaj_fr_query;
 
 /*
