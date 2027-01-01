@@ -8,6 +8,14 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * The most `<hreflang>|<url>` pairs the script's `alternates` carries.
+ *
+ * ⚠ The contract's own bound (`docs/embedding.md`, "Naming your pages in other languages"): the
+ * widget reports the first 20 it can use, so a longer list only lengthens every page's URL.
+ */
+define( 'SAHAJ_ATLAS_MAX_ALTERNATES', 20 );
+
+/**
  * The embed chosen for this request, or null. Shape: array{map:bool, home:string, source:string}.
  *
  * @var array|null
@@ -433,16 +441,78 @@ function sahaj_atlas_script_url( $embed ) {
 		$args['locale'] = implode( ',', $locales );
 	}
 
+	/*
+	 * ⚠ `alternates` names this site's own map pages in its other languages, so SahajCloud finds
+	 * each before a visitor opens it (sydevs/SahajAtlasWeb#691). The translation plugin is the only
+	 * source here that knows a page that early, and the widget reports what it is given.
+	 *
+	 * ⚠ Not redundant beside the `hreflang` rows the widget also reads out of the head: on an atlas
+	 * page those are SahajCloud's own answer, naming only pages it already knows, and
+	 * `sahaj_atlas_seo_suppress_others()` silenced Yoast — which usually prints them — to emit it.
+	 *
+	 * ⚠ Raw pairs, never pre-encoded: `add_query_arg()` adds no encoding of its own, so
+	 * `rawurlencode_deep()` below is the one encode the value takes and `|` reaches the widget as
+	 * `%7C`. Encoding here would ship it as `%257C`.
+	 */
+	if ( 'page' === $embed['source'] ) {
+		$mount      = sahaj_atlas_current_page_id();
+		$alternates = array();
+
+		foreach ( sahaj_atlas_page_translations() as $page_id => $language ) {
+			$tag = sahaj_atlas_locale_tag( $language );
+
+			// The page being rendered is the mount the report already names, not an alternate of
+			// itself. A language that spells no tag drops its own pair and no other.
+			if ( $page_id === $mount || '' === $tag ) {
+				continue;
+			}
+
+			$alternates[] = $tag . '|' . sahaj_atlas_page_url( $page_id );
+
+			if ( count( $alternates ) === SAHAJ_ATLAS_MAX_ALTERNATES ) {
+				break;
+			}
+		}
+
+		if ( $alternates ) {
+			$args['alternates'] = implode( ' ', $alternates );
+		}
+	}
+
 	return add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js' );
 }
 
 /**
- * The language this request renders in, as the BCP 47 tag the widget and SahajCloud both read.
+ * A WordPress locale, or a translation plugin's language, as the BCP 47 tag the widget and
+ * SahajCloud both read.
  *
- * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`. SahajCloud
- * writes them as `en-AU` or `pt-BR`. Neither reader needs an exact match: the widget's
- * `preferredLocale()` (SahajAtlasWeb `src/config/i18n-options.ts`) falls back to the bare
- * language, and `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
+ * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`; Polylang
+ * names a language by its slug and WPML by its code, `fr` or `pt-br`. SahajCloud writes them as
+ * `en-AU` or `pt-BR`. No reader needs an exact match: the widget's `matchLocale()`
+ * (SahajAtlasWeb `src/lib/shape/locale.ts`) resolves a tag to the offered language nearest it, and
+ * `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
+ *
+ * ⚠ Refuse a value with no language subtag to read — `default`, `x` — rather than split it. The
+ * SEO fetch would spend a round trip on it, and the widget would pin English over the page's
+ * `<html lang>`. The trailing `(?:-|$)` keeps a two-letter variant out of the region group, so
+ * `be_tarask` asks for `be`, not `be-TA` (#80).
+ *
+ * @param string $locale A WordPress locale, or a language a translation plugin named.
+ * @return string
+ */
+function sahaj_atlas_locale_tag( $locale ) {
+	$locale = str_replace( '_', '-', (string) $locale );
+
+	if ( ! preg_match( '/^([a-z]{2,3})(?:-([A-Za-z]{2}))?(?:-|$)/', $locale, $parts ) ) {
+		return '';
+	}
+
+	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly.
+	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
+}
+
+/**
+ * The language this request renders in, as that same tag.
  *
  * ⚠ `determine_locale()`, not `get_locale()`: WPML, Polylang and TranslatePress switch it per
  * request, and core's own `<html lang>` falls back to it.
@@ -450,18 +520,7 @@ function sahaj_atlas_script_url( $embed ) {
  * @return string
  */
 function sahaj_atlas_locale() {
-	$locale = str_replace( '_', '-', (string) determine_locale() );
-
-	// ⚠ Refuse a value with no language subtag to read — `default`, `x` — rather than split it. The
-	// SEO fetch would spend a round trip on it, and the widget would pin English over the page's
-	// `<html lang>`. The trailing `(?:-|$)` keeps a two-letter variant out of the region group, so
-	// `be_tarask` asks for `be`, not `be-TA` (#80).
-	if ( ! preg_match( '/^([a-z]{2,3})(?:-([A-Za-z]{2}))?(?:-|$)/', $locale, $parts ) ) {
-		return '';
-	}
-
-	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly.
-	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
+	return sahaj_atlas_locale_tag( determine_locale() );
 }
 
 /**
