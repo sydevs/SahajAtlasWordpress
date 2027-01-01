@@ -39,8 +39,10 @@ function sahaj_atlas_resolve_and_enqueue() {
 		return;
 	}
 
+	$editing = sahaj_atlas_bb_editing();
+
 	// Ahead of the resolve: a module dragged onto a page with no atlas yet needs it too.
-	if ( sahaj_atlas_bb_editing() ) {
+	if ( $editing ) {
 		wp_enqueue_style( 'sahaj-atlas-editor-style' );
 	}
 
@@ -56,7 +58,7 @@ function sahaj_atlas_resolve_and_enqueue() {
 	 * `sahaj_atlas_editor_placeholder()`. The Atlas page is excluded on purpose: the widget there is
 	 * the page, and that behaviour predates this guard.
 	 */
-	if ( 'page' !== $active['source'] && sahaj_atlas_bb_editing() ) {
+	if ( 'page' !== $active['source'] && $editing ) {
 		return;
 	}
 
@@ -237,7 +239,7 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 	return array(
 		'map'    => (bool) $map,
 		'home'   => $home,
-		'locale' => sahaj_atlas_locale_list( isset( $attrs['locale'] ) ? $attrs['locale'] : '' ),
+		'locale' => isset( $attrs['locale'] ) ? sahaj_atlas_locale_list( (string) $attrs['locale'] ) : '',
 		'source' => $source,
 	);
 }
@@ -245,17 +247,17 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 /**
  * The languages a volunteer typed for one embed, as the widget's `locale` lists them: `de,fr,pt-BR`.
  *
- * A space separates as well as a comma, and WordPress's own `pt_BR` is read as `pt-BR`. Anything
- * that is no language tag is dropped. Nothing checks the rest against the languages SahajCloud
- * publishes: the widget skips one it does not know.
+ * Whatever stands between two tags separates them: a space, a semicolon, an Arabic comma.
+ * WordPress's own `pt_BR` is read as `pt-BR`, and a word that is no tag is dropped. Nothing checks
+ * the rest against the languages SahajCloud publishes: the widget skips one it does not know.
  *
- * @param mixed $value The attribute as it came.
+ * @param string $value The attribute as it came.
  * @return string Empty when it names no language.
  */
 function sahaj_atlas_locale_list( $value ) {
-	$tags = preg_split( '/[\s,]+/', str_replace( '_', '-', is_string( $value ) ? $value : '' ) );
+	$tags = preg_split( '/[^a-z0-9-]+/i', str_replace( '_', '-', $value ) );
 
-	return implode( ',', array_unique( preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/iD', $tags ) ) );
+	return implode( ',', array_unique( preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i', $tags ) ) );
 }
 
 /**
