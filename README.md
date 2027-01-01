@@ -74,23 +74,20 @@ starting point changes. Your Atlas page's own address is the address of that pla
 spelling the place out (`/your-atlas-page/gb`) redirects to the page. The world list is at
 `/your-atlas-page/world`.
 
-## 4. Offer several languages (optional)
+## 4. Offer English as well (optional)
 
-By default the atlas speaks your site's language, and visitors cannot change it. If your site is
-read in more than one language, you can let visitors choose:
+The atlas speaks the language of the page it is on, and visitors cannot change it. If your site has
+pages in other languages, you can let those visitors switch the atlas to English:
 
-1. Go to **Settings → Sahaj Atlas**. Under **Languages in the map**, tick each language the atlas
-   should offer. Each is written in its own language, then in yours. Type in **Filter languages**
-   to find one quickly.
+1. Go to **Settings → Sahaj Atlas**. Under **Languages**, tick **Also offer the atlas in English**.
 2. Press **Save Changes**.
 
-With two or more ticked, the atlas shows a language button. It opens in your site's language when
-that is one of them, and otherwise in the first one Sahaj Atlas lists of those you ticked. A visitor's choice lasts until
-they leave the page. With one ticked, the atlas speaks only that language. To go back to your site's
-language alone, untick them all and save.
+A French page then opens its atlas in French, with a language button that offers English. An English
+page shows no button, as there is nothing to switch to. A visitor's choice lasts until they leave
+the page.
 
-The list is the languages Sahaj Atlas speaks, so it needs your API key saved first. When it cannot
-be loaded, the row says so and keeps the languages you ticked before.
+This covers your Atlas page and every atlas inside your other pages. To offer different languages
+in one of those, see [`locale`](#the-shortcode) below.
 
 ---
 
@@ -113,6 +110,7 @@ shortcode is the way in for every other builder.
 | The classes in your city, as a list without a map | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london"]` |
 | One class | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london/1234"]` |
 | One class's sign-up form | `[sahaj_atlas map="false" home="https://sahajatlas.com/gb/london/1234/register"]` |
+| The map, in German, French or Italian | `[sahaj_atlas locale="de,fr,it"]` |
 
 **`home`** is where it opens. Find the place or class on [sahajatlas.com](https://sahajatlas.com),
 copy the address from your browser, and paste it between the quotes. The number at the end of a
@@ -121,6 +119,12 @@ class address (`1234` above) is only an example — use your own class's address
 as `home="https://sahajatlas.com/gb"`.
 
 **`map="false"`** shows a list, without the map. Leave it out to show the map.
+
+**`locale`** lists the languages this atlas offers, as codes with a comma between them. With two or
+more, visitors get a language button. The atlas opens in your page's language when that is one of
+them, and in the first one otherwise. With one, the atlas speaks only that language. It replaces
+the **Languages** setting for this atlas, so add `en` if you want English too. A language Sahaj
+Atlas does not speak is skipped. Leave it out to follow your settings.
 
 **How it fits on your page.** The atlas takes the full width of the column it sits in, and is as
 tall as what it shows: a heading, then the classes beside a map in a wide column, or below a strip
@@ -142,12 +146,13 @@ In the block editor, add the **Sahaj Atlas** block. In the block's settings pane
 
 - **Open at** is the same as `home` above. Paste an address from sahajatlas.com.
 - **Show the map** is on unless you turn it off, the same as leaving out `map="false"`.
+- **Languages** is the same as `locale` above.
 
 ### Beaver Builder
 
 Open a page in Beaver Builder, add a module, and pick **Sahaj Atlas** — it is in its own "Sahaj
-Atlas" group in the module panel. Its two settings are the same two as the block's: **Open
-at** and **Show the map**.
+Atlas" group in the module panel. Its three settings are the block's: **Open at**, **Show the
+map** and **Languages**.
 
 While you are in the builder you see a placeholder saying what the atlas will show, not the map
 itself. Save the page and view it to see the real thing.

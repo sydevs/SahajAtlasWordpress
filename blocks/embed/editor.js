@@ -53,6 +53,14 @@
 							onChange: function ( value ) {
 								props.setAttributes( { map: value } );
 							}
+						} ),
+						el( components.TextControl, {
+							label: __( 'Languages (optional)', 'sahaj-atlas' ),
+							help: __( 'Language codes with a comma between them, such as de, fr, en. With two or more, visitors get a language button. Leave empty to follow your site\'s setting.', 'sahaj-atlas' ),
+							value: attributes.locale,
+							onChange: function ( value ) {
+								props.setAttributes( { locale: value } );
+							}
 						} )
 					)
 				),

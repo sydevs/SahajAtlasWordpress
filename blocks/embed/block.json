@@ -15,9 +15,10 @@
     "align": ["wide", "full"]
   },
   "attributes": {
-    "map":   { "type": "boolean", "default": true },
-    "home":  { "type": "string",  "default": "" },
-    "atlas": { "type": "string",  "default": "" }
+    "map":    { "type": "boolean", "default": true },
+    "home":   { "type": "string",  "default": "" },
+    "locale": { "type": "string",  "default": "" },
+    "atlas":  { "type": "string",  "default": "" }
   },
   "editorScript": "sahaj-atlas-editor",
   "editorStyle": "sahaj-atlas-editor-style",

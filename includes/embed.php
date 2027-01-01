@@ -232,8 +232,25 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 	return array(
 		'map'    => (bool) $map,
 		'home'   => $home,
+		'locale' => sahaj_atlas_locale_list( isset( $attrs['locale'] ) ? $attrs['locale'] : '' ),
 		'source' => $source,
 	);
+}
+
+/**
+ * The languages a volunteer typed for one embed, as the widget's `locale` lists them: `de,fr,pt-BR`.
+ *
+ * A space separates as well as a comma, and WordPress's own `pt_BR` is read as `pt-BR`. Anything
+ * that is no language tag is dropped. Nothing checks the rest against the languages SahajCloud
+ * publishes: the widget skips one it does not know.
+ *
+ * @param mixed $value The attribute as it came.
+ * @return string Empty when it names no language.
+ */
+function sahaj_atlas_locale_list( $value ) {
+	$tags = preg_split( '/[\s,]+/', str_replace( '_', '-', is_string( $value ) ? $value : '' ) );
+
+	return implode( ',', array_unique( preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/iD', $tags ) ) );
 }
 
 /**
@@ -422,18 +439,41 @@ function sahaj_atlas_script_url( $embed ) {
 	}
 
 	/*
-	 * ⚠ Send WordPress's locale, or the languages the site ticked, rather than leave the widget to
-	 * read `<html lang>`, which a theme may hard-code or omit while the SEO tags above the map follow
-	 * `sahaj_atlas_seo_locale()`. The widget lets a `?locale=` in the page's URL outrank this only
-	 * when it names a listed language.
+	 * ⚠ Send a language rather than leave the widget to read `<html lang>`, which a theme may
+	 * hard-code or omit while the SEO tags above the map follow `sahaj_atlas_locale()`. The widget
+	 * lets a `?locale=` in the page's URL outrank this only when it names a listed language.
 	 */
-	$locales = sahaj_atlas_page_locales();
+	$locale = sahaj_atlas_script_locale( $embed );
 
-	if ( $locales ) {
-		$args['locale'] = implode( ',', $locales );
+	if ( '' !== $locale ) {
+		$args['locale'] = $locale;
 	}
 
 	return add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js' );
+}
+
+/**
+ * The script's `locale`: the embed's own languages, else the page's, with English after it when the
+ * site offers that. The widget shows a language button when the list names two it speaks.
+ *
+ * ⚠ The page's own language leads. The widget opens in the first listed when `<html lang>` names
+ * none of them, and the Atlas page's SEO head is written in `sahaj_atlas_locale()`.
+ *
+ * @param array $embed The resolved embed.
+ * @return string Empty when there is no language to send, and `<html lang>` then decides.
+ */
+function sahaj_atlas_script_locale( $embed ) {
+	if ( ! empty( $embed['locale'] ) ) {
+		return $embed['locale'];
+	}
+
+	$own = sahaj_atlas_locale();
+
+	if ( '' === $own || 'en' === explode( '-', $own )[0] || ! sahaj_atlas_option_ticked( SAHAJ_ATLAS_OPTION_ENGLISH ) ) {
+		return $own;
+	}
+
+	return $own . ',en';
 }
 
 /**
@@ -640,9 +680,8 @@ function sahaj_atlas_api_key() {
 /**
  * One authenticated read of SahajCloud, decoded.
  *
- * ⚠ Four readers share this — the client record, the SEO head, the sitemap and the published
- * languages — so the key header and what counts as a transport failure are settled in one place. A
- * transport failure answers status 0, and says nothing about the key: a caller that caches a
+ * ⚠ Three readers share this — the client record, the SEO head and the sitemap — so the key header
+ * and what counts as a transport failure are settled in one place. A transport failure answers status 0, and says nothing about the key: a caller that caches a
  * refusal must not cache that one.
  *
  * @param string $url     The URL to read, query and all.

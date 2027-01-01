@@ -26,9 +26,10 @@ function sahaj_atlas_register_shortcode() {
 function sahaj_atlas_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
-			'map'   => 'true',
-			'home'  => '',
-			'atlas' => '',
+			'map'    => 'true',
+			'home'   => '',
+			'locale' => '',
+			'atlas'  => '',
 		),
 		is_array( $atts ) ? $atts : array(),
 		'sahaj_atlas'

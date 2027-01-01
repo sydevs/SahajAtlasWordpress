@@ -124,7 +124,7 @@ needed on the Atlas page.
 
 Beaver Builder has a module of its own. Add a module to any page and pick "Sahaj Atlas", in its own
 group in the module panel. Its three settings match the shortcode's: where it opens, whether to
-show the map, and the shape. Inside the builder you see a placeholder instead of the map; save the
+show the map, and its languages. Inside the builder you see a placeholder instead of the map; save the
 page and view it to see the atlas. Every other builder uses the shortcode.
 
 = Can the Atlas page open at my country? =
@@ -156,14 +156,14 @@ so an upgrade changes no page.
 
 = Can visitors choose the atlas's language? =
 
-Yes: tick the languages you want under "Languages in the map" in Settings → Sahaj Atlas, and save.
-With two or more ticked, the atlas shows a language button. It opens in your site's language when
-that is one of them, and in the first language of the list otherwise. A visitor's choice lasts
-until they leave the page. With one ticked, the atlas speaks only that language.
+Yes. The atlas speaks the language of the page it is on. Tick "Also offer the atlas in English"
+under Settings → Sahaj Atlas and save, and a page in any other language gets a language button that
+switches its atlas to English. It is off until you tick it, so an upgrade changes no page.
 
-The list is the languages Sahaj Atlas speaks, each written in its own language, so it needs your
-API key to be saved first. Untick every box and save, and the atlas follows your site's language
-alone, with no button. It is off until you tick a box, so an upgrade changes no page.
+To offer other languages in one atlas inside a page, list their codes:
+`[sahaj_atlas locale="de,fr,it"]`, or "Languages" in the block's or the Beaver Builder module's
+settings. That list replaces the setting for that atlas. A visitor's choice lasts until they leave
+the page.
 
 == Changelog ==
 

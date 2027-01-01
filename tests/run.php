@@ -182,64 +182,78 @@ foreach ( $sahaj_tags as $sahaj_wp => $sahaj_tag ) {
 
 // ---------------------------------------------------------------------------------------------
 
-sahaj_group( 'A site that ticked languages sends them, its own first' );
+sahaj_group( 'The script lists the embed\'s languages, else the page\'s own and the English a site offers' );
 
 /**
- * The `locale` a script URL carries, decoded, or an empty string when it names none.
+ * The `locale` an embed's script carries on a page WordPress renders in `$wp`, decoded, or an empty
+ * string when it names none.
  *
- * @param string $url A script URL.
+ * @param string $wp    A WordPress locale, such as `nl_NL`.
+ * @param array  $attrs The embed's attributes, as a volunteer wrote them.
  * @return string
  */
-function sahaj_script_locale( $url ) {
+function sahaj_script_locale_in( $wp, $attrs = array() ) {
+	$url = sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', sahaj_atlas_normalize_attrs( $attrs, 'shortcode' ) );
+
 	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
 
 	return isset( $args['locale'] ) ? (string) $args['locale'] : '';
 }
 
-/**
- * The `locale` the Atlas page's script carries on a site WordPress renders in `$wp`.
- *
- * @param string $wp A WordPress locale, such as `nl_NL`.
- * @return string
- */
-function sahaj_script_locale_in( $wp ) {
-	return sahaj_script_locale( sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', array( 'map' => true, 'home' => '', 'source' => 'page' ) ) );
-}
-
-// Each row: the boxes ticked in SahajCloud's order (null: none), what WordPress renders in, and the
-// script's `locale`. The language WordPress means is found as the widget finds it: the exact tag,
-// then its bare language, then another region of it.
+// Each row: whether the site offers English, what WordPress renders in, the embed's own `locale`,
+// and the script's.
 foreach (
 	array(
-		array( 'with nothing ticked, the script carries the site language alone', null, 'nl_NL', 'nl-NL' ),
-		array( 'a ticked WordPress language comes first, the rest keeping their order', array( 'en', 'de', 'nl', 'fr' ), 'nl_NL', 'nl,en,de,fr' ),
-		array( 'whatever the region WordPress spells it with', array( 'en', 'de', 'nl', 'fr' ), 'de_DE_formal', 'de,en,nl,fr' ),
-		array( 'and when it already leads, nothing moves', array( 'en', 'de', 'nl', 'fr' ), 'en_US', 'en,de,nl,fr' ),
-		array( 'a WordPress language that is not ticked leaves SahajCloud\'s order alone', array( 'en', 'de', 'nl', 'fr' ), 'pt_BR', 'en,de,nl,fr' ),
-		array( 'and so does one with no language to read', array( 'en', 'de', 'nl', 'fr' ), 'default', 'en,de,nl,fr' ),
-		array( 'a regional tag WordPress spells exactly comes first', array( 'en', 'pt-BR' ), 'pt_BR', 'pt-BR,en' ),
-		array( 'and so does another region of that language', array( 'en', 'pt-BR' ), 'pt_PT', 'pt-BR,en' ),
-		array( 'an exact tag outranks its bare language', array( 'fr', 'en-AU', 'en' ), 'en_AU', 'en-AU,fr,en' ),
-		array( 'which outranks another region of it', array( 'fr', 'en-AU', 'en' ), 'en_US', 'en,fr,en-AU' ),
-	) as list( $sahaj_label, $sahaj_ticked, $sahaj_wp, $sahaj_expected )
+		array( 'with the box unticked, the page\'s language alone', '', 'nl_NL', '', 'nl-NL' ),
+		array( 'ticked, English follows it', '1', 'nl_NL', '', 'nl-NL,en' ),
+		array( 'an English page lists English once, whatever its region', '1', 'en_AU', '', 'en-AU' ),
+		array( 'a page with no language to read still sends none', '1', 'default', '', '' ),
+		array( 'an embed\'s own languages replace the page\'s, in the order typed', '', 'nl_NL', 'de,fr,it', 'de,fr,it' ),
+		array( 'and the site\'s English with it', '1', 'nl_NL', 'de,fr', 'de,fr' ),
+		array( 'one language pins the embed to it', '1', 'nl_NL', 'fr', 'fr' ),
+		array( 'spaces, WordPress\'s own spelling and a repeat are forgiven', '', 'nl_NL', ' pt_BR, fr  de,fr, ', 'pt-BR,fr,de' ),
+		array( 'what is no language tag is dropped', '', 'nl_NL', 'de,English,<b>,x,fr&key=1', 'de' ),
+		array( 'and an embed left with none follows the site', '1', 'nl_NL', 'English', 'nl-NL,en' ),
+	) as list( $sahaj_label, $sahaj_english, $sahaj_wp, $sahaj_typed, $sahaj_expected )
 ) {
-	update_option( SAHAJ_ATLAS_OPTION_LOCALES, null === $sahaj_ticked ? array() : $sahaj_ticked );
-	sahaj_is( $sahaj_label, $sahaj_expected, sahaj_script_locale_in( $sahaj_wp ) );
+	update_option( SAHAJ_ATLAS_OPTION_ENGLISH, $sahaj_english );
+	sahaj_is( $sahaj_label, $sahaj_expected, sahaj_script_locale_in( $sahaj_wp, array( 'locale' => $sahaj_typed ) ) );
 }
 
-// One ticked language is a list of one: it pins the atlas to it, whatever WordPress renders in.
-update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'fr' ) );
+update_option( SAHAJ_ATLAS_OPTION_ENGLISH, '1' );
 
-sahaj_is( 'one ticked language is the whole of what the script says', 'fr', sahaj_script_locale_in( 'en_US' ) );
-sahaj_ok(
-	'on an in-content embed too',
-	'fr' === sahaj_script_locale( sahaj_atlas_script_url( array( 'map' => false, 'home' => '', 'source' => 'shortcode' ) ) )
+sahaj_is(
+	'the Atlas page offers English too',
+	'nl-NL,en',
+	sahaj_with_filter( 'determine_locale', 'nl_NL', 'sahaj_atlas_script_locale', $sahaj_page )
 );
-sahaj_is( 'in one parameter, not repeated', 1, substr_count( sahaj_atlas_script_url( $sahaj_page ), 'locale=' ) );
 
-update_option( SAHAJ_ATLAS_OPTION_LOCALES, array() );
+sahaj_is(
+	'a shortcode in the content carries its languages',
+	'de,fr',
+	sahaj_atlas_embed_from_shortcode( '[sahaj_atlas locale="de,fr"]' )['locale']
+);
 
-sahaj_is( 'and unticked again, the site language is all it sends', 'nl-NL', sahaj_script_locale_in( 'nl_NL' ) );
+// ⚠ `shortcode_atts()` and the block's schema each drop an attribute they do not declare. The scan
+// above reads past the first, so a page builder's shortcode alone would lose its languages.
+$sahaj_kept = array();
+$sahaj_keep = static function ( $atts ) use ( &$sahaj_kept ) {
+	$sahaj_kept = $atts;
+
+	return $atts;
+};
+
+add_filter( 'shortcode_atts_sahaj_atlas', $sahaj_keep );
+sahaj_atlas_shortcode( array( 'locale' => 'de,fr' ) );
+remove_filter( 'shortcode_atts_sahaj_atlas', $sahaj_keep );
+
+sahaj_is( 'and so does one only a page builder renders', 'de,fr', isset( $sahaj_kept['locale'] ) ? $sahaj_kept['locale'] : null );
+sahaj_ok(
+	'and the block declares the attribute',
+	isset( json_decode( (string) file_get_contents( SAHAJ_ATLAS_DIR . 'blocks/embed/block.json' ), true )['attributes']['locale'] )
+);
+
+update_option( SAHAJ_ATLAS_OPTION_ENGLISH, '' );
 
 // ---------------------------------------------------------------------------------------------
 
@@ -948,7 +962,6 @@ require __DIR__ . '/seo.php';
 require __DIR__ . '/i18n.php';
 require __DIR__ . '/start.php';
 require __DIR__ . '/home.php';
-require __DIR__ . '/languages.php';
 require __DIR__ . '/diagnostics.php';
 
 // ---------------------------------------------------------------------------------------------
