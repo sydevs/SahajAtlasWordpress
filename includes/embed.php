@@ -473,7 +473,11 @@ function sahaj_atlas_script_url( $embed ) {
 				continue;
 			}
 
-			$alternates[] = $tag . '|' . sahaj_atlas_page_url( $page_id );
+			// ⚠ The permalink as that page will report itself, trailing slash and all, never
+			// `sahaj_atlas_page_url()`'s bare spelling: `POST /api/clients/report` keys a trailing
+			// slash as another page, and outside path routing the widget passes a named page's path
+			// through while the page itself files `window.location.pathname`.
+			$alternates[] = $tag . '|' . sahaj_atlas_encode_url( sahaj_atlas_mount_url( $page_id ) );
 
 			if ( count( $alternates ) === SAHAJ_ATLAS_MAX_ALTERNATES ) {
 				break;

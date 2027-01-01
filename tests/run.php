@@ -706,11 +706,22 @@ $sahaj_alt_script = sahaj_atlas_script_url( $sahaj_page );
 
 sahaj_is(
 	'the Atlas page names its translation, and never itself',
-	'fr|' . untrailingslashit( (string) get_permalink( $sahaj_fr ) ),
+	'fr|' . get_permalink( $sahaj_fr ),
 	sahaj_script_arg( $sahaj_alt_script, 'alternates' )
 );
 sahaj_ok( 'encoded once, so the pipe reaches the widget as %7C: ' . $sahaj_alt_script, false !== strpos( $sahaj_alt_script, 'alternates=fr%7Chttp' ) );
 sahaj_ok( 'and never twice', false === strpos( $sahaj_alt_script, '%257C' ) );
+
+/*
+ * ⚠ The report endpoint keys a trailing slash as another page, and the named page's own report
+ * carries its `window.location.pathname`. So a pair keeps the slash the SEO request's `page` drops,
+ * and the two spellings of one page differ on purpose.
+ */
+sahaj_ok(
+	'a pair keeps the trailing slash the page itself will report',
+	'/' === substr( sahaj_script_arg( $sahaj_alt_script, 'alternates' ), -1 )
+);
+sahaj_ok( 'which the SEO request drops', '/' !== substr( sahaj_atlas_page_url(), -1 ) );
 
 /**
  * Whether a script URL carries `alternates` at all.
@@ -754,7 +765,7 @@ $sahaj_alt_mute = wp_insert_post(
 
 sahaj_is(
 	'a language that spells no tag costs only its own pair',
-	'fr|' . untrailingslashit( (string) get_permalink( $sahaj_fr ) ),
+	'fr|' . get_permalink( $sahaj_fr ),
 	$sahaj_alt_for( array( 'en' => sahaj_atlas_page_id(), 'x' => $sahaj_alt_mute, 'fr' => $sahaj_fr ) )
 );
 
@@ -801,7 +812,7 @@ sahaj_is( 'and the script sends it', '/trouver-un-cours', isset( $sahaj_fr_args[
 sahaj_is( 'the SEO request names the translation', untrailingslashit( (string) get_permalink( $sahaj_fr ) ), sahaj_atlas_page_url() );
 sahaj_is(
 	'and its alternate is the page it was translated from',
-	'en|' . untrailingslashit( (string) get_permalink( sahaj_atlas_page_id() ) ),
+	'en|' . get_permalink( sahaj_atlas_page_id() ),
 	isset( $sahaj_fr_args['alternates'] ) ? $sahaj_fr_args['alternates'] : ''
 );
 
@@ -919,7 +930,7 @@ $GLOBALS['sahaj_pll_locales'] = array(
 sahaj_is( 'every translation is an atlas page', array( sahaj_atlas_page_id(), (int) $sahaj_pll_pt, (int) $sahaj_pll_ua ), sahaj_atlas_page_ids() );
 sahaj_is(
 	'and each pair is spelled from the locale, never the slug',
-	'pt-BR|' . untrailingslashit( (string) get_permalink( $sahaj_pll_pt ) ) . ' uk-UA|' . untrailingslashit( (string) get_permalink( $sahaj_pll_ua ) ),
+	'pt-BR|' . get_permalink( $sahaj_pll_pt ) . ' uk-UA|' . get_permalink( $sahaj_pll_ua ),
 	sahaj_script_arg( sahaj_atlas_script_url( $sahaj_page ), 'alternates' )
 );
 

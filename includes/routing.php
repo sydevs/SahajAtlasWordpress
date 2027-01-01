@@ -273,22 +273,20 @@ function sahaj_atlas_page_base() {
 }
 
 /**
- * An atlas page's bare address, as the SEO request names it (`page`): the page's address with no
+ * The page's own bare address, as the SEO request names it (`page`): the page's address with no
  * trailing slash, which SahajCloud compares however that slash is spelled. Never a route.
  *
  * SahajCloud reads which of its pages is asking from it, and so which view this page's bare address
  * shows (sydevs/SahajAtlasWeb#667, 3A).
  *
- * ⚠ The one composer, which is why `alternates` names a sibling page through it too. SahajCloud
- * keys a page on this spelling, so a trailing slash or a second percent-encoding files the same
- * page twice — once as the page reporting itself, once as the page a sibling named. The id picks
- * the page, never a second composer, or the two spellings are free to drift apart.
+ * ⚠ This spelling is the SEO request's alone. `POST /api/clients/report` keys a trailing slash as
+ * another page, so the `alternates` pairs in `sahaj_atlas_script_url()` name a sibling by its
+ * permalink instead, slash intact, and nothing shares a composer with this.
  *
- * @param int|null $page_id An atlas page, or null for the one this request is on.
  * @return string An absolute URL, or an empty string with no Atlas page.
  */
-function sahaj_atlas_page_url( $page_id = null ) {
-	return sahaj_atlas_encode_url( untrailingslashit( sahaj_atlas_mount_url( $page_id ) ) );
+function sahaj_atlas_page_url() {
+	return sahaj_atlas_encode_url( untrailingslashit( sahaj_atlas_mount_url() ) );
 }
 
 /**
