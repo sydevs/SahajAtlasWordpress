@@ -459,12 +459,16 @@ function sahaj_atlas_script_url( $embed ) {
 		$mount      = sahaj_atlas_current_page_id();
 		$alternates = array();
 
+		// ⚠ The one page that list does not filter is the Atlas page, which stays in it whatever its
+		// status so `sahaj_atlas_is_atlas_page()` keeps answering for it. Naming an unpublished one
+		// would nominate an address a crawler is served a 404 for, and
+		// `sahaj_atlas_page_is_healthy()` is where it is reported instead.
+		$unpublished = sahaj_atlas_page_is_healthy() ? 0 : sahaj_atlas_page_id();
+
 		foreach ( sahaj_atlas_page_translations() as $page_id => $language ) {
 			// The page being rendered is the mount the report already names, not an alternate of
-			// itself. ⚠ And the status, which that list filters for every page but the Atlas page
-			// itself — `sahaj_atlas_page_is_healthy()` is where an unpublished one is reported, and
-			// naming it here would nominate an address a crawler is served a 404 for.
-			if ( $page_id === $mount || 'publish' !== get_post_status( $page_id ) ) {
+			// itself.
+			if ( $page_id === $mount || $page_id === $unpublished ) {
 				continue;
 			}
 
