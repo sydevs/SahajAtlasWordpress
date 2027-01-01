@@ -24,51 +24,68 @@ function sahaj_atlas_page_id() {
 }
 
 /**
- * The Atlas page and each published translation of it, the Atlas page first.
+ * Each atlas page with the language its translation plugin names it in, the Atlas page first.
  *
  * A site translated with Polylang or WPML has one copy of the page per language, each a post of its
  * own at an address of its own (`/fr/trouver-un-cours/`). Each is the atlas in its language: it
  * routes under its own path and tells the widget so as `base`, and SahajCloud learns it as that
- * language's page (sydevs/SahajAtlasWeb#667). Neither plugin installed, this is the Atlas page alone.
+ * language's page (sydevs/SahajAtlasWeb#667). Neither plugin installed, this is the Atlas page
+ * alone, with no language to name.
  *
  * ⚠ Both translation APIs are read through what each documents for other plugins — Polylang's
  * `pll_get_post_translations()`, WPML's `wpml_element_trid` and `wpml_get_element_translations`
  * filters — so a site running neither pays one `function_exists()` and two filters nobody hooks.
+ * One reader, however many callers: `sahaj_atlas_page_ids()` is this function's keys.
  *
- * @return int[]
+ * ⚠ The language is each map's own key — Polylang's language slug, WPML's language code. It is the
+ * one language field both sources carry, so reading it needs no branch and no second spelling to
+ * drift from. `determine_locale()` cannot answer for a page the request is not on.
+ *
+ * @return array<int, string> Page id → its language, or an empty string where no source named one.
  */
-function sahaj_atlas_page_ids() {
+function sahaj_atlas_page_translations() {
 	$id = sahaj_atlas_page_id();
 
 	if ( 0 === $id ) {
 		return array();
 	}
 
-	$ids = array();
+	$found = array();
 
 	if ( function_exists( 'pll_get_post_translations' ) ) {
-		$ids = array_values( (array) pll_get_post_translations( $id ) );
+		foreach ( (array) pll_get_post_translations( $id ) as $language => $translation ) {
+			$found[ (int) $translation ] = (string) $language;
+		}
 	}
 
 	$trid = apply_filters( 'wpml_element_trid', null, $id, 'post_page' );
 
 	if ( $trid ) {
-		foreach ( (array) apply_filters( 'wpml_get_element_translations', null, $trid, 'post_page' ) as $translation ) {
+		foreach ( (array) apply_filters( 'wpml_get_element_translations', null, $trid, 'post_page' ) as $language => $translation ) {
 			if ( is_object( $translation ) && isset( $translation->element_id ) ) {
-				$ids[] = $translation->element_id;
+				$found[ (int) $translation->element_id ] = (string) $language;
 			}
 		}
 	}
 
-	$out = array( $id );
+	$out = array( $id => isset( $found[ $id ] ) ? $found[ $id ] : '' );
 
-	foreach ( array_map( 'intval', $ids ) as $translation ) {
-		if ( $translation > 0 && ! in_array( $translation, $out, true ) && 'page' === get_post_type( $translation ) && 'publish' === get_post_status( $translation ) ) {
-			$out[] = $translation;
+	foreach ( $found as $translation => $language ) {
+		if ( $translation > 0 && $translation !== $id && 'page' === get_post_type( $translation ) && 'publish' === get_post_status( $translation ) ) {
+			$out[ $translation ] = $language;
 		}
 	}
 
 	return $out;
+}
+
+/**
+ * The Atlas page and each published translation of it, the Atlas page first.
+ *
+ * @return int[]
+ */
+function sahaj_atlas_page_ids() {
+	return array_keys( sahaj_atlas_page_translations() );
 }
 
 /**
