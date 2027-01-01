@@ -4,7 +4,7 @@ Tags: meditation, map, events, classes
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -166,6 +166,15 @@ settings. That list replaces the setting for that atlas. A visitor's choice last
 the page.
 
 == Changelog ==
+
+= 0.7.0 =
+* New: "Languages" (Settings → Sahaj Atlas). Tick "Also offer the atlas in English on every page",
+  and a page in another language gets a language button, so its visitors can switch the atlas to
+  English.
+* New: choose the languages of one atlas inside a page, with "Languages" in the block's or the
+  Beaver Builder module's settings, or `[sahaj_atlas locale="de,fr,it"]` as a shortcode.
+* Changed: while you edit a page, the block and the Beaver Builder module now show a blurred
+  picture of the atlas, marked as a placeholder. Your visitors see the real one, as before.
 
 = 0.6.0 =
 * New: "Introduction" (Settings → Sahaj Atlas). Tick it to show a short line under the atlas
