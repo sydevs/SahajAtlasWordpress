@@ -446,8 +446,10 @@ function sahaj_atlas_script_url( $embed ) {
 	 * each before a visitor opens it (sydevs/SahajAtlasWeb#691). The translation plugin is the only
 	 * source here that knows a page that early, and the widget reports what it is given.
 	 *
-	 * ⚠ The `hreflang` rows the widget also reads out of the head can never do this job: on an atlas
-	 * page those are SahajCloud's own answer, which names only pages SahajCloud already knows.
+	 * ⚠ The head's `hreflang` rows are no substitute, and not always absent either. This plugin's
+	 * own rows are SahajCloud's answer, naming only pages it already knows; nothing here suppresses
+	 * Polylang's or WPML's, which name the same pages from the same source. The widget dedupes by
+	 * path, so the overlap costs nothing where both arrive.
 	 *
 	 * ⚠ The separators go in raw: `add_query_arg()` adds no encoding of its own, so
 	 * `rawurlencode_deep()` below is the one encode they take and `|` reaches the widget as `%7C`.
