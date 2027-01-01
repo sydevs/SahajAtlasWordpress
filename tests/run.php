@@ -878,6 +878,12 @@ function pll_get_post_translations( $id ) {
 }
 
 function pll_get_post_language( $id, $field = '' ) {
+	// ⚠ The field is answered, never ignored: Polylang's default is the slug, the map's own key, and
+	// a stub that returned the locale whatever was asked would pass this group either way.
+	if ( 'locale' !== $field ) {
+		return array_search( (int) $id, $GLOBALS['sahaj_pll'], true );
+	}
+
 	return isset( $GLOBALS['sahaj_pll_locales'][ (int) $id ] ) ? $GLOBALS['sahaj_pll_locales'][ (int) $id ] : false;
 }
 
