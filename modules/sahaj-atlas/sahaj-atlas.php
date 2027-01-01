@@ -80,9 +80,11 @@ FLBuilder::register_module(
 							'help'    => __( 'On by default. Visitors scroll past the map as usual, and a tap opens it full size. Off shows the classes alone.', 'sahaj-atlas' ),
 						),
 						'locale' => array(
-							'type'  => 'text',
-							'label' => __( 'Languages (optional)', 'sahaj-atlas' ),
-							'help'  => __( 'Language codes with a comma between them, such as de, fr, en. With two or more, visitors get a language button. Leave empty to follow your site\'s setting.', 'sahaj-atlas' ),
+							'type'    => 'text',
+							// The placeholder names no languages, so typing one has nothing to redraw.
+							'preview' => array( 'type' => 'none' ),
+							'label'   => __( 'Languages (optional)', 'sahaj-atlas' ),
+							'help'    => __( 'Language codes with a comma between them, such as de, fr, en. With two or more, visitors get a language button. Leave empty to follow your site\'s setting.', 'sahaj-atlas' ),
 						),
 					),
 				),

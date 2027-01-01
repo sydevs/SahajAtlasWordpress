@@ -189,11 +189,11 @@ sahaj_group( 'The script lists the embed\'s languages, else the page\'s own and 
  * string when it names none.
  *
  * @param string $wp    A WordPress locale, such as `nl_NL`.
- * @param array  $attrs The embed's attributes, as a volunteer wrote them.
+ * @param string $typed The embed's `locale`, as a volunteer typed it.
  * @return string
  */
-function sahaj_script_locale_in( $wp, $attrs = array() ) {
-	$url = sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', sahaj_atlas_normalize_attrs( $attrs, 'shortcode' ) );
+function sahaj_script_locale_in( $wp, $typed ) {
+	$url = sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', sahaj_atlas_normalize_attrs( array( 'locale' => $typed ), 'shortcode' ) );
 
 	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
 
@@ -218,7 +218,7 @@ foreach (
 	) as list( $sahaj_label, $sahaj_english, $sahaj_wp, $sahaj_typed, $sahaj_expected )
 ) {
 	update_option( SAHAJ_ATLAS_OPTION_ENGLISH, $sahaj_english );
-	sahaj_is( $sahaj_label, $sahaj_expected, sahaj_script_locale_in( $sahaj_wp, array( 'locale' => $sahaj_typed ) ) );
+	sahaj_is( $sahaj_label, $sahaj_expected, sahaj_script_locale_in( $sahaj_wp, $sahaj_typed ) );
 }
 
 update_option( SAHAJ_ATLAS_OPTION_ENGLISH, '1' );
@@ -235,23 +235,10 @@ sahaj_is(
 	sahaj_atlas_embed_from_shortcode( '[sahaj_atlas locale="de,fr"]' )['locale']
 );
 
-// ⚠ `shortcode_atts()` and the block's schema each drop an attribute they do not declare. The scan
-// above reads past the first, so a page builder's shortcode alone would lose its languages.
-$sahaj_kept = array();
-$sahaj_keep = static function ( $atts ) use ( &$sahaj_kept ) {
-	$sahaj_kept = $atts;
-
-	return $atts;
-};
-
-add_filter( 'shortcode_atts_sahaj_atlas', $sahaj_keep );
-sahaj_atlas_shortcode( array( 'locale' => 'de,fr' ) );
-remove_filter( 'shortcode_atts_sahaj_atlas', $sahaj_keep );
-
-sahaj_is( 'and so does one only a page builder renders', 'de,fr', isset( $sahaj_kept['locale'] ) ? $sahaj_kept['locale'] : null );
+// ⚠ The block's schema drops an attribute it does not declare.
 sahaj_ok(
 	'and the block declares the attribute',
-	isset( json_decode( (string) file_get_contents( SAHAJ_ATLAS_DIR . 'blocks/embed/block.json' ), true )['attributes']['locale'] )
+	isset( WP_Block_Type_Registry::get_instance()->get_registered( 'sahaj-atlas/embed' )->attributes['locale'] )
 );
 
 update_option( SAHAJ_ATLAS_OPTION_ENGLISH, '' );
@@ -866,10 +853,13 @@ wp_set_current_user( 1 );
  * atlas came first on a page with no other atlas. `do_shortcode()` on a page whose own content
  * holds no shortcode is that request.
  */
-$sahaj_claimed = sahaj_claim_render( sahaj_query_page( $sahaj_plain_page ) );
+$sahaj_claimed   = sahaj_claim_render( sahaj_query_page( $sahaj_plain_page ), '', '[sahaj_atlas home="/gb" locale="de,fr"]' );
+$sahaj_claim_tag = sahaj_claim_modules();
 
 sahaj_ok( 'a shortcode no scan found still prints the element', 1 === substr_count( $sahaj_claimed, '<sahaj-atlas' ) );
-sahaj_ok( 'and enqueues the widget it asked for', false !== strpos( sahaj_claim_modules(), 'home=%2Fgb' ) );
+sahaj_ok( 'and enqueues the widget it asked for', false !== strpos( $sahaj_claim_tag, 'home=%2Fgb' ) );
+// ⚠ `shortcode_atts()` drops an attribute it does not declare, and no content scan goes through it.
+sahaj_ok( 'in the languages it names', false !== strpos( $sahaj_claim_tag, 'locale=de%2Cfr' ) );
 
 $sahaj_second = do_shortcode( '[sahaj_atlas]' );
 

@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The embed chosen for this request, or null. Shape: array{map:bool, home:string, source:string}.
+ * The embed chosen for this request, or null. Shape: array{map:bool, home:string, locale:string, source:string}.
  *
  * @var array|null
  */
@@ -39,13 +39,6 @@ function sahaj_atlas_resolve_and_enqueue() {
 		return;
 	}
 
-	$editing = sahaj_atlas_bb_editing();
-
-	// Ahead of the resolve: a module dragged onto a page with no atlas yet needs it too.
-	if ( $editing ) {
-		wp_enqueue_style( 'sahaj-atlas-editor-style' );
-	}
-
 	$active = sahaj_atlas_resolve_embed();
 
 	if ( null === $active ) {
@@ -58,7 +51,7 @@ function sahaj_atlas_resolve_and_enqueue() {
 	 * `sahaj_atlas_editor_placeholder()`. The Atlas page is excluded on purpose: the widget there is
 	 * the page, and that behaviour predates this guard.
 	 */
-	if ( 'page' !== $active['source'] && $editing ) {
+	if ( 'page' !== $active['source'] && sahaj_atlas_bb_editing() ) {
 		return;
 	}
 
@@ -130,6 +123,7 @@ function sahaj_atlas_resolve_embed() {
 		return array(
 			'map'    => true,
 			'home'   => sahaj_atlas_start_route(),
+			'locale' => '',
 			'source' => 'page',
 		);
 	}
@@ -236,28 +230,17 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 		$home = sahaj_atlas_route_from_input( (string) $attrs['atlas'] );
 	}
 
+	// Anything that cannot be in a language tag separates two: a comma, a space, an Arabic comma.
+	// `pt_BR` is WordPress's own spelling of `pt-BR`, and a word that is no tag is dropped. The widget
+	// skips a language SahajCloud does not publish, so nothing here checks for one.
+	$tags = preg_split( '/[^a-z0-9-]+/i', str_replace( '_', '-', (string) ( $attrs['locale'] ?? '' ) ) );
+
 	return array(
 		'map'    => (bool) $map,
 		'home'   => $home,
-		'locale' => isset( $attrs['locale'] ) ? sahaj_atlas_locale_list( (string) $attrs['locale'] ) : '',
+		'locale' => implode( ',', array_unique( preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i', $tags ) ) ),
 		'source' => $source,
 	);
-}
-
-/**
- * The languages a volunteer typed for one embed, as the widget's `locale` lists them: `de,fr,pt-BR`.
- *
- * Whatever stands between two tags separates them: a space, a semicolon, an Arabic comma.
- * WordPress's own `pt_BR` is read as `pt-BR`, and a word that is no tag is dropped. Nothing checks
- * the rest against the languages SahajCloud publishes: the widget skips one it does not know.
- *
- * @param string $value The attribute as it came.
- * @return string Empty when it names no language.
- */
-function sahaj_atlas_locale_list( $value ) {
-	$tags = preg_split( '/[^a-z0-9-]+/i', str_replace( '_', '-', $value ) );
-
-	return implode( ',', array_unique( preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i', $tags ) ) );
 }
 
 /**
@@ -463,8 +446,8 @@ function sahaj_atlas_script_url( $embed ) {
  * The script's `locale`: the embed's own languages, else the page's, with English after it when the
  * site offers that. The widget shows a language button when the list names two it speaks.
  *
- * ⚠ The page's own language leads. The widget opens in the first listed when `<html lang>` names
- * none of them, and the Atlas page's SEO head is written in `sahaj_atlas_locale()`.
+ * ⚠ The page's own language leads, as the Atlas page's SEO head is written in it. The widget opens in
+ * `<html lang>` when the list names it, and in the first listed otherwise.
  *
  * @param array $embed The resolved embed.
  * @return string Empty when there is no language to send, and `<html lang>` then decides.
@@ -480,6 +463,8 @@ function sahaj_atlas_script_locale( $embed ) {
 		return $own;
 	}
 
+	// shortcut: a theme that hard-codes `lang="en"` on a page in another language opens its atlas in
+	// English. Have the widget take the page's language apart from the list once a site has one.
 	return $own . ',en';
 }
 
@@ -659,13 +644,18 @@ function sahaj_atlas_element_markup( $embed ) {
 }
 
 /**
- * Load the Atlas page's layout, and only there.
+ * Load the Atlas page's layout on that page alone, and the placeholder's on a Beaver Builder canvas,
+ * where a module can be dragged onto a page that has no atlas yet.
  *
  * ⚠ This runs on `wp_enqueue_scripts`, gated to the Atlas page only. The script moves the element
  * clear of a header the theme takes out of flow, and an in-content embed sits in the theme's own
  * content, which already clears it.
  */
 function sahaj_atlas_enqueue_page_assets() {
+	if ( sahaj_atlas_bb_editing() ) {
+		wp_enqueue_style( 'sahaj-atlas-editor-style' );
+	}
+
 	if ( ! sahaj_atlas_is_atlas_page() ) {
 		return;
 	}
@@ -688,8 +678,8 @@ function sahaj_atlas_api_key() {
  * One authenticated read of SahajCloud, decoded.
  *
  * ⚠ Three readers share this — the client record, the SEO head and the sitemap — so the key header
- * and what counts as a transport failure are settled in one place. A transport failure answers status 0, and says nothing about the key: a caller that caches a
- * refusal must not cache that one.
+ * and what counts as a transport failure are settled in one place. A transport failure answers
+ * status 0, and says nothing about the key: a caller that caches a refusal must not cache that one.
  *
  * @param string $url     The URL to read, query and all.
  * @param int    $timeout Seconds to wait.

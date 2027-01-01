@@ -9,7 +9,6 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 220px;
 	aspect-ratio: 12 / 7;
 	padding: 16px;
 	border: 1px dashed #8c8f94;

@@ -535,9 +535,6 @@ sahaj_is( 'a site with no locale asks once', 1, count( $GLOBALS['sahaj_seo_reque
 sahaj_is( 'and names no locale', '', sahaj_seo_asked_locale( 0 ) );
 
 delete_transient( sahaj_atlas_seo_slot( '/' ) );
-
-// ---------------------------------------------------------------------------------------------
-
 remove_filter( 'determine_locale', 'sahaj_seo_site_locale' );
 
 // ---------------------------------------------------------------------------------------------

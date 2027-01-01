@@ -123,7 +123,8 @@ as `home="https://sahajatlas.com/gb"`.
 
 **`locale`** lists the languages this atlas offers, as codes with a comma between them. With two or
 more, visitors get a language button. The atlas opens in your page's language when that is one of
-them, and in the first one otherwise. With one, the atlas speaks only that language. It replaces
+them, and in the first one otherwise. Your page's language is the one under **Settings → General →
+Site Language**, unless a translation plugin sets it. With one, the atlas speaks only that language. It replaces
 the **Languages** setting for this atlas, so add `en` if you want English too. A language Sahaj
 Atlas does not speak is skipped. Leave it out to follow your settings.
 

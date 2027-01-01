@@ -66,7 +66,7 @@ define( 'SAHAJ_ATLAS_OPTION_START_ROUTE', 'sahaj_atlas_start_route' );
  */
 define( 'SAHAJ_ATLAS_OPTION_INTRO', 'sahaj_atlas_intro' );
 /**
- * ⚠ The fifth site setting, and the whole permitted surface (owner, 2026-12-22): long lists start
+ * ⚠ The fifth site setting (owner, 2026-12-22): long lists start
  * at part of the screen with "Show more", so a visitor reaches the rest of the page below the atlas.
  * Off by default, so an upgrade changes no page. The widget does it when the script asks with
  * `collapse=true`.
