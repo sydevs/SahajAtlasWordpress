@@ -156,8 +156,8 @@ so an upgrade changes no page.
 
 = Can visitors choose the atlas's language? =
 
-Yes. The atlas speaks the language of the page it is on. Tick "Also offer the atlas in English"
-under Settings → Sahaj Atlas and save, and a page in any other language gets a language button that
+Yes. The atlas speaks the language of the page it is on. Tick "Also offer the atlas in
+English on every page" under Settings → Sahaj Atlas and save, and a page in any other language gets a language button that
 switches its atlas to English. It is off until you tick it, so an upgrade changes no page.
 
 To offer other languages in one atlas inside a page, list their codes:

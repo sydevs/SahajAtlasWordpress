@@ -66,12 +66,14 @@
 				),
 				el(
 					'div',
-					blockEditor.useBlockProps(),
-					el( components.Placeholder, {
-						icon: 'location-alt',
-						label: __( 'Sahaj Atlas', 'sahaj-atlas' ),
-						instructions: instructions
-					} )
+					blockEditor.useBlockProps( { className: 'sahaj-atlas-placeholder' + ( attributes.map ? '' : ' is-list' ) } ),
+					el(
+						'div',
+						{ className: 'sahaj-atlas-placeholder__card' },
+						el( 'strong', null, __( 'Sahaj Atlas', 'sahaj-atlas' ) ),
+						el( 'span', null, instructions ),
+						el( 'em', null, __( 'This is a placeholder. View the page to see the real atlas.', 'sahaj-atlas' ) )
+					)
 				)
 			);
 		},

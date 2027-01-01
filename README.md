@@ -79,7 +79,8 @@ spelling the place out (`/your-atlas-page/gb`) redirects to the page. The world 
 The atlas speaks the language of the page it is on, and visitors cannot change it. If your site has
 pages in other languages, you can let those visitors switch the atlas to English:
 
-1. Go to **Settings → Sahaj Atlas**. Under **Languages**, tick **Also offer the atlas in English**.
+1. Go to **Settings → Sahaj Atlas**. Under **Languages**, tick **Also offer the atlas
+   in English on every page**.
 2. Press **Save Changes**.
 
 A French page then opens its atlas in French, with a language button that offers English. An English

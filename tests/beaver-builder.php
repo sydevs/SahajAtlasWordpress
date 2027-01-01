@@ -263,6 +263,7 @@ $sahaj_bb_map_placeholder = sahaj_atlas_editor_placeholder( sahaj_atlas_normaliz
 
 sahaj_ok( 'the placeholder names the plugin', false !== strpos( $sahaj_bb_map_placeholder, 'Sahaj Atlas' ) );
 sahaj_ok( 'a map embed says so', false !== strpos( $sahaj_bb_map_placeholder, 'Shows the map of classes.' ) );
+sahaj_ok( 'and that it is a placeholder', false !== strpos( $sahaj_bb_map_placeholder, 'This is a placeholder.' ) );
 sahaj_ok( 'and prints no element for the widget to mount', false === strpos( $sahaj_bb_map_placeholder, '<sahaj-atlas' ) );
 
 sahaj_ok(

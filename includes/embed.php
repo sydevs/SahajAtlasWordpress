@@ -39,6 +39,11 @@ function sahaj_atlas_resolve_and_enqueue() {
 		return;
 	}
 
+	// Ahead of the resolve: a module dragged onto a page with no atlas yet needs it too.
+	if ( sahaj_atlas_bb_editing() ) {
+		wp_enqueue_style( 'sahaj-atlas-editor-style' );
+	}
+
 	$active = sahaj_atlas_resolve_embed();
 
 	if ( null === $active ) {

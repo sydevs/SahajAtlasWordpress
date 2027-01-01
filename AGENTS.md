@@ -68,8 +68,8 @@ drives the whole design:
   atlas speaks the language WordPress renders the page in, not whatever the theme prints on
   `<html lang>`. A locale with no language to read sends nothing, and `<html lang>` decides. See
   `sahaj_atlas_locale()` in `includes/embed.php`. Two things add to it (owner, 2027-01-01), and the
-  widget then shows a language button: the site's "Also offer the atlas in English" box lists
-  English after the page's own language, and an embed's `locale` replaces both with its own list.
+  widget then shows a language button: the site's "Also offer the atlas in English on every page"
+  box lists English after the page's own language, and an embed's `locale` replaces both with its own list.
   The Atlas page takes no attributes, so its map always leads with the language its SEO head is
   written in. See `sahaj_atlas_script_locale()`.
 - The plugin takes over SEO on atlas pages, instead of feeding the site's own SEO plugin. The

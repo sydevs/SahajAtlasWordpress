@@ -135,7 +135,7 @@ The widget reads every setting from its own script URL. It has no HTML attribute
 | --- | --- | --- |
 | `key` | none | Required. A published, non-secret client key. |
 | `map` | `true` | `map=false` renders a list with no map canvas. |
-| `locale` | the page's `<html lang>` | WordPress's own locale (`sahaj_atlas_locale()`), or nothing when it names no language. The site's "Also offer the atlas in English" box adds `,en`, and an embed's own `locale` replaces the lot (`sahaj_atlas_script_locale()`) |
+| `locale` | the page's `<html lang>` | WordPress's own locale (`sahaj_atlas_locale()`), or nothing when it names no language. The site's "Also offer the atlas in English on every page" box adds `,en`, and an embed's own `locale` replaces the lot (`sahaj_atlas_script_locale()`) |
 | `routing` | `query` | `query` or `path`. May be removed in a future widget version. |
 | `home` | none | The route the page opens on, for example `/gb/london`. `atlas` is its deprecated alias. |
 

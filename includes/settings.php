@@ -89,7 +89,7 @@ function sahaj_atlas_register_settings() {
 		SAHAJ_ATLAS_OPTION_ENGLISH,
 		array(
 			'type'              => 'string',
-			'label'             => __( 'Also offer the atlas in English', 'sahaj-atlas' ),
+			'label'             => __( 'Also offer the atlas in English on every page', 'sahaj-atlas' ),
 			'sanitize_callback' => 'sahaj_atlas_sanitize_checkbox',
 			'default'           => '',
 			'show_in_rest'      => false,
@@ -370,8 +370,8 @@ function sahaj_atlas_settings_page() {
 				sahaj_atlas_checkbox_row(
 					SAHAJ_ATLAS_OPTION_ENGLISH,
 					__( 'Languages', 'sahaj-atlas' ),
-					__( 'Also offer the atlas in English', 'sahaj-atlas' ),
-					__( 'The atlas speaks each page\'s own language. Tick this to add a language button, so visitors to a page in another language can switch the atlas to English. An atlas inside a page can name its own languages instead.', 'sahaj-atlas' ),
+					__( 'Also offer the atlas in English on every page', 'sahaj-atlas' ),
+					__( 'The map detects each page\'s own language. Tick this to add a language button, so visitors can always switch to English. You can also configure a list of available languages when you embed the map on individual pages.', 'sahaj-atlas' ),
 					$english
 				);
 				?>
