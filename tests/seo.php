@@ -571,7 +571,7 @@ foreach (
 		sahaj_is(
 			'which is the language the script lists first',
 			array_keys( $sahaj_asks )[0],
-			explode( ',', sahaj_script_locale( sahaj_atlas_script_url( $sahaj_page ) ) )[0]
+			explode( ',', sahaj_script_arg( sahaj_atlas_script_url( $sahaj_page ), 'locale' ) )[0]
 		);
 	}
 

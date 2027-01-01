@@ -215,23 +215,13 @@ function sahaj_script_arg( $url, $name ) {
 }
 
 /**
- * The `locale` a script URL carries, decoded, or an empty string when it names none.
- *
- * @param string $url A script URL.
- * @return string
- */
-function sahaj_script_locale( $url ) {
-	return sahaj_script_arg( $url, 'locale' );
-}
-
-/**
  * The `locale` the Atlas page's script carries on a site WordPress renders in `$wp`.
  *
  * @param string $wp A WordPress locale, such as `nl_NL`.
  * @return string
  */
 function sahaj_script_locale_in( $wp ) {
-	return sahaj_script_locale( sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', array( 'map' => true, 'home' => '', 'source' => 'page' ) ) );
+	return sahaj_script_arg( sahaj_with_filter( 'determine_locale', $wp, 'sahaj_atlas_script_url', array( 'map' => true, 'home' => '', 'source' => 'page' ) ), 'locale' );
 }
 
 // Each row: the boxes ticked in SahajCloud's order (null: none), what WordPress renders in, and the
@@ -261,7 +251,7 @@ update_option( SAHAJ_ATLAS_OPTION_LOCALES, array( 'fr' ) );
 sahaj_is( 'one ticked language is the whole of what the script says', 'fr', sahaj_script_locale_in( 'en_US' ) );
 sahaj_ok(
 	'on an in-content embed too',
-	'fr' === sahaj_script_locale( sahaj_atlas_script_url( array( 'map' => false, 'home' => '', 'source' => 'shortcode' ) ) )
+	'fr' === sahaj_script_arg( sahaj_atlas_script_url( array( 'map' => false, 'home' => '', 'source' => 'shortcode' ) ), 'locale' )
 );
 sahaj_is( 'in one parameter, not repeated', 1, substr_count( sahaj_atlas_script_url( $sahaj_page ), 'locale=' ) );
 
@@ -614,13 +604,12 @@ $sahaj_base = sahaj_atlas_page_base();
 
 sahaj_is( 'base is the page path', '/' . get_page_uri( sahaj_atlas_page_id() ), $sahaj_base );
 
-$sahaj_page_script = sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) );
-parse_str( (string) wp_parse_url( $sahaj_page_script, PHP_URL_QUERY ), $sahaj_page_args );
+$sahaj_page_script = sahaj_atlas_script_url( $sahaj_page );
 
-sahaj_is( 'the Atlas page asks for path routing', 'path', isset( $sahaj_page_args['routing'] ) ? $sahaj_page_args['routing'] : '' );
-sahaj_is( 'with its own path as base', $sahaj_base, isset( $sahaj_page_args['base'] ) ? $sahaj_page_args['base'] : '' );
+sahaj_is( 'the Atlas page asks for path routing', 'path', sahaj_script_arg( $sahaj_page_script, 'routing' ) );
+sahaj_is( 'with its own path as base', $sahaj_base, sahaj_script_arg( $sahaj_page_script, 'base' ) );
 
-$sahaj_inline_script = sahaj_atlas_script_url( array( 'source' => 'shortcode', 'map' => true, 'home' => '' ) );
+$sahaj_inline_script = sahaj_atlas_script_url( array( 'source' => 'shortcode' ) + $sahaj_page );
 sahaj_ok( 'an in-content embed sends neither', false === strpos( $sahaj_inline_script, 'routing=' ) && false === strpos( $sahaj_inline_script, 'base=' ) );
 
 sahaj_is( 'the SEO request names the bare page, base and all', untrailingslashit( (string) get_permalink( sahaj_atlas_page_id() ) ), sahaj_atlas_page_url() );
@@ -744,10 +733,10 @@ sahaj_ok( 'an in-content embed names none', ! $sahaj_alt_sent( 'shortcode' ) );
  * @param array $map Language => page id, the Atlas page included.
  * @return string The raw pair list.
  */
-$sahaj_alt_for = function ( array $map ) use ( &$sahaj_wpml_map ) {
+$sahaj_alt_for = function ( array $map ) use ( &$sahaj_wpml_map, $sahaj_page ) {
 	$kept           = $sahaj_wpml_map;
 	$sahaj_wpml_map = $map;
-	$pairs          = sahaj_script_arg( sahaj_atlas_script_url( array( 'map' => true, 'home' => '', 'source' => 'page' ) ), 'alternates' );
+	$pairs          = sahaj_script_arg( sahaj_atlas_script_url( $sahaj_page ), 'alternates' );
 	$sahaj_wpml_map = $kept;
 
 	return $pairs;
@@ -807,13 +796,14 @@ $GLOBALS['wp_query'] = sahaj_query_page( $sahaj_fr );
 
 sahaj_is( 'on the translation, base is its own path', '/trouver-un-cours', sahaj_atlas_page_base() );
 
-parse_str( (string) wp_parse_url( sahaj_atlas_script_url( array( 'source' => 'page', 'map' => true, 'home' => '' ) ), PHP_URL_QUERY ), $sahaj_fr_args );
-sahaj_is( 'and the script sends it', '/trouver-un-cours', isset( $sahaj_fr_args['base'] ) ? $sahaj_fr_args['base'] : '' );
+$sahaj_fr_script = sahaj_atlas_script_url( $sahaj_page );
+
+sahaj_is( 'and the script sends it', '/trouver-un-cours', sahaj_script_arg( $sahaj_fr_script, 'base' ) );
 sahaj_is( 'the SEO request names the translation', untrailingslashit( (string) get_permalink( $sahaj_fr ) ), sahaj_atlas_page_url() );
 sahaj_is(
 	'and its alternate is the page it was translated from',
 	'en|' . get_permalink( sahaj_atlas_page_id() ),
-	isset( $sahaj_fr_args['alternates'] ) ? $sahaj_fr_args['alternates'] : ''
+	sahaj_script_arg( $sahaj_fr_script, 'alternates' )
 );
 
 /*
