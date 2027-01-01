@@ -57,7 +57,9 @@ if ( $sahaj_atlas_theme_chrome ) {
 	wp_body_open();
 }
 
-sahaj_atlas_render_element_once();
+// ⚠ After the theme's own header, never at `wp_body_open`: the atlas opens inline, where its
+// element sits (SahajAtlasWeb#466), so printing it earlier would put the atlas above the header.
+echo sahaj_atlas_page_element_markup( 'template' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built in includes/embed.php; children escaped in includes/seo.php.
 
 // ⚠ Only after the theme's own header. Its `footer.php` closes the wrappers that `header.php` opened,
 // so after this page's minimal document it would close wrappers nothing opened.

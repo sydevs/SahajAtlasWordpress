@@ -540,32 +540,6 @@ function sahaj_atlas_locale() {
 }
 
 /**
- * Print `<sahaj-atlas></sahaj-atlas>` for the Atlas page, in the flow after the header.
- *
- * ⚠ Printing an explicit element stops the placement of core's script tag from mattering. Core
- * prints script modules at `wp_footer` on a classic theme, and in `<head>` on a block theme
- * (`WP_Script_Modules::add_hooks()`), and the loader refuses `<head>` outright — it logs "could
- * not find a place to render" instead of guessing. An element that already exists gets adopted
- * wherever it sits.
- *
- * ⚠ Element placement is load-bearing. The atlas opens inline, where its element sits
- * (SahajAtlasWeb#466), so both templates print it after the header, not at `wp_body_open` — that
- * would place the atlas above the header. Only the classic template, `templates/atlas-page.php`,
- * calls this function. The block template instead renders `wp:sahaj-atlas/page`, whose callback is
- * `sahaj_atlas_render_page_block()`.
- *
- * ⚠ Neither of those templates runs when something else claims the page, which is the common case
- * on this fleet rather than the exotic one. `sahaj_atlas_content_element()` and
- * `sahaj_atlas_render_element_fallback()` are the other two prints, in that order of preference.
- *
- * ⚠ No print sizes the element. The widget sets its height itself, as tall as what it shows, and
- * overrides any height a page gives it (SahajAtlasWeb#466).
- */
-function sahaj_atlas_render_element_once() {
-	echo sahaj_atlas_page_element_markup( 'template' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built below; children escaped in includes/seo.php.
-}
-
-/**
  * Print the element in the content area, for a template this plugin did not supply.
  *
  * A page builder's canvas template, a theme-builder layout, a maintenance-mode plugin, or a
@@ -626,6 +600,24 @@ function sahaj_atlas_render_page_block() {
 
 /**
  * The Atlas page's element, once per request.
+ *
+ * ⚠ Printing an explicit element stops the placement of core's script tag from mattering. Core
+ * prints script modules at `wp_footer` on a classic theme, and in `<head>` on a block theme
+ * (`WP_Script_Modules::add_hooks()`), and the loader refuses `<head>` outright — it logs "could
+ * not find a place to render" instead of guessing. An element that already exists gets adopted
+ * wherever it sits.
+ *
+ * ⚠ Element placement is load-bearing, and it is the caller's: the atlas opens inline, where its
+ * element sits (SahajAtlasWeb#466). `templates/atlas-page.php` echoes this after the theme's
+ * header, and the block template renders `wp:sahaj-atlas/page`, whose callback is
+ * `sahaj_atlas_render_page_block()`.
+ *
+ * ⚠ Neither of those templates runs when something else claims the page, which is the common case
+ * on this fleet rather than the exotic one. `sahaj_atlas_content_element()` and
+ * `sahaj_atlas_render_element_fallback()` are the other two prints, in that order of preference.
+ *
+ * ⚠ No print sizes the element. The widget sets its height itself, as tall as what it shows, and
+ * overrides any height a page gives it (SahajAtlasWeb#466).
  *
  * @param string $render Which of the three prints is asking: `template`, `content` or `footer`.
  * @return string Empty after the first call, or when this page's embed is not the Atlas page's.
