@@ -761,22 +761,22 @@ sahaj_is(
 wp_delete_post( $sahaj_alt_mute, true );
 
 /*
- * More translations than the contract carries. The fixture's size comes from the constant, so
- * raising the cap cannot leave a fixture too small to reach it.
+ * More translations than the contract carries. ⚠ The fixture's size comes from the constant, and
+ * its codes are three letters so that raising the cap cannot run out of them — a code the tag rule
+ * refuses drops its own pair, leaving a fixture too small to reach the cap it is meant to prove.
+ * The `q` keeps them clear of the `en` and `fr` the map already holds.
  */
 $sahaj_alt_extra = array();
 
-foreach ( range( 'a', 'z' ) as $sahaj_alt_letter ) {
-	if ( count( $sahaj_alt_extra ) >= SAHAJ_ATLAS_MAX_ALTERNATES ) {
-		break;
-	}
+foreach ( range( 0, SAHAJ_ATLAS_MAX_ALTERNATES - 1 ) as $sahaj_alt_n ) {
+	$sahaj_alt_code = 'q' . chr( 97 + intdiv( $sahaj_alt_n, 26 ) ) . chr( 97 + $sahaj_alt_n % 26 );
 
-	$sahaj_alt_extra[ 'q' . $sahaj_alt_letter ] = wp_insert_post(
+	$sahaj_alt_extra[ $sahaj_alt_code ] = wp_insert_post(
 		array(
 			'post_type'   => 'page',
 			'post_status' => 'publish',
-			'post_title'  => 'Atlas q' . $sahaj_alt_letter,
-			'post_name'   => 'atlas-q' . $sahaj_alt_letter,
+			'post_title'  => 'Atlas ' . $sahaj_alt_code,
+			'post_name'   => 'atlas-' . $sahaj_alt_code,
 		)
 	);
 }
