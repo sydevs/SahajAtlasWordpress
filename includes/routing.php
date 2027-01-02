@@ -243,14 +243,16 @@ function sahaj_atlas_suppress_canonical_redirect( $redirect ) {
 }
 
 /**
- * The atlas page's own address, which is also the address of the route it opens on: the
+ * An atlas page's own address, which is also the address of the route it opens on. With no id, the
  * translation this request is on, else the Atlas page (`sahaj_atlas_current_page_id()`).
  *
+ * @param int|null $page_id An atlas page, or null for the one this request is on.
  * @return string An absolute URL, or an empty string with no Atlas page.
  */
-function sahaj_atlas_mount_url() {
-	$id = sahaj_atlas_current_page_id();
+function sahaj_atlas_mount_url( $page_id = null ) {
+	$id = null === $page_id ? sahaj_atlas_current_page_id() : (int) $page_id;
 
+	// ⚠ The guard is load-bearing: `get_permalink( 0 )` answers for whatever the global post is.
 	return $id ? (string) get_permalink( $id ) : '';
 }
 
@@ -276,6 +278,10 @@ function sahaj_atlas_page_base() {
  *
  * SahajCloud reads which of its pages is asking from it, and so which view this page's bare address
  * shows (sydevs/SahajAtlasWeb#667, 3A).
+ *
+ * ⚠ This spelling is the SEO request's alone. `POST /api/clients/report` keys a trailing slash as
+ * another page, so the `alternates` pairs in `sahaj_atlas_script_url()` name a sibling by its
+ * permalink instead, slash intact, and nothing shares a composer with this.
  *
  * @return string An absolute URL, or an empty string with no Atlas page.
  */

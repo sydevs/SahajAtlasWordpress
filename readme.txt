@@ -173,6 +173,8 @@ the page.
   English.
 * New: choose the languages of one atlas inside a page, with "Languages" in the block's or the
   Beaver Builder module's settings, or `[sahaj_atlas locale="de,fr,it"]` as a shortcode.
+* New: if Polylang or WPML translates your Atlas page, Sahaj Atlas now learns about the page in every
+  language at once, without waiting for a visitor to open each one.
 * Changed: while you edit a page, the block and the Beaver Builder module now show a blurred
   picture of the atlas, marked as a placeholder. Your visitors see the real one, as before.
 
