@@ -214,6 +214,7 @@ foreach (
 		array( 'spaces, WordPress\'s own spelling and a repeat are forgiven', '', 'nl_NL', ' pt_BR, fr  de,fr, ', 'pt-BR,fr,de' ),
 		array( 'and so is any other separator', '', 'nl_NL', "de; fr\xC2\xA0/ it\xD8\x8C nl", 'de,fr,it,nl' ),
 		array( 'what is no language tag is dropped', '', 'nl_NL', 'de,English,<b>,x', 'de' ),
+		array( 'a typed tag takes the spelling the page\'s own has', '', 'nl_NL', 'DE, pt-br, de', 'de,pt-BR' ),
 		array( 'and an embed left with none follows the site', '1', 'nl_NL', 'English', 'nl-NL,en' ),
 	) as list( $sahaj_label, $sahaj_english, $sahaj_wp, $sahaj_typed, $sahaj_expected )
 ) {

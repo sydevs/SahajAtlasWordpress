@@ -234,11 +234,12 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 	// `pt_BR` is WordPress's own spelling of `pt-BR`, and a word that is no tag is dropped. The widget
 	// skips a language SahajCloud does not publish, so nothing here checks for one.
 	$tags = preg_split( '/[^a-z0-9-]+/i', str_replace( '_', '-', (string) ( $attrs['locale'] ?? '' ) ) );
+	$tags = array_map( 'sahaj_atlas_canonical_tag', preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i', $tags ) );
 
 	return array(
 		'map'    => (bool) $map,
 		'home'   => $home,
-		'locale' => implode( ',', array_unique( preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i', $tags ) ) ),
+		'locale' => implode( ',', array_unique( $tags ) ),
 		'source' => $source,
 	);
 }
@@ -493,7 +494,29 @@ function sahaj_atlas_locale() {
 	}
 
 	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly.
-	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
+	return sahaj_atlas_canonical_tag( isset( $parts[2] ) ? $parts[1] . '-' . $parts[2] : $parts[1] );
+}
+
+/**
+ * A language tag in the one spelling both readers match on: a lowercase language, an uppercase
+ * two-letter region.
+ *
+ * ⚠ One owner for the casing, because the tag now has two sources. A volunteer types `DE` or
+ * `pt-br` into an embed's `locale`, while the widget matches the list against `<html lang>` and
+ * SahajCloud against its own `pt-BR`. Two spellings of one tag are two languages to both, and
+ * `array_unique()` keeps a repeat only when both spellings agree.
+ *
+ * @param string $tag A language tag, in any casing.
+ * @return string
+ */
+function sahaj_atlas_canonical_tag( $tag ) {
+	$parts = explode( '-', strtolower( $tag ) );
+
+	if ( isset( $parts[1] ) && 2 === strlen( $parts[1] ) && ctype_alpha( $parts[1] ) ) {
+		$parts[1] = strtoupper( $parts[1] );
+	}
+
+	return implode( '-', $parts );
 }
 
 /**
