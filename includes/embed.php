@@ -8,14 +8,6 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The most `<hreflang>|<url>` pairs the script's `alternates` carries.
- *
- * ⚠ The contract's own bound (`docs/embedding.md`, "Naming your pages in other languages"): the
- * widget reports the first 20 it can use, so a longer list only lengthens every page's URL.
- */
-define( 'SAHAJ_ATLAS_MAX_ALTERNATES', 20 );
-
-/**
  * The embed chosen for this request, or null. Shape: array{map:bool, home:string, source:string}.
  *
  * @var array|null
@@ -446,6 +438,10 @@ function sahaj_atlas_script_url( $embed ) {
 	 * each before a visitor opens it (sydevs/SahajAtlasWeb#691). The translation plugin is the only
 	 * source here that knows a page that early, and the widget reports what it is given.
 	 *
+	 * ⚠ Every pair it has goes, under no cap of ours (owner, 2027-01-02). The widget slices to its
+	 * own bound only after dropping what it cannot use, so a cap here would spend a slot on a pair
+	 * the widget then drops and cut a publishable page out of the list.
+	 *
 	 * ⚠ The head's `hreflang` rows are no substitute, and not always absent either. This plugin's
 	 * own rows are SahajCloud's answer, naming only pages it already knows; nothing here suppresses
 	 * Polylang's or WPML's, which name the same pages from the same source. The widget dedupes by
@@ -484,10 +480,6 @@ function sahaj_atlas_script_url( $embed ) {
 			// slash as another page, and outside path routing the widget passes a named page's path
 			// through while the page itself files `window.location.pathname`.
 			$alternates[] = $tag . '|' . sahaj_atlas_encode_url( sahaj_atlas_mount_url( $page_id ) );
-
-			if ( count( $alternates ) === SAHAJ_ATLAS_MAX_ALTERNATES ) {
-				break;
-			}
 		}
 
 		if ( $alternates ) {
