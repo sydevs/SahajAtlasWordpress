@@ -3,7 +3,7 @@
  * Plugin Name:       Sahaj Atlas
  * Plugin URI:        https://github.com/sydevs/SahajAtlasWordpress
  * Description:       Adds the Sahaj Atlas — a searchable map of free meditation classes — to your site.
- * Version:           0.6.0
+ * Version:           0.7.0
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author:            Sahaja Yoga Developers
@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
  * and on `plugins_loaded`. Every module below registers its hooks from `sahaj_atlas_init()` instead.
  */
 
-define( 'SAHAJ_ATLAS_VERSION', '0.6.0' );
+define( 'SAHAJ_ATLAS_VERSION', '0.7.0' );
 define( 'SAHAJ_ATLAS_FILE', __FILE__ );
 define( 'SAHAJ_ATLAS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SAHAJ_ATLAS_URL', plugin_dir_url( __FILE__ ) );
@@ -66,18 +66,18 @@ define( 'SAHAJ_ATLAS_OPTION_START_ROUTE', 'sahaj_atlas_start_route' );
  */
 define( 'SAHAJ_ATLAS_OPTION_INTRO', 'sahaj_atlas_intro' );
 /**
- * ⚠ The fifth site setting, and the whole permitted surface (owner, 2026-12-22): long lists start
+ * ⚠ The fifth site setting (owner, 2026-12-22): long lists start
  * at part of the screen with "Show more", so a visitor reaches the rest of the page below the atlas.
  * Off by default, so an upgrade changes no page. The widget does it when the script asks with
  * `collapse=true`.
  */
 define( 'SAHAJ_ATLAS_OPTION_COLLAPSE', 'sahaj_atlas_collapse' );
 /**
- * ⚠ The sixth site setting (owner, 2026-12-23): the languages the atlas speaks, ticked from the
- * ones SahajCloud publishes. Empty by default, so an upgrade changes no page. See
- * `includes/languages.php`.
+ * ⚠ The sixth site setting (owner, 2027-01-01): offer English beside each page's own language, for
+ * every embed that names no languages of its own. Off by default, so an upgrade changes no page.
+ * See `sahaj_atlas_script_locale()`.
  */
-define( 'SAHAJ_ATLAS_OPTION_LOCALES', 'sahaj_atlas_locales' );
+define( 'SAHAJ_ATLAS_OPTION_ENGLISH', 'sahaj_atlas_offer_english' );
 
 /**
  * The query var the path router hands to the widget's page.
@@ -118,7 +118,6 @@ require_once SAHAJ_ATLAS_DIR . 'includes/routing.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/shortcode.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/beaver-builder.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/settings.php';
-require_once SAHAJ_ATLAS_DIR . 'includes/languages.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/diagnostics.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/seo.php';
 require_once SAHAJ_ATLAS_DIR . 'includes/sitemap.php';

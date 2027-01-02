@@ -53,17 +53,27 @@
 							onChange: function ( value ) {
 								props.setAttributes( { map: value } );
 							}
+						} ),
+						el( components.TextControl, {
+							label: __( 'Languages (optional)', 'sahaj-atlas' ),
+							help: __( 'Language codes with a comma between them, such as de, fr, en. With two or more, visitors get a language button. Leave empty to follow your site\'s setting.', 'sahaj-atlas' ),
+							value: attributes.locale,
+							onChange: function ( value ) {
+								props.setAttributes( { locale: value } );
+							}
 						} )
 					)
 				),
 				el(
 					'div',
-					blockEditor.useBlockProps(),
-					el( components.Placeholder, {
-						icon: 'location-alt',
-						label: __( 'Sahaj Atlas', 'sahaj-atlas' ),
-						instructions: instructions
-					} )
+					blockEditor.useBlockProps( { className: 'sahaj-atlas-placeholder' + ( attributes.map ? '' : ' is-list' ) } ),
+					el(
+						'div',
+						{ className: 'sahaj-atlas-placeholder__card' },
+						el( 'strong', null, __( 'Sahaj Atlas', 'sahaj-atlas' ) ),
+						el( 'span', null, instructions ),
+						el( 'em', null, __( 'This is a placeholder. View the page to see the real atlas.', 'sahaj-atlas' ) )
+					)
 				)
 			);
 		},

@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The embed chosen for this request, or null. Shape: array{map:bool, home:string, source:string}.
+ * The embed chosen for this request, or null. Shape: array{map:bool, home:string, locale:string, source:string}.
  *
  * @var array|null
  */
@@ -120,9 +120,16 @@ function sahaj_atlas_claim_embed( $embed ) {
  */
 function sahaj_atlas_resolve_embed() {
 	if ( sahaj_atlas_is_atlas_page() ) {
+		/*
+		 * ⚠ `locale` is empty here, and load-bearing. The widget opens in the first language the
+		 * script lists, so only an empty list leaves `sahaj_atlas_script_locale()` leading with the
+		 * page's own — the language `sahaj_atlas_seo_fetch()` writes the head in. A list of ours
+		 * would describe a language the map is not showing, with a full `<head>` and a 200 either way.
+		 */
 		return array(
 			'map'    => true,
 			'home'   => sahaj_atlas_start_route(),
+			'locale' => '',
 			'source' => 'page',
 		);
 	}
@@ -223,17 +230,39 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 
 	// ⚠ `atlas` is the deprecated spelling of `home`, kept so a shortcode, block or builder module
 	// saved before the rename still opens where it did. `home` wins when both are set.
-	$home = isset( $attrs['home'] ) ? sahaj_atlas_route_from_input( (string) $attrs['home'] ) : '';
+	$home = sahaj_atlas_route_from_input( sahaj_atlas_attr_string( $attrs, 'home' ) );
 
-	if ( '' === $home && isset( $attrs['atlas'] ) ) {
-		$home = sahaj_atlas_route_from_input( (string) $attrs['atlas'] );
+	if ( '' === $home ) {
+		$home = sahaj_atlas_route_from_input( sahaj_atlas_attr_string( $attrs, 'atlas' ) );
 	}
+
+	// Anything that cannot be in a language tag separates two: a comma, a space, an Arabic comma.
+	// `pt_BR` is WordPress's own spelling of `pt-BR`, and a word that is no tag is dropped. The widget
+	// skips a language SahajCloud does not publish, so nothing here checks for one.
+	$tags = preg_split( '/[^a-z0-9-]+/i', str_replace( '_', '-', sahaj_atlas_attr_string( $attrs, 'locale' ) ) );
+	$tags = array_map( 'sahaj_atlas_canonical_tag', preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i', $tags ) );
 
 	return array(
 		'map'    => (bool) $map,
 		'home'   => $home,
+		'locale' => implode( ',', array_unique( $tags ) ),
 		'source' => $source,
 	);
+}
+
+/**
+ * One attribute as a string, empty where it is absent or is no scalar.
+ *
+ * ⚠ `sahaj_atlas_find_block()` reads a block's attributes straight out of `parse_blocks()`,
+ * before core's schema coerces anything, so a hand-edited block comment can hand this an array.
+ * Casting one raises an "Array to string conversion" warning on a visitor's page.
+ *
+ * @param array  $attrs Raw attributes.
+ * @param string $name  Which attribute.
+ * @return string
+ */
+function sahaj_atlas_attr_string( $attrs, $name ) {
+	return isset( $attrs[ $name ] ) && is_scalar( $attrs[ $name ] ) ? (string) $attrs[ $name ] : '';
 }
 
 /**
@@ -422,15 +451,14 @@ function sahaj_atlas_script_url( $embed ) {
 	}
 
 	/*
-	 * ⚠ Send WordPress's locale, or the languages the site ticked, rather than leave the widget to
-	 * read `<html lang>`, which a theme may hard-code or omit while the SEO tags above the map follow
-	 * `sahaj_atlas_seo_locale()`. The widget lets a `?locale=` in the page's URL outrank this only
-	 * when it names a listed language.
+	 * ⚠ Send a language rather than leave the widget to read `<html lang>`, which a theme may
+	 * hard-code or omit while the SEO tags above the map follow `sahaj_atlas_locale()`. The widget
+	 * lets a `?locale=` in the page's URL outrank this only when it names a listed language.
 	 */
-	$locales = sahaj_atlas_page_locales();
+	$locale = sahaj_atlas_script_locale( $embed );
 
-	if ( $locales ) {
-		$args['locale'] = implode( ',', $locales );
+	if ( '' !== $locale ) {
+		$args['locale'] = $locale;
 	}
 
 	/*
@@ -491,6 +519,32 @@ function sahaj_atlas_script_url( $embed ) {
 }
 
 /**
+ * The script's `locale`: the embed's own languages, else the page's, with English after it when the
+ * site offers that. The widget shows a language button when the list names two it speaks.
+ *
+ * ⚠ The page's own language leads, as the Atlas page's SEO head is written in it. The widget opens in
+ * `<html lang>` when the list names it, and in the first listed otherwise.
+ *
+ * @param array $embed The resolved embed.
+ * @return string Empty when there is no language to send, and `<html lang>` then decides.
+ */
+function sahaj_atlas_script_locale( $embed ) {
+	if ( ! empty( $embed['locale'] ) ) {
+		return $embed['locale'];
+	}
+
+	$own = sahaj_atlas_locale();
+
+	if ( '' === $own || 'en' === explode( '-', $own )[0] || ! sahaj_atlas_option_ticked( SAHAJ_ATLAS_OPTION_ENGLISH ) ) {
+		return $own;
+	}
+
+	// shortcut: a theme that hard-codes `lang="en"` on a page in another language opens its atlas in
+	// English. Have the widget take the page's language apart from the list once a site has one.
+	return $own . ',en';
+}
+
+/**
  * A WordPress locale, or a translation plugin's language, as the BCP 47 tag the widget and
  * SahajCloud both read.
  *
@@ -516,7 +570,29 @@ function sahaj_atlas_locale_tag( $locale ) {
 	}
 
 	// A regional tag is sent as-is, so `pt-BR` and `en-AU` match exactly.
-	return isset( $parts[2] ) ? $parts[1] . '-' . strtoupper( $parts[2] ) : $parts[1];
+	return sahaj_atlas_canonical_tag( isset( $parts[2] ) ? $parts[1] . '-' . $parts[2] : $parts[1] );
+}
+
+/**
+ * A language tag in the one spelling both readers match on: a lowercase language, an uppercase
+ * two-letter region.
+ *
+ * ⚠ One owner for the casing, because the tag now has two sources. A volunteer types `DE` or
+ * `pt-br` into an embed's `locale`, while the widget matches the list against `<html lang>` and
+ * SahajCloud against its own `pt-BR`. Two spellings of one tag are two languages to both, and
+ * `array_unique()` keeps a repeat only when both spellings agree.
+ *
+ * @param string $tag A language tag, in any casing.
+ * @return string
+ */
+function sahaj_atlas_canonical_tag( $tag ) {
+	$parts = explode( '-', strtolower( $tag ) );
+
+	if ( isset( $parts[1] ) && 2 === strlen( $parts[1] ) && ctype_alpha( $parts[1] ) ) {
+		$parts[1] = strtoupper( $parts[1] );
+	}
+
+	return implode( '-', $parts );
 }
 
 /**
@@ -671,17 +747,21 @@ function sahaj_atlas_element_markup( $embed ) {
 }
 
 /**
- * Load the Atlas page's layout, and only there.
- *
- * ⚠ This runs on `wp_enqueue_scripts`, gated to the Atlas page only. The script moves the element
- * clear of a header the theme takes out of flow, and an in-content embed sits in the theme's own
- * content, which already clears it.
+ * Load the Atlas page's layout on that page alone, and the placeholder's on a Beaver Builder canvas,
+ * where a module can be dragged onto a page that has no atlas yet.
  */
 function sahaj_atlas_enqueue_page_assets() {
+	if ( sahaj_atlas_bb_editing() ) {
+		wp_enqueue_style( 'sahaj-atlas-editor-style' );
+	}
+
 	if ( ! sahaj_atlas_is_atlas_page() ) {
 		return;
 	}
 
+	// ⚠ Below the gate, and only there. The script moves the element clear of a header the theme
+	// takes out of flow, and an in-content embed sits in the theme's own content, which clears it
+	// already.
 	wp_enqueue_style( 'sahaj-atlas-page', SAHAJ_ATLAS_URL . 'assets/atlas-page.css', array(), SAHAJ_ATLAS_VERSION );
 	/*
 	 * ⚠ The footer, never `<head>`. The script measures `<sahaj-atlas>` and observes `document.body`,
@@ -699,10 +779,9 @@ function sahaj_atlas_api_key() {
 /**
  * One authenticated read of SahajCloud, decoded.
  *
- * ⚠ Four readers share this — the client record, the SEO head, the sitemap and the published
- * languages — so the key header and what counts as a transport failure are settled in one place. A
- * transport failure answers status 0, and says nothing about the key: a caller that caches a
- * refusal must not cache that one.
+ * ⚠ Three readers share this — the client record, the SEO head and the sitemap — so the key header
+ * and what counts as a transport failure are settled in one place. A transport failure answers
+ * status 0, and says nothing about the key: a caller that caches a refusal must not cache that one.
  *
  * @param string $url     The URL to read, query and all.
  * @param int    $timeout Seconds to wait.

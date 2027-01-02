@@ -182,7 +182,7 @@ sahaj_is( 'the module after a hidden one still wins', '/gb', sahaj_bb_find( $sah
 sahaj_group( 'A module\'s settings behave exactly as the shortcode\'s attributes do' );
 
 /*
- * Both settings, reaching the normalizer through a module node — settings arrive as an object
+ * The settings, reaching the normalizer through a module node — settings arrive as an object
  * there, and a select writes `'0'` where a shortcode writes `"false"`. The sanitizers themselves
  * are `tests/run.php`'s; what is asserted here is that a module's settings reach them.
  */
@@ -192,14 +192,16 @@ $sahaj_bb_settings = sahaj_bb_find(
 			'',
 			0,
 			array(
-				'home' => 'https://sahajatlas.com/gb/london',
-				'map'  => '0',
+				'home'   => 'https://sahajatlas.com/gb/london',
+				'map'    => '0',
+				'locale' => 'de, fr',
 			)
 		),
 	)
 );
 
 sahaj_is( 'a pasted sahajatlas.com address becomes a route', '/gb/london', $sahaj_bb_settings['home'] );
+sahaj_is( 'the languages are the script\'s list', 'de,fr', $sahaj_bb_settings['locale'] );
 sahaj_ok( 'the select\'s "0" asks for the list alone', false === $sahaj_bb_settings['map'] );
 
 sahaj_ok(
@@ -261,6 +263,7 @@ $sahaj_bb_map_placeholder = sahaj_atlas_editor_placeholder( sahaj_atlas_normaliz
 
 sahaj_ok( 'the placeholder names the plugin', false !== strpos( $sahaj_bb_map_placeholder, 'Sahaj Atlas' ) );
 sahaj_ok( 'a map embed says so', false !== strpos( $sahaj_bb_map_placeholder, 'Shows the map of classes.' ) );
+sahaj_ok( 'and that it is a placeholder', false !== strpos( $sahaj_bb_map_placeholder, 'This is a placeholder.' ) );
 sahaj_ok( 'and prints no element for the widget to mount', false === strpos( $sahaj_bb_map_placeholder, '<sahaj-atlas' ) );
 
 sahaj_ok(

@@ -51,7 +51,7 @@ class Sahaj_Atlas_BB_Module extends FLBuilderModule {
 }
 
 /*
- * The same two options as `[sahaj_atlas]` and the block, carrying the block editor's own labels
+ * The same three options as `[sahaj_atlas]` and the block, carrying the block editor's own labels
  * and help text word for word (`blocks/embed/editor.js`), so the translation template gains no
  * near-duplicates for a volunteer to tell apart.
  */
@@ -78,6 +78,13 @@ FLBuilder::register_module(
 								'0' => __( 'List only', 'sahaj-atlas' ),
 							),
 							'help'    => __( 'On by default. Visitors scroll past the map as usual, and a tap opens it full size. Off shows the classes alone.', 'sahaj-atlas' ),
+						),
+						'locale' => array(
+							'type'    => 'text',
+							// The placeholder names no languages, so typing one has nothing to redraw.
+							'preview' => array( 'type' => 'none' ),
+							'label'   => __( 'Languages (optional)', 'sahaj-atlas' ),
+							'help'    => __( 'Language codes with a comma between them, such as de, fr, en. With two or more, visitors get a language button. Leave empty to follow your site\'s setting.', 'sahaj-atlas' ),
 						),
 					),
 				),

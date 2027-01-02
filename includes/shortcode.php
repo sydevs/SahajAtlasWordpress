@@ -26,9 +26,10 @@ function sahaj_atlas_register_shortcode() {
 function sahaj_atlas_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
-			'map'   => 'true',
-			'home'  => '',
-			'atlas' => '',
+			'map'    => 'true',
+			'home'   => '',
+			'locale' => '',
+			'atlas'  => '',
 		),
 		is_array( $atts ) ? $atts : array(),
 		'sahaj_atlas'
@@ -91,7 +92,8 @@ function sahaj_atlas_render_embed( $embed ) {
  * the widget cannot upgrade inside an editor's iframe, and booting a third-party widget on every
  * editor load spends its network calls and analytics on nobody. The wording is that file's, word
  * for word, so a volunteer sees one placeholder whichever editor they opened — and the translation
- * template gains no near-duplicates, since identical msgids merge.
+ * template gains no near-duplicates, since identical msgids merge. `blocks/embed/editor.css` draws
+ * both, over a blurred picture of the widget.
  *
  * @param array $embed A normalized embed.
  * @return string
@@ -105,9 +107,15 @@ function sahaj_atlas_editor_placeholder( $embed ) {
 		$instructions = __( 'Shows the list of classes. Set a place to open a country, a city or one class instead.', 'sahaj-atlas' );
 	}
 
-	return '<div class="sahaj-atlas-placeholder" style="padding:2em;text-align:center;border:1px dashed currentColor">'
-		. '<strong>' . esc_html__( 'Sahaj Atlas', 'sahaj-atlas' ) . '</strong><br />'
-		. esc_html( $instructions ) . '</div>';
+	/*
+	 * ⚠ These class names and this element order are spelled again in `blocks/embed/editor.js`.
+	 * The block editor gave up `components.Placeholder` to match this markup, so the two are one
+	 * contract against `editor.css` now, not two placeholders that happen to look alike.
+	 */
+	return '<div class="sahaj-atlas-placeholder' . ( $embed['map'] ? '' : ' is-list' ) . '"><div class="sahaj-atlas-placeholder__card">'
+		. '<strong>' . esc_html__( 'Sahaj Atlas', 'sahaj-atlas' ) . '</strong>'
+		. '<span>' . esc_html( $instructions ) . '</span>'
+		. '<em>' . esc_html__( 'This is a placeholder. View the page to see the real atlas.', 'sahaj-atlas' ) . '</em></div></div>';
 }
 
 /**

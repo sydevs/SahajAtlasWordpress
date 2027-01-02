@@ -2,7 +2,7 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "sahaj-atlas/embed",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Sahaj Atlas",
   "category": "embed",
   "icon": "location-alt",
@@ -15,9 +15,10 @@
     "align": ["wide", "full"]
   },
   "attributes": {
-    "map":   { "type": "boolean", "default": true },
-    "home":  { "type": "string",  "default": "" },
-    "atlas": { "type": "string",  "default": "" }
+    "map":    { "type": "boolean", "default": true },
+    "home":   { "type": "string",  "default": "" },
+    "locale": { "type": "string",  "default": "" },
+    "atlas":  { "type": "string",  "default": "" }
   },
   "editorScript": "sahaj-atlas-editor",
   "editorStyle": "sahaj-atlas-editor-style",
