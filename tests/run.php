@@ -236,6 +236,13 @@ sahaj_is(
 	sahaj_atlas_embed_from_shortcode( '[sahaj_atlas locale="de,fr"]' )['locale']
 );
 
+// ⚠ A hand-edited block comment reaches `sahaj_atlas_find_block()` before core's schema coerces
+// anything, so every attribute read takes whatever JSON it carried. A cast would warn, and the
+// suite fails on a warning the plugin raised.
+$sahaj_nonscalar = sahaj_atlas_normalize_attrs( array( 'locale' => array( 'de' ), 'home' => array( '/gb' ) ), 'block' );
+sahaj_is( 'an array of languages is dropped, not cast', '', $sahaj_nonscalar['locale'] );
+sahaj_is( 'and so is an array of routes', '', $sahaj_nonscalar['home'] );
+
 // ⚠ The block's schema drops an attribute it does not declare.
 sahaj_ok(
 	'and the block declares the attribute',

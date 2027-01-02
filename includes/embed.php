@@ -230,16 +230,16 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 
 	// ⚠ `atlas` is the deprecated spelling of `home`, kept so a shortcode, block or builder module
 	// saved before the rename still opens where it did. `home` wins when both are set.
-	$home = isset( $attrs['home'] ) ? sahaj_atlas_route_from_input( (string) $attrs['home'] ) : '';
+	$home = sahaj_atlas_route_from_input( sahaj_atlas_attr_string( $attrs, 'home' ) );
 
-	if ( '' === $home && isset( $attrs['atlas'] ) ) {
-		$home = sahaj_atlas_route_from_input( (string) $attrs['atlas'] );
+	if ( '' === $home ) {
+		$home = sahaj_atlas_route_from_input( sahaj_atlas_attr_string( $attrs, 'atlas' ) );
 	}
 
 	// Anything that cannot be in a language tag separates two: a comma, a space, an Arabic comma.
 	// `pt_BR` is WordPress's own spelling of `pt-BR`, and a word that is no tag is dropped. The widget
 	// skips a language SahajCloud does not publish, so nothing here checks for one.
-	$tags = preg_split( '/[^a-z0-9-]+/i', str_replace( '_', '-', (string) ( $attrs['locale'] ?? '' ) ) );
+	$tags = preg_split( '/[^a-z0-9-]+/i', str_replace( '_', '-', sahaj_atlas_attr_string( $attrs, 'locale' ) ) );
 	$tags = array_map( 'sahaj_atlas_canonical_tag', preg_grep( '/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i', $tags ) );
 
 	return array(
@@ -248,6 +248,21 @@ function sahaj_atlas_normalize_attrs( $attrs, $source ) {
 		'locale' => implode( ',', array_unique( $tags ) ),
 		'source' => $source,
 	);
+}
+
+/**
+ * One attribute as a string, empty where it is absent or is no scalar.
+ *
+ * ⚠ `sahaj_atlas_find_block()` reads a block's attributes straight out of `parse_blocks()`,
+ * before core's schema coerces anything, so a hand-edited block comment can hand this an array.
+ * Casting one raises an "Array to string conversion" warning on a visitor's page.
+ *
+ * @param array  $attrs Raw attributes.
+ * @param string $name  Which attribute.
+ * @return string
+ */
+function sahaj_atlas_attr_string( $attrs, $name ) {
+	return isset( $attrs[ $name ] ) && is_scalar( $attrs[ $name ] ) ? (string) $attrs[ $name ] : '';
 }
 
 /**
