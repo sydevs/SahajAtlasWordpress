@@ -675,10 +675,6 @@ function sahaj_atlas_element_markup( $embed ) {
 /**
  * Load the Atlas page's layout on that page alone, and the placeholder's on a Beaver Builder canvas,
  * where a module can be dragged onto a page that has no atlas yet.
- *
- * ⚠ This runs on `wp_enqueue_scripts`, gated to the Atlas page only. The script moves the element
- * clear of a header the theme takes out of flow, and an in-content embed sits in the theme's own
- * content, which already clears it.
  */
 function sahaj_atlas_enqueue_page_assets() {
 	if ( sahaj_atlas_bb_editing() ) {
@@ -689,6 +685,9 @@ function sahaj_atlas_enqueue_page_assets() {
 		return;
 	}
 
+	// ⚠ Below the gate, and only there. The script moves the element clear of a header the theme
+	// takes out of flow, and an in-content embed sits in the theme's own content, which clears it
+	// already.
 	wp_enqueue_style( 'sahaj-atlas-page', SAHAJ_ATLAS_URL . 'assets/atlas-page.css', array(), SAHAJ_ATLAS_VERSION );
 	/*
 	 * ⚠ The footer, never `<head>`. The script measures `<sahaj-atlas>` and observes `document.body`,
