@@ -107,6 +107,11 @@ function sahaj_atlas_editor_placeholder( $embed ) {
 		$instructions = __( 'Shows the list of classes. Set a place to open a country, a city or one class instead.', 'sahaj-atlas' );
 	}
 
+	/*
+	 * ⚠ These class names and this element order are spelled again in `blocks/embed/editor.js`.
+	 * The block editor gave up `components.Placeholder` to match this markup, so the two are one
+	 * contract against `editor.css` now, not two placeholders that happen to look alike.
+	 */
 	return '<div class="sahaj-atlas-placeholder' . ( $embed['map'] ? '' : ' is-list' ) . '"><div class="sahaj-atlas-placeholder__card">'
 		. '<strong>' . esc_html__( 'Sahaj Atlas', 'sahaj-atlas' ) . '</strong>'
 		. '<span>' . esc_html( $instructions ) . '</span>'
