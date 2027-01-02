@@ -120,6 +120,12 @@ function sahaj_atlas_claim_embed( $embed ) {
  */
 function sahaj_atlas_resolve_embed() {
 	if ( sahaj_atlas_is_atlas_page() ) {
+		/*
+		 * ⚠ `locale` is empty here, and load-bearing. The widget opens in the first language the
+		 * script lists, so only an empty list leaves `sahaj_atlas_script_locale()` leading with the
+		 * page's own — the language `sahaj_atlas_seo_fetch()` writes the head in. A list of ours
+		 * would describe a language the map is not showing, with a full `<head>` and a 200 either way.
+		 */
 		return array(
 			'map'    => true,
 			'home'   => sahaj_atlas_start_route(),

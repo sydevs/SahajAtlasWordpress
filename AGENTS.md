@@ -262,6 +262,14 @@ story. Name the function, never a line number: a line number moves with every ed
     `sahaj_atlas_page_ids()` and `sahaj_atlas_current_page_id()` in `includes/page.php`,
     `sahaj_atlas_request_base()`, `sahaj_atlas_page_base()` and `sahaj_atlas_page_url()` in
     `includes/routing.php`, and the translation group in `tests/run.php`.
+32. The script's first language is the one the SEO head is written in. The widget opens in the
+    first language the script lists, and the head is fetched and cached in
+    `sahaj_atlas_locale()`, so the Atlas page sends no list of its own and
+    `sahaj_atlas_script_locale()` leads with the page's own language. Either half spelling a
+    different language first describes a language the map is not showing, with a full `<head>` and
+    a 200 either way. See `sahaj_atlas_resolve_embed()` and `sahaj_atlas_script_locale()` in
+    `includes/embed.php`, `sahaj_atlas_seo_fetch()` in `includes/seo.php`, and the languages group
+    in `tests/run.php`.
 
 ## Sitemaps
 
