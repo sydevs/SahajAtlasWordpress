@@ -263,6 +263,19 @@ story. Name the function, never a line number: a line number moves with every ed
     `sahaj_atlas_page_ids()` and `sahaj_atlas_current_page_id()` in `includes/page.php`,
     `sahaj_atlas_request_base()`, `sahaj_atlas_page_base()` and `sahaj_atlas_page_url()` in
     `includes/routing.php`, and the translation group in `tests/run.php`.
+
+    Each such page also names its siblings, as the script's `alternates`
+    (sydevs/SahajAtlasWeb#691), so SahajCloud finds a translated map page before anyone opens it —
+    the translation plugin is the only source here that knows one that early, and the page's own
+    hreflang rows are SahajCloud's answer, which names only pages it already knows. The language is
+    each plugin's own spelling for hreflang, Polylang's locale and WPML's language code, through
+    `sahaj_atlas_locale_tag()`, the rule `locale=` takes too; the address is that page's
+    permalink, trailing slash and all, which is how the page itself reports — never
+    `sahaj_atlas_page_url()`, whose bare spelling the report endpoint keys as a second page. The
+    separators go in raw, because `add_query_arg()` adds no encoding and `rawurlencode_deep()` is
+    the one encode the value takes. The Atlas page is named only while it is published, which that
+    list filters for every page but it. See `sahaj_atlas_page_translations()` in
+    `includes/page.php`, and `sahaj_atlas_script_url()` in `includes/embed.php`.
 32. One list of languages serves the script and the SEO head. With languages ticked, the widget
     opens in the first one the script lists, so the head is fetched in it and cached under it.
     `sahaj_atlas_locale()` for either would describe a language the map is not showing, with a

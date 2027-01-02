@@ -433,29 +433,84 @@ function sahaj_atlas_script_url( $embed ) {
 		$args['locale'] = implode( ',', $locales );
 	}
 
+	/*
+	 * ⚠ `alternates` names this site's own map pages in its other languages, so SahajCloud finds
+	 * each before a visitor opens it (sydevs/SahajAtlasWeb#691). The translation plugin is the only
+	 * source here that knows a page that early, and the widget reports what it is given.
+	 *
+	 * ⚠ Every pair it has goes, under no cap of ours (owner, 2027-01-02). The widget slices to its
+	 * own bound only after dropping what it cannot use, so a cap here would spend a slot on a pair
+	 * the widget then drops and cut a publishable page out of the list.
+	 *
+	 * ⚠ The head's `hreflang` rows are no substitute, and not always absent either. This plugin's
+	 * own rows are SahajCloud's answer, naming only pages it already knows; nothing here suppresses
+	 * Polylang's or WPML's, which name the same pages from the same source. The widget dedupes by
+	 * path, so the overlap costs nothing where both arrive.
+	 *
+	 * ⚠ The separators go in raw: `add_query_arg()` adds no encoding of its own, so
+	 * `rawurlencode_deep()` below is the one encode they take and `|` reaches the widget as `%7C`.
+	 * Encoding a pair here would ship it as `%257C`.
+	 */
+	if ( 'page' === $embed['source'] ) {
+		$mount      = sahaj_atlas_current_page_id();
+		$alternates = array();
+
+		// ⚠ The one page that list does not filter is the Atlas page, which stays in it whatever its
+		// status so `sahaj_atlas_is_atlas_page()` keeps answering for it. Naming an unpublished one
+		// would nominate an address a crawler is served a 404 for, and
+		// `sahaj_atlas_page_is_healthy()` is where it is reported instead.
+		$unpublished = sahaj_atlas_page_is_healthy() ? 0 : sahaj_atlas_page_id();
+
+		foreach ( sahaj_atlas_page_translations() as $page_id => $language ) {
+			// The page being rendered is the mount the report already names, not an alternate of
+			// itself.
+			if ( $page_id === $mount || $page_id === $unpublished ) {
+				continue;
+			}
+
+			$tag = sahaj_atlas_locale_tag( $language );
+
+			// A language that spells no tag drops its own pair and no other.
+			if ( '' === $tag ) {
+				continue;
+			}
+
+			// ⚠ The permalink as that page will report itself, trailing slash and all, never
+			// `sahaj_atlas_page_url()`'s bare spelling: `POST /api/clients/report` keys a trailing
+			// slash as another page, and outside path routing the widget passes a named page's path
+			// through while the page itself files `window.location.pathname`.
+			$alternates[] = $tag . '|' . sahaj_atlas_encode_url( sahaj_atlas_mount_url( $page_id ) );
+		}
+
+		if ( $alternates ) {
+			$args['alternates'] = implode( ' ', $alternates );
+		}
+	}
+
 	return add_query_arg( rawurlencode_deep( $args ), SAHAJ_ATLAS_WIDGET_ORIGIN . '/auto.js' );
 }
 
 /**
- * The language this request renders in, as the BCP 47 tag the widget and SahajCloud both read.
+ * A WordPress locale, or a translation plugin's language, as the BCP 47 tag the widget and
+ * SahajCloud both read.
  *
- * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`. SahajCloud
- * writes them as `en-AU` or `pt-BR`. Neither reader needs an exact match: the widget's
- * `preferredLocale()` (SahajAtlasWeb `src/config/i18n-options.ts`) falls back to the bare
- * language, and `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
+ * WordPress writes locales as `en_US` or `pt_BR`, and also as `de_DE_formal` or `ckb`; Polylang
+ * names a language by its locale and WPML by its code, `fr` or `pt-br`. SahajCloud writes them as
+ * `en-AU` or `pt-BR`. No reader needs an exact match: the widget narrows a tag to the nearest
+ * language it offers — `preferredLocale()` for `locale=`, `matchLocale()` for an `alternates` pair
+ * — and `sahaj_atlas_seo_fetch()` retries a refused tag without its region.
  *
- * ⚠ `determine_locale()`, not `get_locale()`: WPML, Polylang and TranslatePress switch it per
- * request, and core's own `<html lang>` falls back to it.
+ * ⚠ Refuse a value with no language subtag to read — `default`, `x` — rather than split it. The
+ * SEO fetch would spend a round trip on it, and the widget would pin English over the page's
+ * `<html lang>`. The trailing `(?:-|$)` keeps a two-letter variant out of the region group, so
+ * `be_tarask` asks for `be`, not `be-TA` (#80).
  *
+ * @param string $locale A WordPress locale, or a language a translation plugin named.
  * @return string
  */
-function sahaj_atlas_locale() {
-	$locale = str_replace( '_', '-', (string) determine_locale() );
+function sahaj_atlas_locale_tag( $locale ) {
+	$locale = str_replace( '_', '-', (string) $locale );
 
-	// ⚠ Refuse a value with no language subtag to read — `default`, `x` — rather than split it. The
-	// SEO fetch would spend a round trip on it, and the widget would pin English over the page's
-	// `<html lang>`. The trailing `(?:-|$)` keeps a two-letter variant out of the region group, so
-	// `be_tarask` asks for `be`, not `be-TA` (#80).
 	if ( ! preg_match( '/^([a-z]{2,3})(?:-([A-Za-z]{2}))?(?:-|$)/', $locale, $parts ) ) {
 		return '';
 	}
@@ -465,29 +520,15 @@ function sahaj_atlas_locale() {
 }
 
 /**
- * Print `<sahaj-atlas></sahaj-atlas>` for the Atlas page, in the flow after the header.
+ * The language this request renders in, as that same tag.
  *
- * ⚠ Printing an explicit element stops the placement of core's script tag from mattering. Core
- * prints script modules at `wp_footer` on a classic theme, and in `<head>` on a block theme
- * (`WP_Script_Modules::add_hooks()`), and the loader refuses `<head>` outright — it logs "could
- * not find a place to render" instead of guessing. An element that already exists gets adopted
- * wherever it sits.
+ * ⚠ `determine_locale()`, not `get_locale()`: WPML, Polylang and TranslatePress switch it per
+ * request, and core's own `<html lang>` falls back to it.
  *
- * ⚠ Element placement is load-bearing. The atlas opens inline, where its element sits
- * (SahajAtlasWeb#466), so both templates print it after the header, not at `wp_body_open` — that
- * would place the atlas above the header. Only the classic template, `templates/atlas-page.php`,
- * calls this function. The block template instead renders `wp:sahaj-atlas/page`, whose callback is
- * `sahaj_atlas_render_page_block()`.
- *
- * ⚠ Neither of those templates runs when something else claims the page, which is the common case
- * on this fleet rather than the exotic one. `sahaj_atlas_content_element()` and
- * `sahaj_atlas_render_element_fallback()` are the other two prints, in that order of preference.
- *
- * ⚠ No print sizes the element. The widget sets its height itself, as tall as what it shows, and
- * overrides any height a page gives it (SahajAtlasWeb#466).
+ * @return string
  */
-function sahaj_atlas_render_element_once() {
-	echo sahaj_atlas_page_element_markup( 'template' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built below; children escaped in includes/seo.php.
+function sahaj_atlas_locale() {
+	return sahaj_atlas_locale_tag( determine_locale() );
 }
 
 /**
@@ -551,6 +592,24 @@ function sahaj_atlas_render_page_block() {
 
 /**
  * The Atlas page's element, once per request.
+ *
+ * ⚠ Printing an explicit element stops the placement of core's script tag from mattering. Core
+ * prints script modules at `wp_footer` on a classic theme, and in `<head>` on a block theme
+ * (`WP_Script_Modules::add_hooks()`), and the loader refuses `<head>` outright — it logs "could
+ * not find a place to render" instead of guessing. An element that already exists gets adopted
+ * wherever it sits.
+ *
+ * ⚠ Element placement is load-bearing, and it is the caller's: the atlas opens inline, where its
+ * element sits (SahajAtlasWeb#466). `templates/atlas-page.php` echoes this after the theme's
+ * header, and the block template renders `wp:sahaj-atlas/page`, whose callback is
+ * `sahaj_atlas_render_page_block()`.
+ *
+ * ⚠ Neither of those templates runs when something else claims the page, which is the common case
+ * on this fleet rather than the exotic one. `sahaj_atlas_content_element()` and
+ * `sahaj_atlas_render_element_fallback()` are the other two prints, in that order of preference.
+ *
+ * ⚠ No print sizes the element. The widget sets its height itself, as tall as what it shows, and
+ * overrides any height a page gives it (SahajAtlasWeb#466).
  *
  * @param string $render Which of the three prints is asking: `template`, `content` or `footer`.
  * @return string Empty after the first call, or when this page's embed is not the Atlas page's.

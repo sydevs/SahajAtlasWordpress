@@ -127,9 +127,10 @@ Nine of the thirteen known sites were fetched and fingerprinted before building 
 | Worst case | `sahajayogalondon.co.uk` runs a years-stale AIOSEO build and duplicate Jetpack `og:` tags | Test suppression here first. If it is clean here, it is clean everywhere. |
 | Absent | No surveyed site runs Rank Math | Build that adapter last, or skip it. |
 
-## The embed contract's five parameters
+## The embed contract's parameters
 
-The widget reads every setting from its own script URL. It has no HTML attributes.
+The widget reads every setting from its own script URL. It has no HTML attributes. The contract
+itself is `docs/embedding.md` in sydevs/SahajAtlasWeb; this table says only what the plugin sends.
 
 | Parameter | Default | Plugin behavior |
 | --- | --- | --- |
@@ -137,7 +138,11 @@ The widget reads every setting from its own script URL. It has no HTML attribute
 | `map` | `true` | `map=false` renders a list with no map canvas. |
 | `locale` | the page's `<html lang>` | WordPress's own locale (`sahaj_atlas_locale()`), or nothing when it names no language. With languages ticked in settings, a comma-separated list instead, WordPress's own first when it is one of them (`sahaj_atlas_page_locales()`). |
 | `routing` | `query` | `query` or `path`. May be removed in a future widget version. |
+| `base` | none | With `routing=path`, the page's own path, which is where its routes start. Each translation sends its own. |
 | `home` | none | The route the page opens on, for example `/gb/london`. `atlas` is its deprecated alias. |
+| `intro` | `false` | `intro=true` shows the widget's how-to line under the page heading. |
+| `collapse` | `false` | `collapse=true` starts a long list short, with "Show more". |
+| `alternates` | none | On the Atlas page and its translations, the site's other map pages as `<hreflang>\|<url>` pairs, so SahajCloud finds each before a visitor opens it. Nothing where the site runs no translation plugin. |
 
 Only the exact strings `false` and `0` turn off a boolean parameter.
 
